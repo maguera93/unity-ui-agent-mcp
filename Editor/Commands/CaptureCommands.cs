@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Newtonsoft.Json.Linq;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -46,7 +49,7 @@ namespace MarcAguera.UnityUiAgent
 
         static Vector2 DefaultResolution()
         {
-            var canvas = SceneQuery.FindRootCanvas();
+            var canvas = SceneQuery.FindRootCanvases().FirstOrDefault();
             var scaler = canvas != null ? canvas.GetComponent<CanvasScaler>() : null;
 
             if (scaler != null && scaler.uiScaleMode == CanvasScaler.ScaleMode.ScaleWithScreenSize)
@@ -62,16 +65,29 @@ namespace MarcAguera.UnityUiAgent
             var target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
             var previousActive = RenderTexture.active;
 
-            var cameraObject = new GameObject("UiAgentCaptureCamera") { hideFlags = HideFlags.HideAndDontSave };
+            var editingPrefab = SceneQuery.IsEditingPrefab;
+            var cameraObject = new GameObject("UiAgentCaptureCamera");
+
+            // A camera only renders the objects of its own scene. In Prefab Mode the prefab lives
+            // in a preview scene, so the capture camera has to be moved (and scoped) there.
+            // Not StageUtility.PlaceGameObjectInCurrentStage: in Prefab Mode it parents the object
+            // under the prefab root, where the camera would break the render and could be saved.
+            if (editingPrefab)
+            {
+                SceneManager.MoveGameObjectToScene(cameraObject, SceneQuery.CurrentScene());
+            }
+
+            cameraObject.hideFlags = HideFlags.HideAndDontSave;
             var switched = new List<(Canvas canvas, RenderMode mode, Camera camera, float planeDistance)>();
 
             try
             {
                 // 1. Background: the main camera if the scene has one, otherwise a flat colour.
+                //    In Prefab Mode the main camera belongs to the scene behind the prefab, so skip it.
                 RenderTexture.active = target;
                 GL.Clear(true, true, background);
 
-                var main = Camera.main;
+                var main = editingPrefab ? null : Camera.main;
                 if (main != null)
                 {
                     var previousTarget = main.targetTexture;
@@ -89,6 +105,12 @@ namespace MarcAguera.UnityUiAgent
                 uiCamera.farClipPlane = 100f;
                 uiCamera.cullingMask = ~0;
                 uiCamera.targetTexture = target;
+                if (editingPrefab)
+                {
+                    var scene = SceneQuery.CurrentScene();
+                    uiCamera.scene = scene;
+                    uiCamera.overrideSceneCullingMask = EditorSceneManager.GetSceneCullingMask(scene);
+                }
 
                 foreach (var canvas in SceneQuery.FindRootCanvases())
                 {

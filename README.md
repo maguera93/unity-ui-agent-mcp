@@ -26,9 +26,10 @@ flowchart LR
 
 - **Main-thread queue.** HTTP requests arrive on background threads; they are queued and executed from `EditorApplication.update`, a few per frame so the Editor stays responsive.
 - **Domain reloads.** The bridge stops before every script recompilation or Play Mode entry and restarts afterwards. The Python server retries for up to 20 s, so the agent never sees the gap.
-- **Everything is undoable.** Every change goes through Unity's `Undo` system, so anything the agent does can be reverted with Ctrl+Z.
+- **Everything is undoable.** Every change goes through Unity's `Undo` system, so anything the agent does can be reverted with Ctrl+Z. A whole `build_ui_tree` call is one Undo step, and a call that fails leaves nothing half-built.
 - **Edit-Mode screenshots.** Screen Space - Overlay canvases are not drawn by any camera. For the capture, they are switched temporarily to Screen Space - Camera with a hidden camera, rendered at the Canvas Scaler resolution, then restored. The agent can check its work without entering Play Mode.
-- **Prefab Mode aware.** When a prefab is open in Prefab Mode, paths resolve inside that prefab, so the agent can build UI prefabs as well as scene UI.
+- **Prefab Mode aware.** When a prefab is open in Prefab Mode, paths resolve inside that prefab, new elements go under the prefab root by default and captures render the prefab, so the agent can build UI prefabs as well as scene UI.
+- **Local only.** The bridge listens on 127.0.0.1 and rejects requests that a web page could send (any request with an `Origin` header or without `Content-Type: application/json`). The MCP server only retries requests that never reached Unity, so a timeout cannot apply a change twice.
 - **Agent-friendly errors.** Errors explain what to do next, for example "No GameObject found at path 'X'. Use get_hierarchy to see the available paths."
 
 ## Tools
@@ -38,6 +39,7 @@ flowchart LR
 | `unity_status` | Check the connection, Unity version, Play Mode and open prefab. |
 | `get_hierarchy` | Scene or prefab tree with paths, RectTransforms, colours, texts and components. |
 | `create_ui_element` | Create a panel, image, text, button or empty container with anchors, size, colour, sprite, text and layout group. Creates the Canvas (with Canvas Scaler) and EventSystem if missing. |
+| `build_ui_tree` | Create a whole screen in one call: a tree of elements with the same properties as `create_ui_element` plus `children`. Up to 500 elements, one Undo step, all-or-nothing. |
 | `update_ui_element` | Change any of the above, rename, re-parent, reorder or enable/disable. |
 | `delete_object` | Delete a GameObject (undoable). |
 | `capture_game_view` | Render the UI to a PNG and return it to the agent as an image. |

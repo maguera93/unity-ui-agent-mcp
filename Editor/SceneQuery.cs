@@ -83,10 +83,19 @@ namespace MarcAguera.UnityUiAgent
 
         public static string GetPath(Transform transform)
         {
+            // In Prefab Mode, stop at the prefab root: anything above it (such as the
+            // "Canvas (Environment)" Unity adds for UI prefabs) is not part of the prefab.
+            var stage = PrefabStageUtility.GetCurrentPrefabStage();
+            var stopAt = stage != null ? stage.prefabContentsRoot.transform : null;
+
             var names = new Stack<string>();
             for (var t = transform; t != null; t = t.parent)
             {
                 names.Push(t.name);
+                if (t == stopAt)
+                {
+                    break;
+                }
             }
 
             return string.Join("/", names);
@@ -108,10 +117,34 @@ namespace MarcAguera.UnityUiAgent
 
         public static List<Canvas> FindRootCanvases()
         {
-            return Roots()
+            var canvases = Roots()
                 .SelectMany(r => r.GetComponentsInChildren<Canvas>(false))
                 .Where(c => c.isRootCanvas)
                 .ToList();
+
+            // In Prefab Mode, a UI prefab whose root is not a Canvas is wrapped by Unity in a
+            // "Canvas (Environment)" that sits above prefabContentsRoot, so it is not found
+            // among the children. Include it so the prefab can be rendered.
+            var stage = PrefabStageUtility.GetCurrentPrefabStage();
+            if (stage != null && canvases.Count == 0)
+            {
+                var environment = stage.prefabContentsRoot.GetComponentsInParent<Canvas>(true)
+                    .Select(c => c.rootCanvas)
+                    .FirstOrDefault();
+                if (environment != null)
+                {
+                    canvases.Add(environment);
+                }
+            }
+
+            return canvases;
+        }
+
+        /// <summary>The scene that holds the objects being edited: the prefab stage's preview scene or the active scene.</summary>
+        public static Scene CurrentScene()
+        {
+            var stage = PrefabStageUtility.GetCurrentPrefabStage();
+            return stage != null ? stage.scene : SceneManager.GetActiveScene();
         }
     }
 }

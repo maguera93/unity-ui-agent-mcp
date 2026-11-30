@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- `build_ui_tree`: creates a whole UI hierarchy in one call, as a single Undo step. If any node fails, nothing is created and the error names the node.
+
+### Fixed
+- `capture_game_view` rendered nothing in Prefab Mode: the capture camera was placed under the prefab root and outside the prefab's preview scene. UI prefabs whose root is not a Canvas are now rendered through their "Canvas (Environment)".
+- In Prefab Mode, paths included "Canvas (Environment)", so returned paths could not be used in later calls; and elements created without a parent went to a new Canvas outside the prefab instead of under the prefab root.
+- `create_ui_element` left a half-configured element (and a new Canvas) behind when a property was invalid.
+- The MCP server retried requests after a timeout, which could apply a change twice. It now retries only when the connection is refused (Unity reloading).
+
+### Security
+- The bridge rejects requests with an `Origin` header or without `Content-Type: application/json`, so web pages open in a browser cannot send commands to it.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added

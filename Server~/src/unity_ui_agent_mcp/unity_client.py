@@ -21,6 +21,16 @@ REQUEST_TIMEOUT = 40.0
 _RELOAD_HINT = "bridge stopped"
 
 
+def _never_reached_unity(exc: BaseException) -> bool:
+    """True when the connection was refused, so the command certainly did not run.
+
+    That is what happens while Unity reloads the domain and the bridge is stopped, and it is
+    the only network failure that is safe to retry.
+    """
+    reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
+    return isinstance(reason, ConnectionRefusedError)
+
+
 class UnityError(Exception):
     """Raised when Unity is unreachable or a command fails inside the Editor."""
 
@@ -42,6 +52,13 @@ class UnityClient:
             try:
                 response = self._post(command, params)
             except (urllib.error.URLError, ConnectionError, TimeoutError) as exc:
+                if not _never_reached_unity(exc):
+                    # The request may already have run in the Editor (for example a timeout
+                    # while waiting for the reply). Retrying could apply it twice.
+                    raise UnityError(
+                        f"The request to Unity failed after it was sent ({exc}); it may or may "
+                        "not have been applied. Use get_hierarchy to check before retrying."
+                    ) from exc
                 last_error = (
                     f"Cannot reach the Unity Editor at {self.base_url} ({exc}). "
                     "Check that Unity is open with the Unity UI Agent package installed "

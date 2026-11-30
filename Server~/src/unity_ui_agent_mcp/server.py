@@ -10,7 +10,8 @@ from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from pydantic import Field
+from pydantic import AliasGenerator, BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
 
 from . import __version__
 from .unity_client import UnityClient, UnityError
@@ -21,9 +22,10 @@ Tools to build and inspect Unity UI (uGUI) in the open Unity Editor.
 Recommended loop when implementing a design:
 1. unity_status to confirm the Editor is connected.
 2. get_hierarchy to see what already exists (paths, RectTransforms, colours, texts).
-3. Build the layout top-down: containers first (panels with anchor presets), then their content.
-   Prefer anchor presets and layout groups over hard-coded absolute positions so the UI adapts
-   to different screen sizes.
+3. Build the layout with build_ui_tree: one call with the whole screen as a tree (containers
+   with anchor presets, then their content as children). Use create_ui_element for single
+   additions. Prefer anchor presets and layout groups over hard-coded absolute positions so the
+   UI adapts to different screen sizes.
 4. capture_game_view and compare the image with the target design.
 5. Fix differences with update_ui_element and capture again until it matches.
 6. read_console to check for errors.
@@ -41,6 +43,39 @@ AnchorPreset = Literal[
     "stretch-horizontal", "stretch-vertical",
 ]
 Vec2 = Annotated[list[float], Field(min_length=2, max_length=2, description="[x, y]")]
+
+
+class UiNode(BaseModel):
+    """One element of a build_ui_tree spec: the create_ui_element properties plus children."""
+
+    # Inputs and the schema stay snake_case like the other tools; the bridge receives camelCase.
+    model_config = ConfigDict(
+        alias_generator=AliasGenerator(serialization_alias=to_camel),
+        extra="forbid",
+    )
+
+    type: ElementType = Field(default="empty", description="panel/image = Image, text = Text, button = Image + Button + Text label, empty = RectTransform only.")
+    name: str | None = Field(default=None, description="Descriptive, unique among siblings, e.g. 'PlayButton'.")
+    anchor_preset: AnchorPreset | None = None
+    anchored_position: Vec2 | None = None
+    size_delta: Vec2 | None = None
+    anchor_min: Vec2 | None = None
+    anchor_max: Vec2 | None = None
+    pivot: Vec2 | None = None
+    offset_min: Vec2 | None = None
+    offset_max: Vec2 | None = None
+    color: str | None = Field(default=None, description="#RRGGBB or #RRGGBBAA.")
+    sprite: str | None = Field(default=None, description="Sprite asset path, e.g. 'Assets/UI/button.png'.")
+    text: str | None = None
+    font_size: int | None = None
+    text_color: str | None = None
+    alignment: str | None = None
+    font_style: str | None = None
+    layout: dict[str, Any] | None = Field(default=None, description='e.g. {"type": "vertical", "spacing": 24, "padding": [40, 40, 40, 40], "childAlignment": "upper-center"}.')
+    children: list[UiNode] = Field(default_factory=list)
+
+    def to_bridge(self) -> dict[str, Any]:
+        return self.model_dump(by_alias=True, exclude_none=True)
 
 server = MCPServer(
     name="unity-ui-agent",
@@ -154,6 +189,26 @@ async def create_ui_element(
         )
     )
     return await _call("create_ui_element", params)
+
+
+@server.tool()
+async def build_ui_tree(
+    root: Annotated[UiNode, Field(description="The element to create, with its descendants in 'children'.")],
+    parent: Annotated[str | None, Field(description="Parent path. Omit to use the root Canvas (created if missing) or, in Prefab Mode, the prefab root.")] = None,
+    reference_resolution: Annotated[Vec2 | None, Field(description="Canvas Scaler reference resolution if a Canvas has to be created. Default [1080, 1920].")] = None,
+) -> dict[str, Any]:
+    """Create a whole UI hierarchy in one call (up to 500 elements) as a single Undo step.
+
+    Prefer this over many create_ui_element calls when building a screen from a design. If any
+    element fails, nothing is created and the error names the failing node. Returns the paths
+    of all created elements, for later update_ui_element calls.
+    """
+    params: dict[str, Any] = {"root": root.to_bridge()}
+    if parent is not None:
+        params["parent"] = parent
+    if reference_resolution is not None:
+        params["referenceResolution"] = reference_resolution
+    return await _call("build_ui_tree", params)
 
 
 @server.tool()

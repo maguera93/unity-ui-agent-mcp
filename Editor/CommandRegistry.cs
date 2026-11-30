@@ -17,6 +17,7 @@ namespace MarcAguera.UnityUiAgent
             ["ping"] = Ping,
             ["get_hierarchy"] = HierarchyCommands.GetHierarchy,
             ["create_ui_element"] = UiCommands.CreateElement,
+            ["build_ui_tree"] = UiCommands.BuildTree,
             ["update_ui_element"] = UiCommands.UpdateElement,
             ["delete_object"] = UiCommands.DeleteObject,
             ["capture_game_view"] = CaptureCommands.CaptureGameView,

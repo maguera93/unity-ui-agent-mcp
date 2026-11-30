@@ -40,22 +40,154 @@ namespace MarcAguera.UnityUiAgent
 
         static readonly string[] ElementTypes = { "empty", "panel", "image", "text", "button" };
 
+        const int MaxTreeNodes = 500;
+
         public static JToken CreateElement(JObject p)
+        {
+            Undo.IncrementCurrentGroup();
+            var group = Undo.GetCurrentGroup();
+
+            try
+            {
+                var go = Build(p, ResolveParent(p));
+                Undo.CollapseUndoOperations(group);
+                Selection.activeGameObject = go;
+                return Summary(go);
+            }
+            catch
+            {
+                // Do not leave a half-configured element (or a new Canvas) behind.
+                Undo.RevertAllDownToGroup(group);
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// build_ui_tree: creates a whole hierarchy in one call. Each node takes the same
+        /// properties as create_ui_element plus "children": [...]. The tree is a single Undo
+        /// step, and if any node fails nothing is left behind.
+        /// </summary>
+        public static JToken BuildTree(JObject p)
+        {
+            var spec = p["root"] as JObject
+                ?? throw new ArgumentException("root must be an object such as {\"type\": \"panel\", \"name\": \"Menu\", \"children\": [...]}.");
+
+            var count = CountNodes(spec);
+            if (count > MaxTreeNodes)
+            {
+                throw new ArgumentException($"The tree has {count} nodes; the limit is {MaxTreeNodes}. Split it into several build_ui_tree calls.");
+            }
+
+            Undo.IncrementCurrentGroup();
+            var group = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName($"UI Agent: build {JsonParams.String(spec, "name", "UI tree")}");
+
+            var created = new JArray();
+            try
+            {
+                var parent = ResolveParent(p);
+                var root = BuildNode(spec, parent, created, JsonParams.String(spec, "name", "root"));
+                Undo.CollapseUndoOperations(group);
+                Selection.activeGameObject = root;
+
+                return new JObject
+                {
+                    ["root"] = SceneQuery.GetPath(root.transform),
+                    ["createdCount"] = created.Count,
+                    ["created"] = created,
+                };
+            }
+            catch (Exception e)
+            {
+                Undo.RevertAllDownToGroup(group);
+                throw new ArgumentException($"build_ui_tree failed, nothing was created. {e.Message}", e);
+            }
+        }
+
+        static GameObject BuildNode(JObject spec, Transform parent, JArray created, string trail)
+        {
+            GameObject go;
+            try
+            {
+                go = Build(spec, parent);
+            }
+            catch (Exception e)
+            {
+                throw new ArgumentException($"At node '{trail}': {e.Message}", e);
+            }
+
+            created.Add(SceneQuery.GetPath(go.transform));
+
+            if (spec["children"] is JArray children)
+            {
+                for (var i = 0; i < children.Count; i++)
+                {
+                    var child = children[i] as JObject
+                        ?? throw new ArgumentException($"At node '{trail}': children[{i}] must be an object.");
+                    BuildNode(child, go.transform, created, $"{trail}/{JsonParams.String(child, "name", $"children[{i}]")}");
+                }
+            }
+            else if (JsonParams.Has(spec, "children"))
+            {
+                throw new ArgumentException($"At node '{trail}': children must be an array.");
+            }
+
+            return go;
+        }
+
+        static int CountNodes(JObject spec)
+        {
+            var count = 1;
+            if (spec["children"] is JArray children)
+            {
+                foreach (var child in children.OfType<JObject>())
+                {
+                    count += CountNodes(child);
+                }
+            }
+
+            return count;
+        }
+
+        /// <summary>
+        /// The explicit "parent" path, or by default the root Canvas. In Prefab Mode the default
+        /// is the prefab root (or a Canvas inside it), so new elements are saved with the prefab.
+        /// </summary>
+        static Transform ResolveParent(JObject p)
+        {
+            var parentPath = JsonParams.String(p, "parent");
+            Transform parent;
+
+            if (!string.IsNullOrEmpty(parentPath))
+            {
+                parent = SceneQuery.FindOrThrow(parentPath).transform;
+            }
+            else if (SceneQuery.IsEditingPrefab)
+            {
+                var canvas = SceneQuery.FindRootCanvas();
+                parent = canvas != null
+                    ? canvas.transform
+                    : PrefabStageUtility.GetCurrentPrefabStage().prefabContentsRoot.transform;
+            }
+            else
+            {
+                parent = EnsureCanvas(p).transform;
+            }
+
+            if (!(parent is RectTransform))
+            {
+                throw new ArgumentException($"'{SceneQuery.GetPath(parent)}' is not a UI object (it has no RectTransform). Choose a parent under a Canvas.");
+            }
+
+            return parent;
+        }
+
+        static GameObject Build(JObject p, Transform parent)
         {
             var type = JsonParams.String(p, "type", "empty").ToLowerInvariant();
             if (!ElementTypes.Contains(type))
             {
                 throw new ArgumentException($"Unknown type '{type}'. Use one of: {string.Join(", ", ElementTypes)}.");
-            }
-
-            var parentPath = JsonParams.String(p, "parent");
-            var parent = string.IsNullOrEmpty(parentPath)
-                ? EnsureCanvas(p).transform
-                : SceneQuery.FindOrThrow(parentPath).transform;
-
-            if (!(parent is RectTransform))
-            {
-                throw new ArgumentException($"'{SceneQuery.GetPath(parent)}' is not a UI object (it has no RectTransform). Choose a parent under a Canvas.");
             }
 
             var name = JsonParams.String(p, "name", char.ToUpperInvariant(type[0]) + type.Substring(1));
@@ -94,13 +226,14 @@ namespace MarcAguera.UnityUiAgent
                     break;
             }
 
+            // Register before applying properties: ApplyContent may add components with Undo
+            // (layout groups), and if it throws, the half-built object must still be undoable.
+            Undo.RegisterCreatedObjectUndo(go, $"UI Agent: create {name}");
+
             ApplyRect(rect, p);
             ApplyContent(go, p);
 
-            Undo.RegisterCreatedObjectUndo(go, $"UI Agent: create {name}");
-            Selection.activeGameObject = go;
-
-            return Summary(go);
+            return go;
         }
 
         public static JToken UpdateElement(JObject p)
