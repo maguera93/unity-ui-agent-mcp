@@ -5,5 +5,9 @@ title: Diseñar o recopilar los 10 mockups
 status: approved
 priority: 1
 tags: [sprint-2]
+files_hint: ["Evals~/cases/**"]
+acceptance:
+  - Hay 10 PNG en Evals~/cases/ con resoluciones variadas (móvil vertical, escritorio, tableta)
+  - Cada mockup es propio o tiene una licencia compatible indicada en su ficha
 created_by: planner
 created_at: 2026-11-30T18:19:10.386127+01:00

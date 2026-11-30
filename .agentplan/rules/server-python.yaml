@@ -1,0 +1,22 @@
+id: server-python
+title: "Capa Servidor (Python): tools tipadas, reintentos seguros y tests"
+status: active
+revision: 1
+scope:
+  level: general
+  paths: ["Server~/**"]
+  layers: [server]
+summary: |-
+  Las tools MCP son tipadas (pydantic), mapean snake_case a camelCase del bridge, solo reintentan lo que no llegó a Unity y llevan tests con el bridge falso.
+do: |-
+  - Trabaja con `uv` en `Server~/`: `uv run pytest` y `uv run ruff check` en verde antes de completar.
+  - Cada tool nueva con su docstring (lo lee el agente) y test con el bridge falso.
+  - Mantén el mapeo snake→camel en un solo sitio.
+dont: |-
+  - No reintentes una petición que pudo llegar a Unity (timeout tras enviar): podría aplicarse dos veces.
+  - No añadas dependencias sin `record_decision`.
+  - No hagas que los tests necesiten Unity abierto.
+why: |-
+  Un reintento indebido duplica cambios en la escena; los tests deben correr en CI sin licencia de Unity.
+created_by: opus-planner-1
+created_at: 2026-11-30T19:14:38.533772+01:00

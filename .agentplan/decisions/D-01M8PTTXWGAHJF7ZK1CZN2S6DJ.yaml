@@ -1,0 +1,12 @@
+id: D-01M8PTTXWGAHJF7ZK1CZN2S6DJ
+title: numpy, scikit-image y Pillow en el servidor para comparar imágenes
+status: active
+tags: [server, dependencias, E2]
+context: |-
+  El bucle imagen→UI (E2) necesita puntuar el parecido entre la captura y el mockup (SSIM y diferencia de píxeles), generar un mapa de diferencias y recortar regiones del mockup (H4.3).
+decision: |-
+  La comparación y los recortes se hacen en el servidor Python con numpy, scikit-image (SSIM) y Pillow (lectura, reescalado y recorte de PNG). Unity solo renderiza y guarda.
+consequences: |-
+  El servidor gana dependencias pesadas (scikit-image); se declaran en Server~/pyproject.toml. Los tests de comparación corren sin Unity. Si el tamaño del paquete molesta, se evaluará un extra opcional.
+created_by: planner
+created_at: 2026-11-30T19:17:52.7847922+01:00

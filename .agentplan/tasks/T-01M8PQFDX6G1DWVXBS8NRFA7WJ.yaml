@@ -1,10 +1,17 @@
 id: T-01M8PQFDX6G1DWVXBS8NRFA7WJ
 key: H2.3.3
 story: S-01M8PQCVSX2EKC8VPNVRQR889R
-title: Devolver la imagen de diferencias por MCP
+title: Devolver la imagen de diferencias y las regiones por MCP
 status: approved
 priority: 1
-depends_on: [T-01M8PQFDX6TS7G8ZAB3R4M1JH3]
+depends_on:
+  - id: T-01M8PQFDX6TS7G8ZAB3R4M1JH3
+    type: implementation
+  - id: T-01M8PQFDX6ZC2GF3FCR1MYPM42
+    type: implementation
+  - id: T-01M8PTVWEGC99567HR4R2C7WF2
+    type: implementation
 tags: [sprint-1]
+files_hint: [Server~/src/unity_ui_agent_mcp/server.py, "Server~/tests/**"]
 created_by: planner
 created_at: 2026-11-30T18:19:10.2487707+01:00

@@ -4,7 +4,12 @@ story: S-01M8PQCVM7YF4PQ7BKAY7GM4SM
 title: Crear workflow de GameCI para los tests de Unity
 status: approved
 priority: 1
+depends_on: [T-01M8PQFDM74M7PQCF8EE4ZGGHQ]
 tags: [sprint-0]
+files_hint: [.github/workflows/unity.yml]
+acceptance:
+  - El workflow pasa actionlint
+  - "El job de Unity se salta limpiamente si no existe el secreto UNITY_LICENSE (if: condicional)"
 spec: |-
   Opcional: necesita licencia de Unity como secreto.
 created_by: planner
