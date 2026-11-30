@@ -1,0 +1,13 @@
+id: S-01M8PQCVWYR8YTSKW23786ABTK
+key: H2.5
+title: Transversal · Bucle con criterio de parada
+status: draft
+priority: 2
+tags: [sprint-1]
+goal: |-
+  Como desarrollador, quiero que el agente siga un bucle con criterio de parada para no pagar iteraciones inútiles.
+acceptance:
+  - El agente para al superar un umbral de parecido o tras N iteraciones
+epic: E-01M8PQC29B1QFE2CG0HH7SPW5D
+created_by: planner
+created_at: 2026-11-30T18:17:46.2703127+01:00

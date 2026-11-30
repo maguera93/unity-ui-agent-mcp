@@ -1,0 +1,13 @@
+id: S-01M8PQCVRQFY6YC68NK9HARE0G
+key: H2.2
+title: Módulo · Puntuación de parecido
+status: draft
+priority: 2
+tags: [sprint-1]
+goal: |-
+  Como agente, quiero una puntuación de parecido con el mockup para saber cuándo parar.
+acceptance:
+  - Devuelve SSIM y diferencia de píxeles normalizadas entre 0 y 1
+epic: E-01M8PQC29B1QFE2CG0HH7SPW5D
+created_by: planner
+created_at: 2026-11-30T18:17:46.1360043+01:00

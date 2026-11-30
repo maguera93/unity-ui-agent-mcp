@@ -1,0 +1,13 @@
+id: S-01M8PQEEGTNDEPYDTNZN0NKE5R
+key: H5.5
+title: Módulo · Comprobación multirresolución
+status: draft
+priority: 5
+tags: [sprint-4]
+goal: |-
+  Como desarrollador, quiero comprobar varias resoluciones para detectar fallos de adaptación.
+acceptance:
+  - Detecta elementos solapados o fuera de pantalla en varias resoluciones
+epic: E-01M8PQC2CTR17DF4NBBTKXN8CE
+created_by: planner
+created_at: 2026-11-30T18:18:38.1065533+01:00

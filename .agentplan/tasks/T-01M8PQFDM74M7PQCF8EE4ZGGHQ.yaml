@@ -1,0 +1,12 @@
+id: T-01M8PQFDM74M7PQCF8EE4ZGGHQ
+key: H1.1.3
+story: S-01M8PQCVHBYZNZY1YXB2G1TXJQ
+title: Portar los 18 casos de la prueba de humo
+status: draft
+priority: 1
+depends_on: [T-01M8PQFDM640VZ6NN2EGGWS5K2, T-01M8PQFDM7WKNYHVJW8NQAB6YV]
+tags: [sprint-0]
+acceptance:
+  - Los 18 casos pasan en el Test Runner en 2021.3 y en Unity 6
+created_by: planner
+created_at: 2026-11-30T18:19:09.960633+01:00

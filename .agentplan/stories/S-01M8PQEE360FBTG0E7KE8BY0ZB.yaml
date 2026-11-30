@@ -1,0 +1,13 @@
+id: S-01M8PQEE360FBTG0E7KE8BY0ZB
+key: H3.2
+title: Módulo · Runner de evaluación
+status: draft
+priority: 3
+tags: [sprint-2]
+goal: |-
+  Como mantenedor, quiero ejecutar la evaluación con un comando para repetirla en cada versión.
+acceptance:
+  - Un script lanza los 10 casos sin intervención
+epic: E-01M8PQC2A924R0T2RJH4ZVFQX8
+created_by: planner
+created_at: 2026-11-30T18:18:37.6706766+01:00

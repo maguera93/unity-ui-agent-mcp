@@ -1,0 +1,13 @@
+id: S-01M8PQEEM2SKG8Y41YBJ4ZAAJR
+key: H6.2
+title: Transversal · Publicación en OpenUPM
+status: draft
+priority: 6
+tags: [sprint-5]
+goal: |-
+  Como usuario, quiero instalar el paquete desde OpenUPM.
+acceptance:
+  - El paquete aparece en OpenUPM
+epic: E-01M8PQC2DP9E39N2CF3RZR923M
+created_by: planner
+created_at: 2026-11-30T18:18:38.2104377+01:00

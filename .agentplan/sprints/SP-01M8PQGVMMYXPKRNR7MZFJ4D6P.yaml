@@ -1,0 +1,11 @@
+id: SP-01M8PQGVMMYXPKRNR7MZFJ4D6P
+key: SP4
+title: Sprint 4 · Componentes y persistencia
+status: planned
+goal: |-
+  Historias E5 (H5.1–H5.5): controles interactivos, layout, set_component_property, guardado y multirresolución. Tareas con tag sprint-4.
+exit:
+  - Los nuevos componentes y tools tienen tests en verde
+  - Se puede guardar el resultado como prefab o escena
+created_by: opus-planner-1
+created_at: 2026-11-30T18:19:57.0760283+01:00

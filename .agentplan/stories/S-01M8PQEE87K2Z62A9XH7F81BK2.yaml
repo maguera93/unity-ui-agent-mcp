@@ -1,0 +1,13 @@
+id: S-01M8PQEE87K2Z62A9XH7F81BK2
+key: H4.3
+title: Componente · Recortar del mockup
+status: draft
+priority: 4
+tags: [sprint-3]
+goal: |-
+  Como agente, quiero recortar iconos y logos del mockup para reutilizarlos.
+acceptance:
+  - El recorte queda guardado como Sprite en Assets/
+epic: E-01M8PQC2BCBJA02V9T6794CHWD
+created_by: planner
+created_at: 2026-11-30T18:18:37.8315328+01:00

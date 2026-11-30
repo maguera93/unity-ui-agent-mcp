@@ -1,0 +1,13 @@
+id: S-01M8PQCVV27KZRR7PG4VRHWB9A
+key: H2.4
+title: Componente · Capturas ligeras y con zoom
+status: draft
+priority: 2
+tags: [sprint-1]
+goal: |-
+  Como agente, quiero capturas más ligeras y con zoom para gastar menos tokens.
+acceptance:
+  - La captura acepta los parámetros max_side y region
+epic: E-01M8PQC29B1QFE2CG0HH7SPW5D
+created_by: planner
+created_at: 2026-11-30T18:17:46.2103242+01:00
