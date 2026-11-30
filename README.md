@@ -54,7 +54,7 @@ Requirements: Unity 2021.3 or newer, [uv](https://docs.astral.sh/uv/) (it instal
 In Unity, open **Window > Package Manager > + > Add package from git URL…** and enter:
 
 ```
-https://github.com/<your-user>/unity-ui-agent-mcp.git
+https://github.com/maguera93/unity-ui-agent-mcp.git
 ```
 
 Then open **Window > UI Agent (MCP)**. The status should read *Running on http://127.0.0.1:6400/*.
@@ -64,7 +64,7 @@ Then open **Window > UI Agent (MCP)**. The status should read *Running on http:/
 Clone the same repository anywhere on your machine; the server lives in `Server~/`, a folder Unity ignores:
 
 ```bash
-git clone https://github.com/<your-user>/unity-ui-agent-mcp.git
+git clone https://github.com/maguera93/unity-ui-agent-mcp.git
 ```
 
 ### 3. Register it in Claude Code
