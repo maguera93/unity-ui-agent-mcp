@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace MarcAguera.UnityUiAgent
+{
+    /// <summary>
+    /// capture_game_view: renders the UI to a PNG at a chosen resolution, in Edit Mode or Play Mode.
+    ///
+    /// Screen Space - Overlay canvases are not drawn by any camera, so they are switched to
+    /// Screen Space - Camera with a temporary camera for the capture and restored afterwards.
+    /// This lets the agent compare its result with the target design without entering Play Mode.
+    /// </summary>
+    static class CaptureCommands
+    {
+        const int MaxSide = 4096;
+
+        public static JToken CaptureGameView(JObject p)
+        {
+            var defaultSize = DefaultResolution();
+            var width = Mathf.Clamp(JsonParams.Int(p, "width", (int)defaultSize.x), 16, MaxSide);
+            var height = Mathf.Clamp(JsonParams.Int(p, "height", (int)defaultSize.y), 16, MaxSide);
+            var background = JsonParams.Has(p, "background")
+                ? JsonParams.Color(JsonParams.String(p, "background"))
+                : new Color(0.19f, 0.19f, 0.19f, 1f);
+
+            var png = Render(width, height, background);
+
+            var directory = Path.Combine(Directory.GetCurrentDirectory(), "Temp", "UiAgent");
+            Directory.CreateDirectory(directory);
+            var file = Path.Combine(directory, $"capture_{DateTime.Now:yyyyMMdd_HHmmss_fff}.png");
+            File.WriteAllBytes(file, png);
+
+            return new JObject
+            {
+                ["width"] = width,
+                ["height"] = height,
+                ["file"] = file,
+                ["pngBase64"] = Convert.ToBase64String(png),
+            };
+        }
+
+        static Vector2 DefaultResolution()
+        {
+            var canvas = SceneQuery.FindRootCanvas();
+            var scaler = canvas != null ? canvas.GetComponent<CanvasScaler>() : null;
+
+            if (scaler != null && scaler.uiScaleMode == CanvasScaler.ScaleMode.ScaleWithScreenSize)
+            {
+                return scaler.referenceResolution;
+            }
+
+            return new Vector2(1080f, 1920f);
+        }
+
+        static byte[] Render(int width, int height, Color background)
+        {
+            var target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
+            var previousActive = RenderTexture.active;
+
+            var cameraObject = new GameObject("UiAgentCaptureCamera") { hideFlags = HideFlags.HideAndDontSave };
+            var switched = new List<(Canvas canvas, RenderMode mode, Camera camera, float planeDistance)>();
+
+            try
+            {
+                // 1. Background: the main camera if the scene has one, otherwise a flat colour.
+                RenderTexture.active = target;
+                GL.Clear(true, true, background);
+
+                var main = Camera.main;
+                if (main != null)
+                {
+                    var previousTarget = main.targetTexture;
+                    main.targetTexture = target;
+                    main.Render();
+                    main.targetTexture = previousTarget;
+                }
+
+                // 2. UI: draw every root canvas through a temporary camera on top of the background.
+                var uiCamera = cameraObject.AddComponent<Camera>();
+                uiCamera.enabled = false;
+                uiCamera.clearFlags = CameraClearFlags.Nothing;
+                uiCamera.orthographic = true;
+                uiCamera.nearClipPlane = 0.01f;
+                uiCamera.farClipPlane = 100f;
+                uiCamera.cullingMask = ~0;
+                uiCamera.targetTexture = target;
+
+                foreach (var canvas in SceneQuery.FindRootCanvases())
+                {
+                    if (canvas.renderMode != RenderMode.ScreenSpaceOverlay)
+                    {
+                        continue;
+                    }
+
+                    switched.Add((canvas, canvas.renderMode, canvas.worldCamera, canvas.planeDistance));
+                    canvas.renderMode = RenderMode.ScreenSpaceCamera;
+                    canvas.worldCamera = uiCamera;
+                    canvas.planeDistance = 1f;
+                    RefreshScaler(canvas);
+                }
+
+                Canvas.ForceUpdateCanvases();
+                uiCamera.Render();
+
+                // 3. Read the pixels back.
+                RenderTexture.active = target;
+                var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+                texture.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                texture.Apply();
+                var png = texture.EncodeToPNG();
+                Object.DestroyImmediate(texture);
+                return png;
+            }
+            finally
+            {
+                foreach (var entry in switched)
+                {
+                    if (entry.canvas == null)
+                    {
+                        continue;
+                    }
+
+                    entry.canvas.renderMode = entry.mode;
+                    entry.canvas.worldCamera = entry.camera;
+                    entry.canvas.planeDistance = entry.planeDistance;
+                    RefreshScaler(entry.canvas);
+                }
+
+                Canvas.ForceUpdateCanvases();
+                RenderTexture.active = previousActive;
+                RenderTexture.ReleaseTemporary(target);
+                Object.DestroyImmediate(cameraObject);
+            }
+        }
+
+        /// <summary>
+        /// CanvasScaler only recalculates the scale in OnEnable/Update, so toggle it to apply
+        /// the new render size immediately.
+        /// </summary>
+        static void RefreshScaler(Canvas canvas)
+        {
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            if (scaler != null && scaler.enabled)
+            {
+                scaler.enabled = false;
+                scaler.enabled = true;
+            }
+        }
+    }
+}

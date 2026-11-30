@@ -1,0 +1,245 @@
+"""MCP tools that build and inspect uGUI layouts in the Unity Editor.
+
+Each tool forwards to a command handled by the Editor bridge in Editor/UiAgentBridge.cs.
+"""
+
+from __future__ import annotations
+
+import base64
+from typing import Annotated, Any, Literal
+
+from mcp.server.mcpserver import Image, MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from pydantic import Field
+
+from . import __version__
+from .unity_client import UnityClient, UnityError
+
+INSTRUCTIONS = """\
+Tools to build and inspect Unity UI (uGUI) in the open Unity Editor.
+
+Recommended loop when implementing a design:
+1. unity_status to confirm the Editor is connected.
+2. get_hierarchy to see what already exists (paths, RectTransforms, colours, texts).
+3. Build the layout top-down: containers first (panels with anchor presets), then their content.
+   Prefer anchor presets and layout groups over hard-coded absolute positions so the UI adapts
+   to different screen sizes.
+4. capture_game_view and compare the image with the target design.
+5. Fix differences with update_ui_element and capture again until it matches.
+6. read_console to check for errors.
+
+Coordinates follow Unity's RectTransform: anchoredPosition is relative to the anchors and the
+pivot, sizes are in reference-resolution pixels of the Canvas Scaler, and +y points up.
+Every change is registered with Undo, so the user can revert it with Ctrl+Z.
+"""
+
+ElementType = Literal["panel", "image", "text", "button", "empty"]
+AnchorPreset = Literal[
+    "center", "top", "bottom", "left", "right",
+    "top-left", "top-right", "bottom-left", "bottom-right",
+    "stretch", "stretch-top", "stretch-bottom", "stretch-left", "stretch-right",
+    "stretch-horizontal", "stretch-vertical",
+]
+Vec2 = Annotated[list[float], Field(min_length=2, max_length=2, description="[x, y]")]
+
+server = MCPServer(
+    name="unity-ui-agent",
+    title="Unity UI Agent",
+    version=__version__,
+    instructions=INSTRUCTIONS,
+)
+unity = UnityClient()
+
+
+async def _call(command: str, params: dict[str, Any] | None = None) -> Any:
+    try:
+        return await unity.call(command, params)
+    except UnityError as exc:
+        raise ToolError(str(exc)) from exc
+
+
+def _ui_params(
+    *,
+    anchor_preset: str | None = None,
+    anchored_position: list[float] | None = None,
+    size_delta: list[float] | None = None,
+    anchor_min: list[float] | None = None,
+    anchor_max: list[float] | None = None,
+    pivot: list[float] | None = None,
+    offset_min: list[float] | None = None,
+    offset_max: list[float] | None = None,
+    color: str | None = None,
+    sprite: str | None = None,
+    text: str | None = None,
+    font_size: int | None = None,
+    text_color: str | None = None,
+    alignment: str | None = None,
+    font_style: str | None = None,
+    layout: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Map snake_case tool arguments to the camelCase names used by the Unity bridge."""
+    values = {
+        "anchorPreset": anchor_preset,
+        "anchoredPosition": anchored_position,
+        "sizeDelta": size_delta,
+        "anchorMin": anchor_min,
+        "anchorMax": anchor_max,
+        "pivot": pivot,
+        "offsetMin": offset_min,
+        "offsetMax": offset_max,
+        "color": color,
+        "sprite": sprite,
+        "text": text,
+        "fontSize": font_size,
+        "textColor": text_color,
+        "alignment": alignment,
+        "fontStyle": font_style,
+        "layout": layout,
+    }
+    return {key: value for key, value in values.items() if value is not None}
+
+
+@server.tool()
+async def unity_status() -> dict[str, Any]:
+    """Check the connection to the Unity Editor: version, project, Play Mode and open prefab."""
+    return await _call("ping")
+
+
+@server.tool()
+async def get_hierarchy(
+    root: Annotated[str | None, Field(description="Path to start from, e.g. 'Canvas/MainMenu'. Omit for the whole scene (or the open prefab).")] = None,
+    max_depth: Annotated[int, Field(ge=0, le=32, description="How many levels of children to include.")] = 8,
+    include_inactive: Annotated[bool, Field(description="Include disabled GameObjects.")] = True,
+) -> dict[str, Any]:
+    """Return the scene hierarchy with UI details: paths, RectTransforms, colours, texts and components."""
+    return await _call(
+        "get_hierarchy",
+        {"root": root, "maxDepth": max_depth, "includeInactive": include_inactive},
+    )
+
+
+@server.tool()
+async def create_ui_element(
+    type: Annotated[ElementType, Field(description="panel/image = Image, text = Text, button = Image + Button + Text label, empty = RectTransform only.")],
+    name: Annotated[str | None, Field(description="GameObject name. Use descriptive names such as 'PlayButton'.")] = None,
+    parent: Annotated[str | None, Field(description="Parent path. Omit to use the root Canvas (created with a Canvas Scaler and EventSystem if missing).")] = None,
+    anchor_preset: Annotated[AnchorPreset | None, Field(description="Sets anchors and pivot together.")] = None,
+    anchored_position: Vec2 | None = None,
+    size_delta: Annotated[Vec2 | None, Field(description="Width and height for non-stretched axes; for stretched axes it is the amount added to the parent size.")] = None,
+    anchor_min: Vec2 | None = None,
+    anchor_max: Vec2 | None = None,
+    pivot: Vec2 | None = None,
+    offset_min: Annotated[Vec2 | None, Field(description="Left/bottom margins when stretched.")] = None,
+    offset_max: Annotated[Vec2 | None, Field(description="Right/top margins when stretched (usually negative).")] = None,
+    color: Annotated[str | None, Field(description="#RRGGBB or #RRGGBBAA for the Image (or Text).")] = None,
+    sprite: Annotated[str | None, Field(description="Sprite asset path, e.g. 'Assets/UI/button.png'.")] = None,
+    text: str | None = None,
+    font_size: int | None = None,
+    text_color: Annotated[str | None, Field(description="#RRGGBB or #RRGGBBAA.")] = None,
+    alignment: Annotated[str | None, Field(description="upper-left, middle-center, lower-right, ...")] = None,
+    font_style: Annotated[str | None, Field(description="normal, bold, italic or bold-and-italic.")] = None,
+    layout: Annotated[dict[str, Any] | None, Field(description='Layout group, e.g. {"type": "vertical", "spacing": 24, "padding": [40, 40, 40, 40], "childAlignment": "upper-center"}.')] = None,
+    reference_resolution: Annotated[Vec2 | None, Field(description="Canvas Scaler reference resolution if a Canvas has to be created. Default [1080, 1920].")] = None,
+) -> dict[str, Any]:
+    """Create a uGUI element (panel, image, text, button or empty container) and return its path and RectTransform."""
+    params = {"type": type, "name": name, "parent": parent, "referenceResolution": reference_resolution}
+    params = {key: value for key, value in params.items() if value is not None}
+    params.update(
+        _ui_params(
+            anchor_preset=anchor_preset, anchored_position=anchored_position, size_delta=size_delta,
+            anchor_min=anchor_min, anchor_max=anchor_max, pivot=pivot,
+            offset_min=offset_min, offset_max=offset_max, color=color, sprite=sprite,
+            text=text, font_size=font_size, text_color=text_color, alignment=alignment,
+            font_style=font_style, layout=layout,
+        )
+    )
+    return await _call("create_ui_element", params)
+
+
+@server.tool()
+async def update_ui_element(
+    path: Annotated[str, Field(description="Path of the GameObject to change, e.g. 'Canvas/MainMenu/PlayButton'.")],
+    new_name: str | None = None,
+    new_parent: Annotated[str | None, Field(description="Move the element under this parent path.")] = None,
+    active: bool | None = None,
+    sibling_index: Annotated[int | None, Field(description="Order among siblings; later siblings draw on top.")] = None,
+    anchor_preset: AnchorPreset | None = None,
+    anchored_position: Vec2 | None = None,
+    size_delta: Vec2 | None = None,
+    anchor_min: Vec2 | None = None,
+    anchor_max: Vec2 | None = None,
+    pivot: Vec2 | None = None,
+    offset_min: Vec2 | None = None,
+    offset_max: Vec2 | None = None,
+    color: str | None = None,
+    sprite: str | None = None,
+    text: str | None = None,
+    font_size: int | None = None,
+    text_color: str | None = None,
+    alignment: str | None = None,
+    font_style: str | None = None,
+    layout: Annotated[dict[str, Any] | None, Field(description='Add or replace a layout group; {"type": "none"} removes it.')] = None,
+) -> dict[str, Any]:
+    """Change an existing element: RectTransform, colour, sprite, text, layout group, name, parent or active state."""
+    params = {
+        "path": path,
+        "name": new_name,
+        "parent": new_parent,
+        "active": active,
+        "siblingIndex": sibling_index,
+    }
+    params = {key: value for key, value in params.items() if value is not None}
+    params.update(
+        _ui_params(
+            anchor_preset=anchor_preset, anchored_position=anchored_position, size_delta=size_delta,
+            anchor_min=anchor_min, anchor_max=anchor_max, pivot=pivot,
+            offset_min=offset_min, offset_max=offset_max, color=color, sprite=sprite,
+            text=text, font_size=font_size, text_color=text_color, alignment=alignment,
+            font_style=font_style, layout=layout,
+        )
+    )
+    return await _call("update_ui_element", params)
+
+
+@server.tool()
+async def delete_object(
+    path: Annotated[str, Field(description="Path of the GameObject to delete (with its children).")],
+) -> dict[str, Any]:
+    """Delete a GameObject. The user can restore it with Undo."""
+    return await _call("delete_object", {"path": path})
+
+
+# structured_output=False: the result mixes text and an image, which has no JSON schema.
+@server.tool(structured_output=False)
+async def capture_game_view(
+    width: Annotated[int | None, Field(ge=16, le=4096, description="Defaults to the Canvas Scaler reference width.")] = None,
+    height: Annotated[int | None, Field(ge=16, le=4096, description="Defaults to the Canvas Scaler reference height.")] = None,
+    background: Annotated[str | None, Field(description="Colour behind the UI when the scene has no main camera, e.g. '#202020'.")] = None,
+) -> list[Any]:
+    """Render the UI to a PNG (works in Edit Mode) so you can compare it with the target design."""
+    params = {"width": width, "height": height, "background": background}
+    result = await _call("capture_game_view", {k: v for k, v in params.items() if v is not None})
+    png = base64.b64decode(result["pngBase64"])
+    summary = f"Captured {result['width']}x{result['height']}; saved to {result['file']}"
+    return [summary, Image(data=png, format="png")]
+
+
+@server.tool()
+async def read_console(
+    count: Annotated[int, Field(ge=1, le=300)] = 50,
+    types: Annotated[list[Literal["error", "warning", "log"]] | None, Field(description="Filter by type; omit for all.")] = None,
+    clear: Annotated[bool, Field(description="Clear the buffer after reading.")] = False,
+) -> dict[str, Any]:
+    """Read recent Unity Console messages, including compiler errors."""
+    params: dict[str, Any] = {"count": count, "clear": clear}
+    if types:
+        params["types"] = types
+    return await _call("read_console", params)
+
+
+def main() -> None:
+    server.run()
+
+
+if __name__ == "__main__":
+    main()

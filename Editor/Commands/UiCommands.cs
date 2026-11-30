@@ -1,0 +1,442 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace MarcAguera.UnityUiAgent
+{
+    /// <summary>
+    /// create_ui_element, update_ui_element and delete_object.
+    /// Every change is registered with Undo, so anything the agent does can be reverted with Ctrl+Z.
+    /// </summary>
+    static class UiCommands
+    {
+        static readonly Dictionary<string, (Vector2 min, Vector2 max, Vector2 pivot)> AnchorPresets =
+            new Dictionary<string, (Vector2, Vector2, Vector2)>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["center"] = (new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f)),
+                ["top"] = (new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f)),
+                ["bottom"] = (new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f)),
+                ["left"] = (new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f)),
+                ["right"] = (new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f)),
+                ["top-left"] = (new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f)),
+                ["top-right"] = (new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f)),
+                ["bottom-left"] = (new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f)),
+                ["bottom-right"] = (new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f)),
+                ["stretch"] = (new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f)),
+                ["stretch-top"] = (new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f)),
+                ["stretch-bottom"] = (new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f)),
+                ["stretch-left"] = (new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f)),
+                ["stretch-right"] = (new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f)),
+                ["stretch-horizontal"] = (new Vector2(0f, 0.5f), new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f)),
+                ["stretch-vertical"] = (new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f)),
+            };
+
+        static readonly string[] ElementTypes = { "empty", "panel", "image", "text", "button" };
+
+        public static JToken CreateElement(JObject p)
+        {
+            var type = JsonParams.String(p, "type", "empty").ToLowerInvariant();
+            if (!ElementTypes.Contains(type))
+            {
+                throw new ArgumentException($"Unknown type '{type}'. Use one of: {string.Join(", ", ElementTypes)}.");
+            }
+
+            var parentPath = JsonParams.String(p, "parent");
+            var parent = string.IsNullOrEmpty(parentPath)
+                ? EnsureCanvas(p).transform
+                : SceneQuery.FindOrThrow(parentPath).transform;
+
+            if (!(parent is RectTransform))
+            {
+                throw new ArgumentException($"'{SceneQuery.GetPath(parent)}' is not a UI object (it has no RectTransform). Choose a parent under a Canvas.");
+            }
+
+            var name = JsonParams.String(p, "name", char.ToUpperInvariant(type[0]) + type.Substring(1));
+            var go = NewUiObject(name, parent);
+            var rect = (RectTransform)go.transform;
+
+            switch (type)
+            {
+                case "panel":
+                    go.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0.4f);
+                    rect.sizeDelta = new Vector2(600f, 400f);
+                    break;
+
+                case "image":
+                    go.AddComponent<Image>();
+                    rect.sizeDelta = new Vector2(200f, 200f);
+                    break;
+
+                case "text":
+                    AddText(go, "New Text");
+                    rect.sizeDelta = new Vector2(400f, 80f);
+                    break;
+
+                case "button":
+                    var background = go.AddComponent<Image>();
+                    go.AddComponent<Button>().targetGraphic = background;
+                    rect.sizeDelta = new Vector2(400f, 120f);
+
+                    var label = NewUiObject("Label", go.transform);
+                    AddText(label, "Button");
+                    Stretch((RectTransform)label.transform);
+                    break;
+
+                default:
+                    rect.sizeDelta = new Vector2(200f, 200f);
+                    break;
+            }
+
+            ApplyRect(rect, p);
+            ApplyContent(go, p);
+
+            Undo.RegisterCreatedObjectUndo(go, $"UI Agent: create {name}");
+            Selection.activeGameObject = go;
+
+            return Summary(go);
+        }
+
+        public static JToken UpdateElement(JObject p)
+        {
+            var go = SceneQuery.FindOrThrow(JsonParams.String(p, "path"));
+            Undo.RegisterFullObjectHierarchyUndo(go, $"UI Agent: update {go.name}");
+
+            if (JsonParams.Has(p, "parent"))
+            {
+                var newParent = SceneQuery.FindOrThrow(JsonParams.String(p, "parent")).transform;
+                Undo.SetTransformParent(go.transform, newParent, $"UI Agent: move {go.name}");
+            }
+
+            if (JsonParams.Has(p, "name"))
+            {
+                go.name = JsonParams.String(p, "name");
+            }
+
+            if (JsonParams.Has(p, "active"))
+            {
+                go.SetActive(JsonParams.Bool(p, "active", true));
+            }
+
+            if (JsonParams.Has(p, "siblingIndex"))
+            {
+                go.transform.SetSiblingIndex(JsonParams.Int(p, "siblingIndex", 0));
+            }
+
+            if (go.transform is RectTransform rect)
+            {
+                ApplyRect(rect, p);
+            }
+
+            ApplyContent(go, p);
+            EditorUtility.SetDirty(go);
+
+            return Summary(go);
+        }
+
+        public static JToken DeleteObject(JObject p)
+        {
+            var go = SceneQuery.FindOrThrow(JsonParams.String(p, "path"));
+            var path = SceneQuery.GetPath(go.transform);
+            Undo.DestroyObjectImmediate(go);
+            return new JObject { ["deleted"] = path };
+        }
+
+        static Canvas EnsureCanvas(JObject p)
+        {
+            var existing = SceneQuery.FindRootCanvas();
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            var go = new GameObject("Canvas", typeof(RectTransform));
+            StageUtility.PlaceGameObjectInCurrentStage(go);
+            SetUiLayer(go);
+
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+
+            var scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = JsonParams.Has(p, "referenceResolution")
+                ? JsonParams.Vector2(p["referenceResolution"])
+                : new Vector2(1080f, 1920f);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            go.AddComponent<GraphicRaycaster>();
+            Undo.RegisterCreatedObjectUndo(go, "UI Agent: create Canvas");
+
+            if (!SceneQuery.IsEditingPrefab)
+            {
+                EnsureEventSystem();
+            }
+
+            return canvas;
+        }
+
+        static void EnsureEventSystem()
+        {
+#if UNITY_2023_1_OR_NEWER
+            var existing = Object.FindFirstObjectByType<EventSystem>();
+#else
+            var existing = Object.FindObjectOfType<EventSystem>();
+#endif
+            if (existing != null)
+            {
+                return;
+            }
+
+            var go = new GameObject("EventSystem", typeof(EventSystem));
+
+            // Use the Input System module when the new Input System package is installed.
+            var inputSystemModule = Type.GetType("UnityEngine.InputSystem.UI.InputSystemUIInputModule, Unity.InputSystem");
+            if (inputSystemModule != null)
+            {
+                go.AddComponent(inputSystemModule);
+            }
+            else
+            {
+                go.AddComponent<StandaloneInputModule>();
+            }
+
+            Undo.RegisterCreatedObjectUndo(go, "UI Agent: create EventSystem");
+        }
+
+        static GameObject NewUiObject(string name, Transform parent)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            StageUtility.PlaceGameObjectInCurrentStage(go);
+            SetUiLayer(go);
+            go.transform.SetParent(parent, false);
+            return go;
+        }
+
+        static void SetUiLayer(GameObject go)
+        {
+            var uiLayer = LayerMask.NameToLayer("UI");
+            if (uiLayer >= 0)
+            {
+                go.layer = uiLayer;
+            }
+        }
+
+        static Text AddText(GameObject go, string value)
+        {
+            var text = go.AddComponent<Text>();
+            text.font = DefaultFont();
+            text.text = value;
+            text.fontSize = 36;
+            text.color = new Color(0.12f, 0.12f, 0.12f, 1f);
+            text.alignment = TextAnchor.MiddleCenter;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
+            return text;
+        }
+
+        static Font DefaultFont()
+        {
+#if UNITY_2022_2_OR_NEWER
+            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+#else
+            return Resources.GetBuiltinResource<Font>("Arial.ttf");
+#endif
+        }
+
+        static void Stretch(RectTransform rect)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+        }
+
+        static void ApplyRect(RectTransform rect, JObject p)
+        {
+            if (JsonParams.Has(p, "anchorPreset"))
+            {
+                var preset = JsonParams.String(p, "anchorPreset");
+                if (!AnchorPresets.TryGetValue(preset, out var values))
+                {
+                    throw new ArgumentException($"Unknown anchorPreset '{preset}'. Use one of: {string.Join(", ", AnchorPresets.Keys)}.");
+                }
+
+                rect.anchorMin = values.min;
+                rect.anchorMax = values.max;
+                rect.pivot = values.pivot;
+            }
+
+            if (JsonParams.Has(p, "anchorMin")) rect.anchorMin = JsonParams.Vector2(p["anchorMin"]);
+            if (JsonParams.Has(p, "anchorMax")) rect.anchorMax = JsonParams.Vector2(p["anchorMax"]);
+            if (JsonParams.Has(p, "pivot")) rect.pivot = JsonParams.Vector2(p["pivot"]);
+            if (JsonParams.Has(p, "sizeDelta")) rect.sizeDelta = JsonParams.Vector2(p["sizeDelta"]);
+            if (JsonParams.Has(p, "anchoredPosition")) rect.anchoredPosition = JsonParams.Vector2(p["anchoredPosition"]);
+            if (JsonParams.Has(p, "offsetMin")) rect.offsetMin = JsonParams.Vector2(p["offsetMin"]);
+            if (JsonParams.Has(p, "offsetMax")) rect.offsetMax = JsonParams.Vector2(p["offsetMax"]);
+        }
+
+        static void ApplyContent(GameObject go, JObject p)
+        {
+            if (JsonParams.Has(p, "color"))
+            {
+                var graphic = go.GetComponent<Graphic>();
+                if (graphic == null)
+                {
+                    throw new ArgumentException($"'{go.name}' has no Image or Text to colour.");
+                }
+
+                graphic.color = JsonParams.Color(JsonParams.String(p, "color"));
+            }
+
+            if (JsonParams.Has(p, "sprite"))
+            {
+                // Explicit == null checks: Unity overloads == for destroyed or "fake null" objects,
+                // which the ?? operator would not detect.
+                var image = go.GetComponent<Image>();
+                if (image == null)
+                {
+                    throw new ArgumentException($"'{go.name}' has no Image for a sprite.");
+                }
+
+                var spritePath = JsonParams.String(p, "sprite");
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
+                if (sprite == null)
+                {
+                    throw new ArgumentException($"No Sprite found at '{spritePath}'. Use a project path such as 'Assets/UI/button.png' imported as Sprite.");
+                }
+
+                image.sprite = sprite;
+                image.type = sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+            }
+
+            // Text properties apply to the object's own Text or, for buttons, to the label inside.
+            var text = go.GetComponent<Text>();
+            if (text == null)
+            {
+                text = go.GetComponentInChildren<Text>(true);
+            }
+
+            var wantsText = new[] { "text", "fontSize", "textColor", "alignment", "fontStyle" }.Any(k => JsonParams.Has(p, k));
+            if (wantsText && text == null)
+            {
+                throw new ArgumentException($"'{go.name}' has no Text component.");
+            }
+
+            if (JsonParams.Has(p, "text")) text.text = JsonParams.String(p, "text");
+            if (JsonParams.Has(p, "fontSize")) text.fontSize = JsonParams.Int(p, "fontSize", text.fontSize);
+            if (JsonParams.Has(p, "textColor")) text.color = JsonParams.Color(JsonParams.String(p, "textColor"));
+
+            if (JsonParams.Has(p, "alignment"))
+            {
+                var value = JsonParams.String(p, "alignment").Replace("-", "").Replace("_", "");
+                if (string.Equals(value, "center", StringComparison.OrdinalIgnoreCase))
+                {
+                    value = "MiddleCenter";
+                }
+
+                if (!Enum.TryParse(value, true, out TextAnchor anchor))
+                {
+                    throw new ArgumentException($"Unknown alignment '{value}'. Use values like upper-left, middle-center or lower-right.");
+                }
+
+                text.alignment = anchor;
+            }
+
+            if (JsonParams.Has(p, "fontStyle"))
+            {
+                var value = JsonParams.String(p, "fontStyle").Replace("-", "").Replace("_", "");
+                if (!Enum.TryParse(value, true, out FontStyle style))
+                {
+                    throw new ArgumentException($"Unknown fontStyle '{value}'. Use normal, bold, italic or bold-and-italic.");
+                }
+
+                text.fontStyle = style;
+            }
+
+            if (JsonParams.Has(p, "layout"))
+            {
+                ApplyLayout(go, p["layout"] as JObject ?? throw new ArgumentException("layout must be an object."));
+            }
+        }
+
+        /// <summary>
+        /// Adds or replaces a layout group: {"type": "vertical" | "horizontal" | "none",
+        /// "spacing": 20, "padding": [left, right, top, bottom], "childAlignment": "upper-center"}.
+        /// </summary>
+        static void ApplyLayout(GameObject go, JObject layout)
+        {
+            var type = JsonParams.String(layout, "type", "vertical").ToLowerInvariant();
+
+            foreach (var existing in go.GetComponents<HorizontalOrVerticalLayoutGroup>())
+            {
+                Undo.DestroyObjectImmediate(existing);
+            }
+
+            if (type == "none")
+            {
+                return;
+            }
+
+            HorizontalOrVerticalLayoutGroup group;
+            switch (type)
+            {
+                case "vertical":
+                    group = Undo.AddComponent<VerticalLayoutGroup>(go);
+                    break;
+                case "horizontal":
+                    group = Undo.AddComponent<HorizontalLayoutGroup>(go);
+                    break;
+                default:
+                    throw new ArgumentException($"Unknown layout type '{type}'. Use vertical, horizontal or none.");
+            }
+
+            group.spacing = JsonParams.Float(layout, "spacing", 0f);
+            group.childForceExpandWidth = JsonParams.Bool(layout, "childForceExpandWidth", false);
+            group.childForceExpandHeight = JsonParams.Bool(layout, "childForceExpandHeight", false);
+            group.childControlWidth = JsonParams.Bool(layout, "childControlWidth", false);
+            group.childControlHeight = JsonParams.Bool(layout, "childControlHeight", false);
+
+            if (layout["padding"] is JArray padding && padding.Count == 4)
+            {
+                group.padding = new RectOffset((int)padding[0], (int)padding[1], (int)padding[2], (int)padding[3]);
+            }
+
+            if (JsonParams.Has(layout, "childAlignment"))
+            {
+                var value = JsonParams.String(layout, "childAlignment").Replace("-", "").Replace("_", "");
+                if (!Enum.TryParse(value, true, out TextAnchor anchor))
+                {
+                    throw new ArgumentException($"Unknown childAlignment '{value}'.");
+                }
+
+                group.childAlignment = anchor;
+            }
+        }
+
+        static JObject Summary(GameObject go)
+        {
+            var summary = new JObject
+            {
+                ["path"] = SceneQuery.GetPath(go.transform),
+                ["active"] = go.activeSelf,
+            };
+
+            if (go.transform is RectTransform rect)
+            {
+                summary["anchoredPosition"] = JsonParams.ToJson(rect.anchoredPosition);
+                summary["sizeDelta"] = JsonParams.ToJson(rect.sizeDelta);
+                summary["anchorMin"] = JsonParams.ToJson(rect.anchorMin);
+                summary["anchorMax"] = JsonParams.ToJson(rect.anchorMax);
+            }
+
+            return summary;
+        }
+    }
+}

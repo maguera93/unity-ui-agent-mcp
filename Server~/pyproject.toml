@@ -1,0 +1,22 @@
+[project]
+name = "unity-ui-agent-mcp"
+version = "0.1.0"
+description = "MCP server that lets AI agents build and inspect uGUI layouts in the Unity Editor."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Marc Agüera Garcia", email = "magueracoras@gmail.com" }]
+dependencies = [
+    "mcp>=2.0,<3",
+    "pydantic>=2",
+]
+
+[project.scripts]
+unity-ui-agent-mcp = "unity_ui_agent_mcp.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/unity_ui_agent_mcp"]
