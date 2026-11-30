@@ -7,5 +7,6 @@ priority: 1
 depends_on: [T-01M8PQFDP8RW9VY21DGZ5RX4NF, T-01M8PQFDP8JJ1V1YE2VR4ASB0N]
 tags: [sprint-0]
 files_hint: [.github/workflows/python.yml]
+assignee: haiku-sp0-docs
 created_by: planner
 created_at: 2026-11-30T18:19:10.0730632+01:00

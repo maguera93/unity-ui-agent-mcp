@@ -11,5 +11,6 @@ acceptance:
   - Los 18 casos pasan en batchmode (-runTests -testPlatform EditMode) con Unity 2021.3.28f1 y con Unity 6000.x sobre TestHost~; se adjuntan los XML de resultados
 spec: |-
   Portar a Unity Test Framework los 18 casos de la prueba de humo de la sesión en la que se añadió build_ui_tree. Si no encuentras los casos en el repo, pídelos con ask(to=planner) antes de inventarlos.
+assignee: haiku-sp0-editor
 created_by: planner
 created_at: 2026-11-30T18:19:09.960633+01:00
