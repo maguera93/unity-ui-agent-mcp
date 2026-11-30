@@ -2,7 +2,7 @@ id: T-01M8PQFDX6G1DWVXBS8NRFA7WJ
 key: H2.3.3
 story: S-01M8PQCVSX2EKC8VPNVRQR889R
 title: Devolver la imagen de diferencias por MCP
-status: draft
+status: approved
 priority: 1
 depends_on: [T-01M8PQFDX6TS7G8ZAB3R4M1JH3]
 tags: [sprint-1]

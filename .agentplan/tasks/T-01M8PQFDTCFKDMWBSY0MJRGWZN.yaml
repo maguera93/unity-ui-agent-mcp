@@ -2,7 +2,7 @@ id: T-01M8PQFDTCFKDMWBSY0MJRGWZN
 key: H2.1.1
 story: S-01M8PQCVQ43BFV6G8AY66D3M1J
 title: Implementar la tool set_target_design(path)
-status: draft
+status: approved
 priority: 1
 tags: [sprint-1]
 created_by: planner

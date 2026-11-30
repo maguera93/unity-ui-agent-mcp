@@ -2,7 +2,7 @@ id: T-01M8PQFE34WRXG5609FHAXN8TF
 key: H3.2.2
 story: S-01M8PQEE360FBTG0E7KE8BY0ZB
 title: Implementar el runner con claude -p
-status: draft
+status: approved
 priority: 1
 depends_on: [T-01M8PQFE34RK99RER1R7Z7YM28]
 tags: [sprint-2]

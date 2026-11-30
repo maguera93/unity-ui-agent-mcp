@@ -2,7 +2,7 @@ id: T-01M8PQGAZN6AF72W6YHJF7ZTGD
 key: H5.3.2
 story: S-01M8PQEEDW3SZ2CC5FR03W61MX
 title: Redactar mensajes de error claros
-status: draft
+status: approved
 priority: 1
 depends_on: [T-01M8PQGAZN43R51V62SF944HZE]
 tags: [sprint-4]

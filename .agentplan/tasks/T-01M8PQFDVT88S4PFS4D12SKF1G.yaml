@@ -2,7 +2,7 @@ id: T-01M8PQFDVT88S4PFS4D12SKF1G
 key: H2.2.1
 story: S-01M8PQCVRQFY6YC68NK9HARE0G
 title: Implementar la comparación en Python con numpy y scikit-image
-status: draft
+status: approved
 priority: 1
 tags: [sprint-1]
 created_by: planner

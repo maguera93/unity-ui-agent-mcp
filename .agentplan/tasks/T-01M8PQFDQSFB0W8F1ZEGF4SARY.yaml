@@ -2,7 +2,7 @@ id: T-01M8PQFDQSFB0W8F1ZEGF4SARY
 key: H1.3.1
 story: S-01M8PQCVM7YF4PQ7BKAY7GM4SM
 title: Crear workflow de Python (pytest y ruff)
-status: draft
+status: approved
 priority: 1
 tags: [sprint-0]
 created_by: planner

@@ -2,7 +2,7 @@ id: T-01M8PQGAP892TM1XDMW45SX8F3
 key: H4.1.2
 story: S-01M8PQEE5HBPYX8WY2WCAPB6BS
 title: Crear y editar texto TMP con alternativa legacy
-status: draft
+status: approved
 priority: 1
 depends_on: [T-01M8PQGAP8MKC63RXWC4Q7QRDB]
 tags: [sprint-3]

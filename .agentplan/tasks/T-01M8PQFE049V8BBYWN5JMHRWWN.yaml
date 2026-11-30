@@ -2,7 +2,7 @@ id: T-01M8PQFE049V8BBYWN5JMHRWWN
 key: H2.5.2
 story: S-01M8PQCVWYR8YTSKW23786ABTK
 title: Documentar el bucle en el README
-status: draft
+status: approved
 priority: 1
 depends_on: [T-01M8PQFE04VB2WXSYJS3KC9N4R]
 tags: [sprint-1]

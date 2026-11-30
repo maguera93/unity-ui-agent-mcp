@@ -2,7 +2,7 @@ id: T-01M8PQGB3SRW4K55G59TFB5FR8
 key: H6.1.2
 story: S-01M8PQEEJ0Q8YWNTDCVXN50E2W
 title: Crear el workflow de publicación en PyPI
-status: draft
+status: approved
 priority: 1
 depends_on: [T-01M8PQGB3SHJJ7TJJZMF0SFM0K]
 tags: [sprint-5]

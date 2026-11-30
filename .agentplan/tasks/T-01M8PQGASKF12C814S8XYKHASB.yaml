@@ -2,7 +2,7 @@ id: T-01M8PQGASKF12C814S8XYKHASB
 key: H4.3.2
 story: S-01M8PQEE87K2Z62A9XH7F81BK2
 title: Importar el recorte como Sprite en Assets/
-status: draft
+status: approved
 priority: 1
 depends_on: [T-01M8PQGASKRVP03WGMWZSRJMM3]
 tags: [sprint-3]

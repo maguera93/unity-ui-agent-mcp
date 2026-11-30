@@ -2,7 +2,7 @@ id: T-01M8PQFE1JD0X6Y57XFJD9G12M
 key: H3.1.2
 story: S-01M8PQEE1BPQEVC21SF4TGTY9Z
 title: Redactar la ficha de cada caso (resolución, notas)
-status: draft
+status: approved
 priority: 1
 depends_on: [T-01M8PQFE1J4MAPDBWV0WDC6Q2S]
 tags: [sprint-2]

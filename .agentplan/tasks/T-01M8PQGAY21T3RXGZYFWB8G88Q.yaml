@@ -2,7 +2,7 @@ id: T-01M8PQGAY21T3RXGZYFWB8G88Q
 key: H5.2.2
 story: S-01M8PQEECG7HFXSTM0A41QM4HB
 title: Escribir tests de los componentes de layout
-status: draft
+status: approved
 priority: 1
 depends_on: [T-01M8PQGAY2C4E7FJ0DBJW516ZA]
 tags: [sprint-4]

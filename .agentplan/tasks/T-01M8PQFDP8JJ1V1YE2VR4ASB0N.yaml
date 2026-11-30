@@ -2,7 +2,7 @@ id: T-01M8PQFDP8JJ1V1YE2VR4ASB0N
 key: H1.2.3
 story: S-01M8PQCVK15RHB9N74298CC3AG
 title: Escribir tests de las tools (snake→camel y build_ui_tree)
-status: draft
+status: approved
 priority: 1
 depends_on: [T-01M8PQFDP8NXKQFPRBQ6Q8VX4Q]
 tags: [sprint-0]

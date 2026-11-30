@@ -2,7 +2,7 @@ id: T-01M8PQFDQSDE73CMJAHXXA49EZ
 key: H1.3.2
 story: S-01M8PQCVM7YF4PQ7BKAY7GM4SM
 title: Crear workflow de GameCI para los tests de Unity
-status: draft
+status: approved
 priority: 1
 tags: [sprint-0]
 spec: |-

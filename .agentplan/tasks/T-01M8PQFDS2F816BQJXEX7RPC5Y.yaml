@@ -2,7 +2,7 @@ id: T-01M8PQFDS2F816BQJXEX7RPC5Y
 key: H1.4.2
 story: S-01M8PQCVNN73GRCDGE5KYND0AS
 title: Revisar los pasos de instalación en un proyecto limpio
-status: draft
+status: approved
 priority: 1
 depends_on: [T-01M8PQFDS2M3ZFFRA0RR9X8DGE]
 tags: [sprint-0]

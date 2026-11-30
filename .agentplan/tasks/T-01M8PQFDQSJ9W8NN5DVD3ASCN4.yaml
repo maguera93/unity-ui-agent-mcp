@@ -2,7 +2,7 @@ id: T-01M8PQFDQSJ9W8NN5DVD3ASCN4
 key: H1.3.3
 story: S-01M8PQCVM7YF4PQ7BKAY7GM4SM
 title: Añadir el badge de CI al README
-status: draft
+status: approved
 priority: 1
 depends_on: [T-01M8PQFDQSFB0W8F1ZEGF4SARY]
 tags: [sprint-0]

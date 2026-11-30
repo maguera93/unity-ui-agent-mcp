@@ -2,7 +2,7 @@ id: T-01M8PQFDP8RW9VY21DGZ5RX4NF
 key: H1.2.2
 story: S-01M8PQCVK15RHB9N74298CC3AG
 title: Escribir tests del cliente (reintentos)
-status: draft
+status: approved
 priority: 1
 depends_on: [T-01M8PQFDP8NXKQFPRBQ6Q8VX4Q]
 tags: [sprint-0]

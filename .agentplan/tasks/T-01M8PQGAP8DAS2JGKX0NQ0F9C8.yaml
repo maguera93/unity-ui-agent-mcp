@@ -2,7 +2,7 @@ id: T-01M8PQGAP8DAS2JGKX0NQ0F9C8
 key: H4.1.3
 story: S-01M8PQEE5HBPYX8WY2WCAPB6BS
 title: Importar una fuente y generar su Font Asset
-status: draft
+status: approved
 priority: 1
 depends_on: [T-01M8PQGAP8MKC63RXWC4Q7QRDB]
 tags: [sprint-3]

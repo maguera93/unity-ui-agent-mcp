@@ -2,7 +2,7 @@ id: T-01M8PQGAZN43R51V62SF944HZE
 key: H5.3.1
 story: S-01M8PQEEDW3SZ2CC5FR03W61MX
 title: Implementar set_component_property con SerializedObject y Undo
-status: draft
+status: approved
 priority: 1
 tags: [sprint-4]
 created_by: planner
