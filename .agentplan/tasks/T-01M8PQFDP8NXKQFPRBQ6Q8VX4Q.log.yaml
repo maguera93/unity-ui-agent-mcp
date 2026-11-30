@@ -3,3 +3,28 @@
   type: status
   from: draft
   to: approved
+- at: 2026-11-30T19:39:04.4372789+01:00
+  by: haiku-sp0-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-11-30T19:40:04.189853+01:00
+  by: haiku-sp0-server
+  type: checkpoint
+  done: ["Traído master a la rama; uv instalado con pip (entorno, no dependencia del proyecto)", "pyproject: grupo dev (pytest, ruff) y config de ruff/pytest; decisión D-01KN0JSY registrada", "tests/conftest.py: fake bridge HTTP en 127.0.0.1 con puerto efímero, handler programable, fixture unity_client", "tests/test_fake_bridge.py: 2 tests; uv run pytest 2 passed; uv run ruff check verde"]
+  next: Commit y complete_task
+  files: [Server~/pyproject.toml, Server~/uv.lock, Server~/tests/conftest.py, Server~/tests/test_fake_bridge.py, Server~/tests/__init__.py]
+- at: 2026-11-30T19:40:09.3302213+01:00
+  by: haiku-sp0-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-11-30T19:46:34.5413818+01:00
+  by: opus-sp0-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-11-30T19:46:34.5867956+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Aprobada: Diff revisado (conftest, pyproject dev-group pytest/ruff, uv.lock). 21 tests en verde y ruff limpio en el worktree. Fusión en master pendiente de autorización del humano."

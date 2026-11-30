@@ -33,6 +33,8 @@ agents:
     notes: "SP0 capa server: Server~/**"
     registered_by: opus-sp0-orq
     registered_at: 2026-11-30T19:37:09.5344293+01:00
+    left_at: 2026-11-30T19:41:47.3996783+01:00
+    left_reason: H1.2.1–H1.2.3 en review; commits 2e0dcd7, 3338ef8, 6a552c7
     left_auto: false
   - alias: haiku-sp0-docs
     role: implementer

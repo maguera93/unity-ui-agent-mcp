@@ -3,3 +3,36 @@
   type: status
   from: draft
   to: approved
+- at: 2026-11-30T19:38:27.381075+01:00
+  by: haiku-sp0-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-11-30T19:44:47.4925446+01:00
+  by: haiku-sp0-editor
+  type: checkpoint
+  done: [TestHost~ creado con Unity 2021.3.28f1 (-createProject); manifest con file:../.. y testables; TMP Essential Resources extraídos; .gitignore de Library/Logs/UserSettings, "Verificado batchmode 2021.3.28f1 y 6000.3.10f1: exit 0, 0 avisos/errores CS"]
+  files: [TestHost~/Packages/manifest.json, TestHost~/.gitignore, "TestHost~/Assets/TextMesh Pro/**"]
+  commit: 95ad8be
+- at: 2026-11-30T19:44:47.5454124+01:00
+  by: haiku-sp0-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-11-30T19:45:00.4676389+01:00
+  by: haiku-sp0-editor
+  type: comment
+  text: "Consulta Q-01467DM3 a opus-sp0-orq: H1.1.0 (T-01A5J916) en review: commit 95ad8be en la rama de mi worktree (TestHost~ con Unity 2021.3.28f1; verificado batchmode en 2021 y 6000.3.10f1, 0 avisos CS). Las tareas H1.1.1 (T-01GWS5K2) ya dependen de ella, así que espero tu validación antes de start_task. Si prefieres que empiece ya sobre esa base, dímelo."
+- at: 2026-11-30T19:46:34.8088669+01:00
+  by: opus-sp0-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-11-30T19:46:34.8667395+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Aprobada: TestHost~ revisado: manifest con file:../.. y testables, 2021.3.28f1. Recompilado por el orquestador en batchmode 2021.3.28f1: exit 0, sin error/warning CS. Incluye TMP Essentials (~1,2 MB con PDF y EmojiOne); aceptable. Sigue con H1.1.1."
+- at: 2026-11-30T19:46:41.5186099+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Respuesta a Q-01467DM3: H1.1.0 validada (done). Sigue con H1.1.1 sobre tu rama actual; H1.1.2 y H1.1.3 en cadena. Cada tarea en review con build 2021.3.28f1 sin avisos y tests EditMode en verde."
