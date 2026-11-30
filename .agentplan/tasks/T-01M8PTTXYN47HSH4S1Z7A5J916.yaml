@@ -2,7 +2,7 @@ id: T-01M8PTTXYN47HSH4S1Z7A5J916
 key: H1.1.0
 story: S-01M8PQCVHBYZNZY1YXB2G1TXJQ
 title: Crear el proyecto Unity anfitrión para tests (TestHost~)
-status: approved
+status: done
 priority: 1
 tags: [sprint-0]
 files_hint: ["TestHost~/**"]
@@ -12,5 +12,15 @@ acceptance:
 spec: |-
   Proyecto Unity mínimo en TestHost~/ (Unity lo ignora dentro del paquete) que referencia el paquete por ruta local (file:../..) y lo marca como testable. Incluye com.unity.test-framework, com.unity.ugui y TextMeshPro con sus TMP Essential Resources importados (los necesitan los tests de H4.1). Debe abrir en Unity 2021.3.28f1 y en Unity 6 en batchmode. Lo reutilizan H1.1, H1.3.2, H1.4.2 y H3.2.1.
 assignee: haiku-sp0-editor
+result:
+  commit: 95ad8be
+  notes: "Proyecto anfitrión TestHost~ (Unity 2021.3.28f1). Manifest: dependencia file:../.. y testables. Incluye test-framework, ugui, TMP con TMP Essential Resources extraídos del unitypackage (32 assets). Verificado en batchmode en 2021.3.28f1 y 6000.3.10f1 (esta última hizo upgrade en el disco; se regeneró el proyecto en 2021 antes de commitear). Riesgos: el .gitignore ignora Library/Logs/UserSettings/*.sln; los fuentes de TMP suman ~3.6 MB en el repo; los logs de Unity llevan avisos de licencia (Licensing Client code 10) ajenos al build. No cubre ejecución real de tests (H1.1.3). Autocrítica: el paso de TMP Essentials lo hice extrayendo el .unitypackage con un script Python, no con el menú de Unity; el resultado es equivalente en contenido pero no lo he abierto en el Editor para ver el aviso de importación."
+  usage:
+    duration_min: 6
+    review_min: 2
+    mcp_calls: 2
+    mcp_chars: 88
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T19:17:52.8533491+01:00
+completed_at: 2026-11-30T19:46:34.807843+01:00
