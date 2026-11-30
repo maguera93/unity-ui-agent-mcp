@@ -2,7 +2,7 @@ id: T-01M8PTYSFBSP33VZ8HZFCZDJAN
 key: H6.1.3
 story: S-01M8PQEEJ0Q8YWNTDCVXN50E2W
 title: Actualizar el README para instalar el servidor con uvx
-status: draft
+status: approved
 priority: 1
 depends_on: [T-01M8PQGB3SRW4K55G59TFB5FR8]
 tags: [sprint-5]

@@ -2,7 +2,7 @@ id: T-01M8PTX75PZPMXC7PGTWRRA0W9
 key: H4.1.4
 story: S-01M8PQEE5HBPYX8WY2WCAPB6BS
 title: Exponer TMP y la importación de fuentes en las tools Python
-status: draft
+status: approved
 priority: 1
 depends_on:
   - id: T-01M8PQGAP892TM1XDMW45SX8F3

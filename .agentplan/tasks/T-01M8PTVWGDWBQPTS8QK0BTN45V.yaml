@@ -2,7 +2,7 @@ id: T-01M8PTVWGDWBQPTS8QK0BTN45V
 key: H2.4.3
 story: S-01M8PQCVV27KZRR7PG4VRHWB9A
 title: Exponer max_side y region en la tool capture_game_view
-status: draft
+status: approved
 priority: 1
 depends_on:
   - id: T-01M8PQFDYPPV5FXJHZAPYMT74W

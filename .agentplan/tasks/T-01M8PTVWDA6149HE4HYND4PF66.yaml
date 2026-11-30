@@ -2,7 +2,7 @@ id: T-01M8PTVWDA6149HE4HYND4PF66
 key: H2.1.4
 story: S-01M8PQCVQ43BFV6G8AY66D3M1J
 title: Renderizar la captura a la resolución del objetivo
-status: draft
+status: approved
 priority: 1
 depends_on:
   - id: T-01M8PQFDTCHAEEC35Q7JT4RWR4

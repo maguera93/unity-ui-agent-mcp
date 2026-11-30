@@ -2,7 +2,7 @@ id: T-01M8PTXY3DS8EVCPRP5GGQ0G4W
 key: H5.1.5
 story: S-01M8PQEEAV5XEMMSRCB5PE18E5
 title: Exponer los controles interactivos en las tools Python
-status: draft
+status: approved
 priority: 1
 depends_on:
   - id: T-01M8PTXY3DH05AY791BYX4DRGM

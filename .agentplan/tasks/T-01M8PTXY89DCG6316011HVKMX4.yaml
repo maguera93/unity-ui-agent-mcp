@@ -2,7 +2,7 @@ id: T-01M8PTXY89DCG6316011HVKMX4
 key: H5.5.3
 story: S-01M8PQEEGTNDEPYDTNZN0NKE5R
 title: Registrar la tool MCP de comprobación multirresolución
-status: draft
+status: approved
 priority: 1
 depends_on:
   - id: T-01M8PQGB29V2HZYAM3C9BEA31V

@@ -2,7 +2,7 @@ id: T-01M8PTXY4H0G0MBDA829BJH6WD
 key: H5.2.3
 story: S-01M8PQEECG7HFXSTM0A41QM4HB
 title: Exponer los componentes de layout en las tools Python
-status: draft
+status: approved
 priority: 1
 depends_on:
   - id: T-01M8PQGAY2C4E7FJ0DBJW516ZA

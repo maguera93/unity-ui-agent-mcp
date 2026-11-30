@@ -2,7 +2,7 @@ id: T-01M8PTXY3DH05AY791BYX4DRGM
 key: H5.1.4
 story: S-01M8PQEEAV5XEMMSRCB5PE18E5
 title: Implementar ScrollRect en create y en el árbol (C#)
-status: draft
+status: approved
 priority: 1
 depends_on:
   - id: T-01M8PTXY3CEV78RKN3KXPJP9Z2

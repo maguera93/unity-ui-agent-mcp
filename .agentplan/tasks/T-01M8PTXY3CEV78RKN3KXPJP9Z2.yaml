@@ -2,7 +2,7 @@ id: T-01M8PTXY3CEV78RKN3KXPJP9Z2
 key: H5.1.3
 story: S-01M8PQEEAV5XEMMSRCB5PE18E5
 title: Implementar InputField y Dropdown en create y en el árbol (C#)
-status: draft
+status: approved
 priority: 1
 depends_on:
   - id: T-01M8PQGAWB399BBN59T5MC2VTQ

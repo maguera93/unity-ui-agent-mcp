@@ -2,7 +2,7 @@ id: T-01M8PTX776PYNRZD10RJ4EPNSX
 key: H4.4.4
 story: S-01M8PQEE9A5N6W06E1HCVS57YF
 title: Exponer corner_radius, outline, shadow y preserve_aspect en las tools Python
-status: draft
+status: approved
 priority: 1
 depends_on:
   - id: T-01M8PQGATWWS5VN7FBRD4T8Z9Y

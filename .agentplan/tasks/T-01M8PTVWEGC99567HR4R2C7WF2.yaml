@@ -2,7 +2,7 @@ id: T-01M8PTVWEGC99567HR4R2C7WF2
 key: H2.2.3
 story: S-01M8PQCVRQFY6YC68NK9HARE0G
 title: Registrar la tool MCP compare_to_target
-status: draft
+status: approved
 priority: 1
 depends_on:
   - id: T-01M8PQFDVT0T3R9SH52ZVGCR0D
