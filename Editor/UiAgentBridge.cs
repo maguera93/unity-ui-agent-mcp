@@ -147,6 +147,11 @@ namespace MarcAguera.UnityUiAgent
                 {
                     response = new JObject { ["ok"] = true, ["result"] = new JObject { ["status"] = "running" } };
                 }
+                else if (request.HttpMethod == "POST" && path == "/command" && !IsTrustedClient(request, out var reason))
+                {
+                    context.Response.StatusCode = 403;
+                    response = Error(reason);
+                }
                 else if (request.HttpMethod == "POST" && path == "/command")
                 {
                     string body;
@@ -176,6 +181,31 @@ namespace MarcAguera.UnityUiAgent
             }
 
             WriteResponse(context, response);
+        }
+
+        /// <summary>
+        /// Rejects requests that a web page could send to localhost. Browsers always add an
+        /// Origin header to cross-site POSTs, and without a CORS preflight answer they can only
+        /// send "simple" content types such as text/plain, never application/json. The MCP
+        /// server sends application/json and no Origin.
+        /// </summary>
+        static bool IsTrustedClient(HttpListenerRequest request, out string reason)
+        {
+            if (!string.IsNullOrEmpty(request.Headers["Origin"]))
+            {
+                reason = "Requests from web pages are not accepted.";
+                return false;
+            }
+
+            var contentType = request.ContentType ?? "";
+            if (!contentType.StartsWith("application/json", StringComparison.OrdinalIgnoreCase))
+            {
+                reason = "Content-Type must be application/json.";
+                return false;
+            }
+
+            reason = null;
+            return true;
         }
 
         static void WriteResponse(HttpListenerContext context, JObject response)
