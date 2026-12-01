@@ -1,0 +1,253 @@
+"""MCP tools: arguments reach the bridge as camelCase, unset options are left out, errors surface."""
+
+from __future__ import annotations
+
+import asyncio
+import base64
+from typing import Any
+
+import pydantic
+import pytest
+from mcp.server.mcpserver import Image
+from mcp.server.mcpserver.exceptions import ToolError
+
+from unity_ui_agent_mcp import server
+from unity_ui_agent_mcp.unity_client import UnityClient
+
+from .conftest import FakeBridge, FakeBridgeError
+
+
+@pytest.fixture(autouse=True)
+def bridge_client(
+    monkeypatch: pytest.MonkeyPatch, unity_client: UnityClient
+) -> UnityClient:
+    """Point the tools at the fake bridge instead of the default port."""
+    monkeypatch.setattr(server, "unity", unity_client)
+    return unity_client
+
+
+def _sent(fake_bridge: FakeBridge) -> tuple[str, dict[str, Any]]:
+    """The single command the tool sent, as (command, params)."""
+    assert len(fake_bridge.requests) == 1, fake_bridge.requests
+    return fake_bridge.requests[0]
+
+
+def test_unity_status_pings_the_editor(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"unityVersion": "2021.3.28f1"})
+
+    result = asyncio.run(server.unity_status())
+
+    assert result == {"unityVersion": "2021.3.28f1"}
+    assert _sent(fake_bridge) == ("ping", {})
+
+
+def test_get_hierarchy_maps_snake_case_arguments(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"nodes": []})
+
+    asyncio.run(
+        server.get_hierarchy(root="Canvas/MainMenu", max_depth=2, include_inactive=False)
+    )
+
+    assert _sent(fake_bridge) == (
+        "get_hierarchy",
+        {"root": "Canvas/MainMenu", "maxDepth": 2, "includeInactive": False},
+    )
+
+
+def test_create_ui_element_omits_unset_options(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/PlayButton"})
+
+    asyncio.run(server.create_ui_element(type="button", name="PlayButton"))
+
+    assert _sent(fake_bridge) == (
+        "create_ui_element",
+        {"type": "button", "name": "PlayButton"},
+    )
+
+
+def test_create_ui_element_sends_every_option_in_camel_case(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Title"})
+
+    asyncio.run(
+        server.create_ui_element(
+            type="text",
+            name="Title",
+            parent="Canvas/MainMenu",
+            anchor_preset="top",
+            anchored_position=[0.0, -40.0],
+            size_delta=[600.0, 120.0],
+            anchor_min=[0.0, 1.0],
+            anchor_max=[1.0, 1.0],
+            pivot=[0.5, 1.0],
+            offset_min=[10.0, 10.0],
+            offset_max=[-10.0, -10.0],
+            color="#FFFFFF",
+            sprite="Assets/UI/panel.png",
+            text="Main menu",
+            font_size=48,
+            text_color="#202020",
+            alignment="upper-center",
+            font_style="bold",
+            layout={"type": "vertical", "spacing": 24},
+            reference_resolution=[1920.0, 1080.0],
+        )
+    )
+
+    command, params = _sent(fake_bridge)
+    assert command == "create_ui_element"
+    assert params == {
+        "type": "text",
+        "name": "Title",
+        "parent": "Canvas/MainMenu",
+        "anchorPreset": "top",
+        "anchoredPosition": [0.0, -40.0],
+        "sizeDelta": [600.0, 120.0],
+        "anchorMin": [0.0, 1.0],
+        "anchorMax": [1.0, 1.0],
+        "pivot": [0.5, 1.0],
+        "offsetMin": [10.0, 10.0],
+        "offsetMax": [-10.0, -10.0],
+        "color": "#FFFFFF",
+        "sprite": "Assets/UI/panel.png",
+        "text": "Main menu",
+        "fontSize": 48,
+        "textColor": "#202020",
+        "alignment": "upper-center",
+        "fontStyle": "bold",
+        "layout": {"type": "vertical", "spacing": 24},
+        "referenceResolution": [1920.0, 1080.0],
+    }
+
+
+def test_build_ui_tree_sends_nested_children_in_camel_case(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"created": ["Canvas/Panel/Label"]})
+
+    root = server.UiNode(
+        type="panel",
+        name="Panel",
+        anchor_preset="stretch",
+        size_delta=[0.0, 0.0],
+        children=[
+            server.UiNode(type="text", name="Label", text="Hola", font_size=32),
+        ],
+    )
+    asyncio.run(server.build_ui_tree(root=root, parent="Canvas"))
+
+    command, params = _sent(fake_bridge)
+    assert command == "build_ui_tree"
+    assert params == {
+        "root": {
+            "type": "panel",
+            "name": "Panel",
+            "anchorPreset": "stretch",
+            "sizeDelta": [0.0, 0.0],
+            "children": [
+                {"type": "text", "name": "Label", "text": "Hola", "fontSize": 32, "children": []},
+            ],
+        },
+        "parent": "Canvas",
+    }
+
+
+def test_build_ui_tree_leaves_out_unset_parent_and_resolution(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"created": []})
+
+    asyncio.run(server.build_ui_tree(root=server.UiNode(type="empty")))
+
+    _, params = _sent(fake_bridge)
+    assert set(params) == {"root"}
+
+
+def test_update_ui_element_keeps_false_and_zero_values(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Panel"})
+
+    asyncio.run(
+        server.update_ui_element(
+            path="Canvas/Panel",
+            new_name="Panel2",
+            active=False,
+            sibling_index=0,
+            font_size=0,
+        )
+    )
+
+    assert _sent(fake_bridge) == (
+        "update_ui_element",
+        {
+            "path": "Canvas/Panel",
+            "name": "Panel2",
+            "active": False,
+            "siblingIndex": 0,
+            "fontSize": 0,
+        },
+    )
+
+
+def test_update_ui_element_maps_new_parent(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Other/Panel"})
+
+    asyncio.run(server.update_ui_element(path="Canvas/Panel", new_parent="Canvas/Other"))
+
+    assert _sent(fake_bridge) == (
+        "update_ui_element",
+        {"path": "Canvas/Panel", "parent": "Canvas/Other"},
+    )
+
+
+def test_delete_object_sends_the_path(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"deleted": True})
+
+    asyncio.run(server.delete_object(path="Canvas/Old"))
+
+    assert _sent(fake_bridge) == ("delete_object", {"path": "Canvas/Old"})
+
+
+def test_capture_game_view_returns_summary_and_png(fake_bridge: FakeBridge) -> None:
+    png = b"\x89PNG\r\n\x1a\nfake"
+    fake_bridge.respond_with(
+        lambda command, params: {
+            "pngBase64": base64.b64encode(png).decode("ascii"),
+            "width": 1080,
+            "height": 1920,
+            "file": "Temp/ui-agent/capture.png",
+        }
+    )
+
+    result = asyncio.run(server.capture_game_view(background="#202020"))
+
+    assert _sent(fake_bridge) == ("capture_game_view", {"background": "#202020"})
+    assert result[0] == "Captured 1080x1920; saved to Temp/ui-agent/capture.png"
+    assert isinstance(result[1], Image)
+    assert result[1].data == png
+
+
+def test_read_console_sends_only_set_filters(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"entries": []})
+
+    asyncio.run(server.read_console())
+    asyncio.run(server.read_console(count=10, types=["error", "warning"], clear=True))
+
+    assert fake_bridge.requests == [
+        ("read_console", {"count": 50, "clear": False}),
+        ("read_console", {"count": 10, "clear": True, "types": ["error", "warning"]}),
+    ]
+
+
+def test_editor_error_becomes_tool_error(fake_bridge: FakeBridge) -> None:
+    def handler(command: str, params: dict[str, Any]) -> None:
+        raise FakeBridgeError("parent not found: Canvas/Nope")
+
+    fake_bridge.respond_with(handler)
+
+    with pytest.raises(ToolError, match="parent not found: Canvas/Nope"):
+        asyncio.run(server.create_ui_element(type="panel", parent="Canvas/Nope"))
+
+
+def test_ui_node_rejects_unknown_fields() -> None:
+    with pytest.raises(pydantic.ValidationError):
+        server.UiNode.model_validate({"type": "panel", "sizeDeltaTypo": [1, 2]})
+
+
+def test_ui_node_rejects_unknown_anchor_preset() -> None:
+    with pytest.raises(pydantic.ValidationError):
+        server.UiNode(type="panel", anchor_preset="middle-somewhere")  # type: ignore[arg-type]
