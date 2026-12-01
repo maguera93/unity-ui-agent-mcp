@@ -6,6 +6,7 @@ Each tool forwards to a command handled by the Editor bridge in Editor/UiAgentBr
 from __future__ import annotations
 
 import base64
+import json
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -15,7 +16,7 @@ from pydantic import AliasGenerator, BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 from . import __version__
-from .compare import align_reference, pixel_diff, ssim_unit
+from .compare import align_reference, diff_heatmap, pixel_diff, ssim_unit, worst_regions
 from .unity_client import UnityClient, UnityError
 
 INSTRUCTIONS = """\
@@ -287,14 +288,7 @@ async def compare_to_target(
     (mean difference per channel, 0 = identical, 1 = opposite). The mockup is scaled to the
     capture size when they differ. Use it after each change to see how close the UI is.
     """
-    try:
-        mockup = Path(reference_path).read_bytes()
-    except OSError as exc:
-        raise ToolError(f"Cannot read the mockup at '{reference_path}': {exc}. Pass an absolute path to the PNG or JPG.") from exc
-
-    captured = await _call("capture_game_view", {})
-    rendered = base64.b64decode(captured["pngBase64"])
-    reference = align_reference(mockup, rendered)
+    reference, rendered, captured = await _capture_against_mockup(reference_path)
     try:
         ssim = ssim_unit(reference, rendered)
         diff = pixel_diff(reference, rendered)
@@ -310,6 +304,46 @@ async def compare_to_target(
 
 
 # structured_output=False: the result mixes text and an image, which has no JSON schema.
+@server.tool(structured_output=False)
+async def diff_to_target(
+    reference_path: Annotated[str, Field(description="Absolute path of the mockup on disk (PNG or JPG), the same image given to set_target_design.")],
+) -> list[Any]:
+    """Capture the UI at the target size and show where it differs from the mockup.
+
+    Returns the five worst regions as JSON (x, y, width, height in pixels, plus pixels,
+    meanError and totalError, each error 0..1) and a heat map image: black where the UI matches
+    the mockup, red to yellow where it differs most. Fix the regions listed first.
+    """
+    reference, rendered, captured = await _capture_against_mockup(reference_path)
+    try:
+        heatmap = diff_heatmap(reference, rendered)
+        regions = worst_regions(reference, rendered, count=5)
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
+    summary = json.dumps(
+        {
+            "width": captured["width"],
+            "height": captured["height"],
+            "file": captured["file"],
+            "regions": regions,
+        }
+    )
+    return [summary, Image(data=heatmap, format="png")]
+
+
+async def _capture_against_mockup(reference_path: str) -> tuple[bytes, bytes, dict[str, Any]]:
+    """Read the mockup, capture the UI and scale the mockup to the capture size.
+
+    Returns (reference PNG, rendered PNG, the capture_game_view result).
+    """
+    try:
+        mockup = Path(reference_path).read_bytes()
+    except OSError as exc:
+        raise ToolError(f"Cannot read the mockup at '{reference_path}': {exc}. Pass an absolute path to the PNG or JPG.") from exc
+
+    captured = await _call("capture_game_view", {})
+    rendered = base64.b64decode(captured["pngBase64"])
+    return align_reference(mockup, rendered), rendered, captured
 @server.tool(structured_output=False)
 async def capture_game_view(
     width: Annotated[int | None, Field(ge=16, le=4096, description="Defaults to the Canvas Scaler reference width.")] = None,
