@@ -231,7 +231,7 @@ def test_compare_to_target_scores_identical_capture_as_one(fake_bridge: FakeBrid
     result = asyncio.run(server.compare_to_target(reference_path=str(tmp_path / "mockup.png")))
 
     assert result["ssim"] == pytest.approx(1.0)
-    assert result["pixel_diff"] == pytest.approx(0.0)
+    assert result["pixelDiff"] == pytest.approx(0.0)
     assert _sent(fake_bridge) == ("capture_game_view", {})
 
 
@@ -248,7 +248,7 @@ def test_compare_to_target_scores_different_capture_lower(fake_bridge: FakeBridg
     result = asyncio.run(server.compare_to_target(reference_path=str(tmp_path / "mockup.png")))
 
     assert 0.0 <= result["ssim"] < 1.0
-    assert 0.0 < result["pixel_diff"] <= 1.0
+    assert 0.0 < result["pixelDiff"] <= 1.0
 
 
 def test_compare_to_target_reports_a_too_small_capture_as_tool_error(fake_bridge: FakeBridge, tmp_path) -> None:
@@ -284,6 +284,28 @@ def test_diff_to_target_returns_regions_and_heatmap(fake_bridge: FakeBridge, tmp
     assert summary["regions"][0]["pixels"] == 32 * 24
     assert isinstance(result[1], Image)
     assert result[1].data[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_result_keys_are_camel_case_in_comparison_tools(fake_bridge: FakeBridge, tmp_path) -> None:
+    _fixed_png(tmp_path / "mockup.png", (40, 80, 120))
+    other = _fixed_png(tmp_path / "other.png", (250, 10, 10))
+    fake_bridge.respond_with(
+        lambda command, params: {
+            "width": 32, "height": 24, "file": "Temp/UiAgent/capture.png",
+            "pngBase64": base64.b64encode(other).decode("ascii"),
+        }
+    )
+    reference = str(tmp_path / "mockup.png")
+
+    compared = asyncio.run(server.compare_to_target(reference_path=reference))
+    diffed = asyncio.run(server.diff_to_target(reference_path=reference))
+    summary = json.loads(diffed[0])
+
+    assert set(compared) == {"ssim", "pixelDiff", "width", "height", "file"}
+    region_keys = set(summary["regions"][0])
+    assert region_keys == {"x", "y", "width", "height", "pixels", "meanError", "totalError"}
+    for key in set(compared) | region_keys | set(summary):
+        assert "_" not in key, f"result key '{key}' should be camelCase"
 
 
 def test_compare_to_target_reports_an_unreadable_mockup(fake_bridge: FakeBridge, tmp_path) -> None:

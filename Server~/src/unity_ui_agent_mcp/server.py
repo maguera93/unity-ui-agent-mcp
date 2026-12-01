@@ -284,7 +284,7 @@ async def compare_to_target(
 ) -> dict[str, Any]:
     """Capture the UI at the target size and compare it with the mockup.
 
-    Returns ssim (structural similarity, 1 = identical, clamped to 0..1) and pixel_diff
+    Returns ssim (structural similarity, 1 = identical, clamped to 0..1) and pixelDiff
     (mean difference per channel, 0 = identical, 1 = opposite). The mockup is scaled to the
     capture size when they differ. Use it after each change to see how close the UI is.
     """
@@ -296,7 +296,7 @@ async def compare_to_target(
         raise ToolError(str(exc)) from exc
     return {
         "ssim": ssim,
-        "pixel_diff": max(0.0, min(1.0, diff)),
+        "pixelDiff": max(0.0, min(1.0, diff)),
         "width": captured["width"],
         "height": captured["height"],
         "file": captured["file"],
