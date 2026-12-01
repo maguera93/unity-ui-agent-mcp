@@ -13,7 +13,7 @@ It fails when any test fails or when no tests run. TestHost~ in the repo is not 
 Full path to Unity.exe, e.g. "C:\Program Files\Unity\Hub\Editor\6000.3.10f1\Editor\Unity.exe".
 
 .PARAMETER ResultsDir
-Where the NUnit XML and the Unity log are written. Default: <repo>\test-results (git-ignored).
+Where the NUnit XML and the Unity log are written. Must be outside the repo: results inside the package folder make Unity 2021 fail the Prefab Mode tests. Default: the system temp folder, uuia-editor-test-results.
 
 .PARAMETER KeepCopy
 Keep the temporary copy of the host for inspection.
@@ -37,9 +37,12 @@ $hostSource = Join-Path $repoRoot 'TestHost~'
 if (-not (Test-Path $hostSource)) { throw "No existe el host de tests: $hostSource" }
 if (-not (Test-Path $UnityExe)) { throw "No existe Unity: $UnityExe" }
 
-if (-not $ResultsDir) { $ResultsDir = Join-Path $repoRoot 'test-results' }
+if (-not $ResultsDir) { $ResultsDir = Join-Path ([System.IO.Path]::GetTempPath()) 'uuia-editor-test-results' }
 New-Item -ItemType Directory -Path $ResultsDir -Force | Out-Null
 $ResultsDir = (Resolve-Path $ResultsDir).Path
+if ($ResultsDir.StartsWith($repoRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+    throw "ResultsDir no puede estar dentro del repo ($ResultsDir): Unity 2021 falla los PrefabMode con resultados dentro del paquete."
+}
 $xmlPath = Join-Path $ResultsDir 'editmode.xml'
 $logPath = Join-Path $ResultsDir 'editmode.log'
 Remove-Item -Path $xmlPath, $logPath -ErrorAction SilentlyContinue

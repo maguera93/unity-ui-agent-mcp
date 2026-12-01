@@ -12,6 +12,3 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
-
-# Local output of scripts/run_editor_tests.ps1
-test-results/
