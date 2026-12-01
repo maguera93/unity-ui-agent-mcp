@@ -2,7 +2,7 @@
 title: "Arranque en frío: orquestador"
 tags: [runbook, orquestador]
 updated_by: opus-planner-1
-updated_at: 2026-12-01T10:15:19.8303777+01:00
+updated_at: 2026-12-01T12:04:20.3761891+01:00
 ---
 # Arranque en frío: orquestador
 
@@ -15,25 +15,26 @@ Léelo entero antes de actuar. Vale para el orquestador principal y para los orq
 4. `list_in_progress(allWorktrees=true)`: retoma, `release_task` o `block_task` cada una.
 5. `my_questions(all=true)`: responde primero las bloqueantes.
 6. `list_sprints` y `list_tasks_in_sprint` del activo; `list_tasks(status=[review])`.
-7. `git status`, `git branch -vv`, `git worktree list` en el checkout principal. Rama principal: `master` (el checkout principal está en master).
+7. `git status`, `git branch -vv`, `git worktree list` en el checkout principal. El checkout principal está en la rama del sprint activo, `sprint/spN` (decisión D-012XAVXQ).
 
 ## 2. Orquestador principal
 - Planifica (épica > historia > tarea, help planificar), mantiene constitución, reglas y estos runbooks.
 - Sprints SP0–SP5 creados vacíos; cada tarea lleva el tag `sprint-N` de su sprint (E7 = `backlog`). Cuando el humano haya aprobado las tareas: `add_tasks_to_sprint` con las del tag. `start_sprint` y `close_sprint` pueden quedar denegados por el modo auto si el humano no lo ha pedido de forma explícita: entonces pídeselo. Un solo sprint activo.
-- Abre un orquestador de sprint por sprint (Opus, esfuerzo medio) con un brief corto: alias, sprint, tope de uso, y que NO ejecute `close_sprint`.
-- Al recibir el informe de cierre: comprueba en AgentPlan y en los XML de resultados (no te fíes del informe), `git diff --stat` del sprint, lectura de zonas de riesgo (API de tools, bridge, Undo, compatibilidad 2021.3/6), `close_sprint(moveTo)`, `sign_off` del orquestador y sus implementadores, archivar sesiones (con permiso del humano), arrancar el siguiente sprint, commit «plan: …», resumen al humano.
+- Al preparar un sprint: crea `sprint/spN` desde master (o desde la rama del sprint anterior si su PR no está fusionada) y deja el checkout principal en ella.
+- Abre un orquestador de sprint por sprint (Opus, esfuerzo medio) con un brief corto: alias, sprint, rama, tope de uso, y que NO ejecute `close_sprint` ni fusione en master.
+- Al recibir el informe de cierre: comprueba en AgentPlan y en los XML de resultados (no te fíes del informe), `git diff --stat master...sprint/spN`, lectura de zonas de riesgo (API de tools, bridge, Undo, compatibilidad 2021.3/6), `close_sprint(moveTo)`, `sign_off` del orquestador y sus implementadores, actualiza la wiki `readme-final`, commit «plan: …», push de `sprint/spN` y PR a master con descripción simplificada **en inglés** (qué se hizo, cómo se verificó, qué queda para el humano). El merge lo hace el humano. Archiva sesiones solo con su permiso.
 - Si el siguiente sprint no tiene equipo aprovisionado, para y avisa.
 
 ## 3. Orquestador de sprint
-- Espera hasta que su sprint esté activo. Antes, cuando el humano lo pida en su sesión, aprovisiona a sus implementadores (`register_agent` con `agent`=su alias, uno por capa) y abre sus sesiones con worktree propio.
+- Espera hasta que su sprint esté activo. Antes, cuando el humano lo pida en su sesión, aprovisiona a sus implementadores (`register_agent` con `agent`=su alias, uno por capa) y abre sus sesiones con worktree propio cortado desde `sprint/spN`.
 - Capas e implementadores (Haiku, esfuerzo alto): **editor** (`Editor/**`, `Tests/**`, `TestHost~/**`), **server** (`Server~/**`), **docs** (README, CHANGELOG, `.github/**`, metadatos), **evals** (`Evals~/**`). Solo los que el sprint necesite.
 - Reparte con `update_task(assignee)`. Nunca en paralelo tareas con los mismos `files_hint`. Una tool nueva = tarea C# y luego tarea Python (dependencia `implementation`).
 - `Tests/Editor/**` es un glob compartido por todas las tareas C#: con un solo implementador de editor no hay choque; si pones dos, dales ficheros de test concretos.
 - Las tareas con tag `humano` necesitan una acción del humano (publicar, grabar, etiquetar, lanzar la evaluación real): el agente prepara y pide.
 - Valida cada tarea en review: build sin avisos, tests en verde, lectura del diff completo. Rechaza con motivo concreto (`validate_task(approve=false, notes)`).
-- Tests de Unity: valida con **3 ejecuciones seguidas** en Unity 6 y 1 en 2021.3 sobre una copia limpia de master (`git archive`) con `scripts/run_editor_tests.ps1`. Una sola ejecución verde no basta (SP0: un 17/17 aislado no se reprodujo).
+- Tests de Unity: valida con **3 ejecuciones seguidas** en Unity 6 y 1 en 2021.3 sobre una copia limpia de `sprint/spN` (`git archive`) con `scripts/run_editor_tests.ps1`. Una sola ejecución verde no basta (SP0: un 17/17 aislado no se reprodujo).
 - Si cambias el plan de una tarea en curso, avisa al implementador y comprueba que lo aplica (SP0: H1.1.4 se entregó con el plan antiguo).
-- Fusiona las ramas en master. Commit «plan: …» de `.agentplan/` en master.
+- Fusiona las ramas de los implementadores en `sprint/spN`, nunca en master. Commit «plan: …» de `.agentplan/` en `sprint/spN`.
 - Informe de cierre al orquestador principal: ids, qué se hizo, qué queda, riesgos, ruta de los XML.
 
 ## 4. Límites de la app
@@ -51,7 +52,7 @@ Léelo entero antes de actuar. Vale para el orquestador principal y para los orq
 ## 6. Específico de este proyecto
 - Unity no se ve «a ojo»: los criterios visuales se comprueban con métricas (SSIM, diferencia de píxeles) o con una prueba manual documentada para el humano.
 - Tests de Unity: `scripts/run_editor_tests.ps1` (copia `TestHost~` fuera del paquete; D-01EGF616). Con `TestHost~` dentro del paquete, Unity 6 falla 5 tests de Prefab Mode y Undo. Resultados siempre fuera del repo.
-- Los tests HTTP usan el puerto fijo 6400 del bridge: ningún otro Unity abierto durante las ejecuciones. Mejora pendiente: puerto libre en los tests.
+- Los tests HTTP usan el puerto fijo 6400 del bridge: ningún otro Unity abierto durante las ejecuciones. Mejora pendiente: H1.1.5.
 - CI de Unity: game-ci corre en Docker y solo monta `$GITHUB_WORKSPACE`; el checkout va a `package/` y el host se copia a `unity-host/`. Necesita los secretos UNITY_LICENSE, UNITY_EMAIL y UNITY_PASSWORD (los crea el humano).
 - Tests Python: `uv run pytest` en `Server~/`.
 - El MCP del propio proyecto necesita el Editor abierto con el bridge: los implementadores no dependen de él para los tests.
@@ -60,6 +61,6 @@ Léelo entero antes de actuar. Vale para el orquestador principal y para los orq
 - Las épicas no se pueden convertir en historias ni descartar por MCP: se marcan «[DESCARTAR → …]» y las descarta el humano.
 - Un sprint solo admite tareas aprobadas: créalo vacío y añade las tareas tras la aprobación.
 - Las tareas añadidas tras la aprobación del humano nacen en borrador: pide que las apruebe antes de meterlas en un sprint.
-- Para hacer commit en master sin cambiar la rama del checkout: si el checkout está en otra rama, índice temporal + `git commit-tree` + `git update-ref`; si está en master, commit normal (con el índice temporal, haz luego `git reset -q` para resincronizar el índice).
 - Validar el plan con un agente externo de solo lectura (dos pasadas) encontró huecos de cobertura, tareas C#/Python mezcladas y choques por fichero: repítelo tras cada replanificación grande.
 - Otras sesiones (p. ej. la que escribió la prueba de humo) pueden responder consultas en nombre del «orquestador principal»: comprueba de dónde viene un dato antes de darlo por confirmado.
+- SP0 se fusionó directamente en master local; desde entonces, rama por sprint y PR (D-012XAVXQ).
