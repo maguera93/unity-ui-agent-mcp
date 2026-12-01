@@ -14,7 +14,43 @@ from unity_ui_agent_mcp.compare import (
     load_rgb,
     pixel_diff,
     ssim_score,
+    ssim_unit,
 )
+
+
+def _checkerboard(size: int = 16) -> np.ndarray:
+    cells = (np.indices((size, size)).sum(axis=0) % 2) * 255
+    return np.stack([cells, cells, cells], axis=2).astype(np.uint8)
+
+
+def test_ssim_unit_clamps_negative_scores_to_zero() -> None:
+    board = _checkerboard()
+    inverted = 255 - board
+
+    raw = ssim_score(_png(board), _png(inverted))
+    clamped = ssim_unit(_png(board), _png(inverted))
+
+    assert raw < 0.0
+    assert clamped == 0.0
+
+
+def test_ssim_unit_keeps_values_in_range_for_identical_images() -> None:
+    image = _png(_gradient())
+
+    assert ssim_unit(image, image) == pytest.approx(1.0)
+
+
+def test_images_smaller_than_seven_pixels_get_an_actionable_error() -> None:
+    tiny = _png(_gradient(6, 20))
+
+    with pytest.raises(ValueError, match="6x20px.*7x7.*capture_game_view"):
+        ssim_score(tiny, tiny)
+
+
+def test_seven_pixel_images_are_accepted() -> None:
+    image = _png(_gradient(7, 7))
+
+    assert ssim_score(image, image) == pytest.approx(1.0)
 
 
 def test_pixel_diff_is_zero_for_identical_and_one_for_opposite() -> None:

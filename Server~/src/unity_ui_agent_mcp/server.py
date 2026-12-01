@@ -15,7 +15,7 @@ from pydantic import AliasGenerator, BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 from . import __version__
-from .compare import align_reference, pixel_diff, ssim_score
+from .compare import align_reference, pixel_diff, ssim_unit
 from .unity_client import UnityClient, UnityError
 
 INSTRUCTIONS = """\
@@ -295,9 +295,14 @@ async def compare_to_target(
     captured = await _call("capture_game_view", {})
     rendered = base64.b64decode(captured["pngBase64"])
     reference = align_reference(mockup, rendered)
+    try:
+        ssim = ssim_unit(reference, rendered)
+        diff = pixel_diff(reference, rendered)
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
     return {
-        "ssim": max(0.0, min(1.0, ssim_score(reference, rendered))),
-        "pixel_diff": max(0.0, min(1.0, pixel_diff(reference, rendered))),
+        "ssim": ssim,
+        "pixel_diff": max(0.0, min(1.0, diff)),
         "width": captured["width"],
         "height": captured["height"],
         "file": captured["file"],
