@@ -2,7 +2,7 @@ id: T-01M8PQFE04VB2WXSYJS3KC9N4R
 key: H2.5.1
 story: S-01M8PQCVWYR8YTSKW23786ABTK
 title: Reescribir las INSTRUCTIONS con el bucle y el criterio de parada
-status: approved
+status: done
 priority: 1
 depends_on: [T-01M8PTVWEGC99567HR4R2C7WF2, T-01M8PQFDX6G1DWVXBS8NRFA7WJ, T-01M8PTVWGDWBQPTS8QK0BTN45V]
 tags: [sprint-1]
@@ -11,5 +11,15 @@ acceptance:
   - Las INSTRUCTIONS describen el bucle fijar objetivo → construir → comparar → corregir, con un umbral de parecido y un máximo de N iteraciones
   - Un test comprueba que el texto incluye el umbral y N
 assignee: haiku-sp1-server
+result:
+  commit: 11324802ca5ef498b813889419371fc76631496c
+  notes: "Hecho: INSTRUCTIONS describen el bucle fijar objetivo (set_target_design), construir (unity_status, get_hierarchy, build_ui_tree), comparar (compare_to_target), corregir (diff_to_target, update_ui_element, capture con max_side/region) y read_console. Criterio de parada: ssim >= 0.95 o 8 rondas de corrección sin llegar; al agotar las rondas, el agente informa en vez de seguir. Ambos valores son constantes (SIMILARITY_THRESHOLD, MAX_ITERATIONS) usadas en el texto. Test: el texto incluye los pasos, el umbral y N. ruff y pytest en verde (50 passed). Autocrítica: el umbral 0.95 y N=8 los elegí yo; la spec estaba vacía. 0.95 es exigente para comparaciones con antialiasing o texto distinto; el orquestador puede ajustarlo en una sola constante. El texto se evalúa en CI solo por su contenido; no hay prueba de que un agente real lo siga bien."
+  usage:
+    duration_min: 1
+    review_min: 1
+    mcp_calls: 2
+    mcp_chars: 88
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:10.3403792+01:00
+completed_at: 2026-12-01T13:50:15.624876+01:00

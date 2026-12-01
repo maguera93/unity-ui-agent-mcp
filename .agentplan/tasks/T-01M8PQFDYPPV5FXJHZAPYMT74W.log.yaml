@@ -14,3 +14,36 @@
   done: ["capture_game_view acepta region ([x,y,w,h] o {x,y,width,height}, px, origen arriba-izquierda), recorta tras max_side; error accionable si sale de la captura o forma inválida", "Tests/Editor/CaptureRegionTests.cs con 5 tests (código escrito, NO ejecutado: Unity en pausa, H2.4.1 en validación)"]
   next: Validar con Unity cuando el orquestador dé paso; commit; complete_task
   files: [Editor/Commands/CaptureCommands.cs, Tests/Editor/CaptureRegionTests.cs, Tests/Editor/CaptureRegionTests.cs.meta]
+- at: 2026-12-01T13:44:00.370065+01:00
+  by: haiku-sp1-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T13:44:19.3171857+01:00
+  by: opus-sp1-orq
+  type: status
+  from: review
+  to: approved
+- at: 2026-12-01T13:44:19.3419765+01:00
+  by: opus-sp1-orq
+  type: comment
+  text: "Rechazada: Rechazada por falta de cobertura en el punto más delicado, que tú mismo señalas: ningún test comprueba que el origen sea arriba-izquierda. La conversión (height - y - h) me parece correcta, pero la definición de hecho pide tests que cubran el cambio, y con un fondo uniforme da igual por dónde recortes. Añade un test con contenido asimétrico: por ejemplo, un Canvas ScreenSpaceOverlay con un Image blanco anclado arriba-izquierda (o un Image en la mitad superior) sobre fondo negro. Comprueba que region [0,0,w,h] sale blanca y que una región de la mitad inferior sale negra. Si en 2021.3 el Canvas no aparece en la captura, usa lo que ya usen otros tests de captura con UI. Lo demás está bien (forma array/objeto, después de maxSide, errores accionables). Commit nuevo, tests en las dos versiones y complete_task."
+- at: 2026-12-01T13:48:10.4268471+01:00
+  by: haiku-sp1-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T13:48:13.7192177+01:00
+  by: haiku-sp1-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T13:54:58.3118104+01:00
+  by: opus-sp1-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T13:54:58.3535906+01:00
+  by: opus-sp1-orq
+  type: comment
+  text: "Aprobada: Diff leído (d9da8f2+43d0a1a). Copia limpia de 8a5e209: U6 42/42 x3, U2021 42/42, 0 error/warning CS. El test de origen arriba-izquierda cubre la conversión. XML en side-session-notes/…/SP1-resultados/H2.4.2 (es también la verificación final de Editor/Tests del sprint)."

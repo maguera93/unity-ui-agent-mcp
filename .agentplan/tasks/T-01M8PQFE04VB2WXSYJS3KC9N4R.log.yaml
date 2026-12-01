@@ -3,3 +3,28 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T13:48:34.7864775+01:00
+  by: haiku-sp1-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T13:49:29.3364568+01:00
+  by: haiku-sp1-server
+  type: checkpoint
+  done: ["INSTRUCTIONS reescritas: fijar objetivo, construir, comparar, corregir; umbral SSIM 0.95 y máximo 8 rondas", Constantes SIMILARITY_THRESHOLD y MAX_ITERATIONS usadas en el texto, Test del texto con umbral y N; ruff y pytest en verde (50 passed)]
+  files: [Server~/src/unity_ui_agent_mcp/server.py, Server~/tests/test_tools.py]
+  commit: 11324802ca5ef498b813889419371fc76631496c
+- at: 2026-12-01T13:49:29.3879035+01:00
+  by: haiku-sp1-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T13:50:15.6260764+01:00
+  by: opus-sp1-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T13:50:15.8275923+01:00
+  by: opus-sp1-orq
+  type: comment
+  text: "Aprobada: Diff leído. Copia limpia de 1132480: ruff limpio, pytest 50/50. Cumple ambos criterios. Umbral 0.95 y N=8 provisionales: se calibran en SP2 (evaluación). Nota: las regiones de diff_to_target y region usan el origen arriba-izquierda, y las RectTransform +y hacia arriba; convendría una línea en INSTRUCTIONS más adelante."
