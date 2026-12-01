@@ -1,7 +1,7 @@
 id: editor-csharp
 title: "Capa Editor (C#): Undo, hilo principal y compatibilidad"
 status: active
-revision: 1
+revision: 2
 scope:
   level: general
   paths: ["Editor/**", "Tests/**"]
@@ -13,12 +13,14 @@ do: |-
   - Resuelve rutas con `SceneQuery` (escena y Prefab Mode).
   - Mensajes de error que dicen qué hacer: «No GameObject found at path 'X'. Use get_hierarchy…».
   - Comandos nuevos registrados en `CommandRegistry` y con test en `Tests/Editor/`.
-  - Verifica compilando y ejecutando los tests en batchmode con Unity 2021.3.28f1.
+  - Verifica con `scripts/run_editor_tests.ps1 -UnityExe <ruta>` en Unity 2021.3.28f1 y en 6000.3.10f1 (copia TestHost~ fuera del paquete, D-01EGF616), sin otro Unity abierto (el bridge usa el puerto 6400).
 dont: |-
   - No uses APIs solo disponibles en Unity 6 sin `#if UNITY_6000_0_OR_NEWER` y alternativa.
   - No toques el bridge (`UiAgentBridge.cs`) para relajar la seguridad local (Origin, Content-Type, 127.0.0.1).
   - No llames a la API de Unity desde hilos de fondo.
+  - No ejecutes Unity con `-projectPath TestHost~` dentro del paquete ni dejes resultados dentro del repo: los tests de Prefab Mode fallan así.
 why: |-
   El agente debe poder deshacer cualquier cosa, el bridge recibe peticiones en hilos de fondo y el paquete promete compatibilidad desde 2021.3.
 created_by: opus-planner-1
 created_at: 2026-11-30T19:14:38.474988+01:00
+updated_at: 2026-12-01T10:14:44.3472371+01:00
