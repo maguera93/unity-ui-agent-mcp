@@ -8,3 +8,9 @@
   type: status
   from: approved
   to: in_progress
+- at: 2026-12-01T13:30:10.84514+01:00
+  by: haiku-sp1-editor
+  type: checkpoint
+  done: ["capture_game_view acepta region ([x,y,w,h] o {x,y,width,height}, px, origen arriba-izquierda), recorta tras max_side; error accionable si sale de la captura o forma inválida", "Tests/Editor/CaptureRegionTests.cs con 5 tests (código escrito, NO ejecutado: Unity en pausa, H2.4.1 en validación)"]
+  next: Validar con Unity cuando el orquestador dé paso; commit; complete_task
+  files: [Editor/Commands/CaptureCommands.cs, Tests/Editor/CaptureRegionTests.cs, Tests/Editor/CaptureRegionTests.cs.meta]
