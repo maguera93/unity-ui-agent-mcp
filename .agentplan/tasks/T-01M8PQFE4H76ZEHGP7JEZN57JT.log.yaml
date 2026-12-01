@@ -19,3 +19,12 @@
   type: status
   from: in_progress
   to: review
+- at: 2026-12-01T16:52:36.2624037+01:00
+  by: opus-sp2-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T16:52:36.3224229+01:00
+  by: opus-sp2-orq
+  type: comment
+  text: "Aprobada: Validado junto con H3.3.1 sobre copia limpia (bcc56d7, que incluye 92de1fc): 105 passed; report.py --baseline Evals~/baseline.json genera deltas por caso y agregados (success_rate y medias de SSIM, rondas, tiempo, tools y tokens) y avisa si la línea base es provisional. Con --write-baseline se escribe una nueva, provisional si es dry-run. Evals~/baseline.json es provisional (dry-run, todo null): la línea base real la fija el humano tras la primera ejecución real."

@@ -32,3 +32,28 @@
     1) aggregate() calcula success_rate y cases_failed solo sobre los casos con SSIM (with_ssim). Un caso evaluado sin SSIM (timeout, is_error, claude no arranca, medidor caído o reinicio de escena fallido: success=false, ssim=null) queda fuera del denominador. Resultado: si una versión nueva hace caer al agente en 3 casos, la tasa de éxito SUBE. Arreglo: denominador = casos evaluados (success no null); cases_failed = evaluados - aprobados; el estado «sin SSIM» cuenta como fallo. En el Markdown: «Éxito: aprobados/evaluados».
     2) passed = ssim >= umbral ignora timeout y exit_code: un caso con timeout y SSIM 0.96 sale aprobado en el informe y suspendido en el runner. Arreglo: passed = evaluado y ssim >= umbral y not timed_out y exit_code == 0 (mismo criterio que run_eval.py); con --threshold solo cambia el umbral.
     Tests nuevos: caso evaluado con ssim null (cuenta en el denominador y como fallo) y caso con timeout y ssim alto (no aprueba). Al rehacer, comprueba que make_baseline y compare siguen cuadrando (afecta a H3.3.2, que validaré junto con esta).
+- at: 2026-12-01T16:52:02.7611788+01:00
+  by: haiku-sp2-evals-casos
+  type: checkpoint
+  done: ["Rechazo: denominador de success_rate solo con SSIM; passed sin timeout ni exit 0", Denominador = casos evaluados; sin SSIM cuenta como fallo; passed = SSIM>=umbral y not timed_out y exit_code==0; estados timeout / error de salida, "Tests nuevos: caso evaluado sin SSIM en la tasa, sin evaluar sin tasa, timeout con SSIM alto, exit != 0; suite 105 en verde", Commit bcc56d7]
+  files: [Evals~/report.py, Evals~/tests/test_report.py]
+  commit: bcc56d7
+- at: 2026-12-01T16:52:04.8507942+01:00
+  by: haiku-sp2-evals-casos
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T16:52:08.1548668+01:00
+  by: haiku-sp2-evals-casos
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T16:52:36.1389698+01:00
+  by: opus-sp2-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T16:52:36.2046437+01:00
+  by: opus-sp2-orq
+  type: comment
+  text: "Aprobada: Validado sobre copia limpia (git archive bcc56d7): pytest Evals~/tests 105 passed; dry-run → report.py con --baseline, --md y --json, exit 0. Diff leído: el denominador de success_rate son los casos evaluados (los que no tienen SSIM cuentan como fallo); passed exige SSIM >= umbral, sin timeout y exit_code 0, igual que run_eval.py; estados timeout / error de salida / sin SSIM / bajo umbral / ok; dry-run = no evaluado, fuera de los agregados."
