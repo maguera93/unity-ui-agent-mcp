@@ -46,13 +46,32 @@ jobs:
       contents: read
       checks: write
     steps:
+      # The checkout goes to 'package' so that the test host can sit next to it in the workspace.
+      # game-ci runs Unity in Docker and only mounts $GITHUB_WORKSPACE, so the host must live there,
+      # and its package dependency must be a relative path that resolves inside the container too.
       - uses: actions/checkout@v4
+        with:
+          path: package
+
+      # TestHost~ must not live inside the package folder (Unity 6000 gives 12/17 there, D-01EGF616).
+      # Copy the host to $GITHUB_WORKSPACE/unity-host and point the package at ../../package.
+      - name: Prepare test host outside the package
+        shell: bash
+        run: |
+          dest="$GITHUB_WORKSPACE/unity-host"
+          src="$GITHUB_WORKSPACE/package/TestHost~"
+          rm -rf "$dest"
+          mkdir -p "$dest"
+          cp -r "$src/Assets" "$src/Packages" "$src/ProjectSettings" "$dest/"
+          if [ -f "$src/.vsconfig" ]; then cp "$src/.vsconfig" "$dest/"; fi
+          sed -i 's#"file:../.."#"file:../../package"#' "$dest/Packages/manifest.json"
+          grep -q '"file:../../package"' "$dest/Packages/manifest.json"
 
       - name: Cache Library
         uses: actions/cache@v4
         with:
-          path: TestHost~/Library
-          key: Library-${{ matrix.unity-version }}-${{ hashFiles('TestHost~/Packages/manifest.json', 'TestHost~/ProjectSettings/ProjectVersion.txt') }}
+          path: unity-host/Library
+          key: Library-${{ matrix.unity-version }}-${{ hashFiles('package/TestHost~/Packages/manifest.json', 'package/TestHost~/ProjectSettings/ProjectVersion.txt') }}
           restore-keys: Library-${{ matrix.unity-version }}-
 
       - name: Run EditMode tests
@@ -62,7 +81,7 @@ jobs:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
-          projectPath: TestHost~
+          projectPath: unity-host
           unityVersion: ${{ matrix.unity-version }}
           testMode: EditMode
           githubToken: ${{ secrets.GITHUB_TOKEN }}
