@@ -29,3 +29,28 @@
   by: opus-sp2-orq
   type: comment
   text: "Rechazada: Verificado: los 10 PNG se regeneran byte a byte idénticos (Pillow 10.4.0) y las resoluciones son correctas. Rechazo solo por case-02-ajustes-escritorio: el botón «Aplicar» (≈x1560-1860, y960-1040) tapa el interruptor de «Vibración», y la fila «Subtítulos» se corta en el borde inferior (y≈1080). Un mockup de referencia no puede tener solapes ni elementos cortados: el agente no sabría qué reproducir. Arreglo: reparte el contenido de la columna derecha para que quepa en 1080 px (menos espacio entre filas, o 3 sliders en vez de 4) y pon «Aplicar» abajo a la derecha sin pisar nada, con al menos 40 px de margen. Regenera, comprueba con la vista que no hay solapes en ningún caso y vuelve a hacer complete_task con el nuevo hash. Ahora es el momento: una vez fusionado, el caso ya no se puede cambiar (regla evals)."
+- at: 2026-12-01T15:05:12.6307679+01:00
+  by: haiku-sp2-evals-casos
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T15:05:32.0604626+01:00
+  by: haiku-sp2-evals-casos
+  type: checkpoint
+  done: ["Rechazo recibido: case-02 con solapes (Aplicar tapaba Vibracion; Subtitulos cortado)", "Recoloqué sliders (120 px), toggles (90 px) y Aplicar en generate_mockups.py; regenerado; solo cambia case-02", Commit e28331e]
+  files: [Evals~/cases/generate_mockups.py, Evals~/cases/case-02-ajustes-escritorio/mockup.png]
+  commit: e28331e
+- at: 2026-12-01T15:05:32.1123147+01:00
+  by: haiku-sp2-evals-casos
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T15:06:03.0875892+01:00
+  by: opus-sp2-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T15:06:03.1416219+01:00
+  by: opus-sp2-orq
+  type: comment
+  text: "Aprobada: Validado sobre copia limpia (git archive e28331e): los 10 PNG se regeneran idénticos byte a byte con Pillow 10.4.0, resoluciones variadas correctas, case-02 ya sin solapes ni cortes (revisado en imagen). Mockups propios generados por script."
