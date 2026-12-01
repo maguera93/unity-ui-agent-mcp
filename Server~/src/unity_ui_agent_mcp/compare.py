@@ -34,6 +34,36 @@ def pixel_diff(reference: bytes, rendered: bytes) -> float:
     return float(difference.mean() / 255.0)
 
 
+def error_map(reference: bytes, rendered: bytes) -> np.ndarray:
+    """Per-pixel error in 0..1: mean absolute difference over the RGB channels.
+
+    Returns a float array of shape (height, width). Both images must have the same size.
+    """
+    expected = load_rgb(reference)
+    actual = load_rgb(rendered)
+    if expected.shape != actual.shape:
+        raise ValueError(
+            f"Image sizes differ: reference is {expected.shape[1]}x{expected.shape[0]}, "
+            f"rendered is {actual.shape[1]}x{actual.shape[0]}. Render at the target size first."
+        )
+    difference = np.abs(expected.astype(np.int16) - actual.astype(np.int16))
+    return difference.mean(axis=2) / 255.0
+
+
+def diff_heatmap(reference: bytes, rendered: bytes) -> bytes:
+    """PNG heat map of the error: black where the images match, through red, to yellow where they differ most.
+
+    The colour ramp is linear in the error, so the same colour always means the same difference.
+    """
+    error = error_map(reference, rendered)
+    red = np.clip(error * 2.0, 0.0, 1.0)
+    green = np.clip(error * 2.0 - 1.0, 0.0, 1.0)
+    rgb = np.stack([red, green, np.zeros_like(error)], axis=2)
+    buffer = io.BytesIO()
+    Image.fromarray((rgb * 255).astype(np.uint8), mode="RGB").save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
 def fit_to_size(data: bytes, width: int, height: int) -> bytes:
     """Resize an image to width x height (Lanczos) and return it as PNG bytes.
 

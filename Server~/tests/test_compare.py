@@ -10,6 +10,8 @@ from PIL import Image
 
 from unity_ui_agent_mcp.compare import (
     align_reference,
+    diff_heatmap,
+    error_map,
     fit_to_size,
     load_rgb,
     pixel_diff,
@@ -51,6 +53,34 @@ def test_seven_pixel_images_are_accepted() -> None:
     image = _png(_gradient(7, 7))
 
     assert ssim_score(image, image) == pytest.approx(1.0)
+
+
+def test_error_map_is_zero_where_images_match_and_one_where_opposite() -> None:
+    reference = np.zeros((4, 6, 3), dtype=np.uint8)
+    rendered = reference.copy()
+    rendered[:, 3:] = 255
+
+    error = error_map(_png(reference), _png(rendered))
+
+    assert error.shape == (4, 6)
+    assert np.allclose(error[:, :3], 0.0)
+    assert np.allclose(error[:, 3:], 1.0)
+
+
+def test_diff_heatmap_is_black_for_identical_and_bright_for_different() -> None:
+    image = _png(_gradient())
+    other = _png(255 - _gradient())
+
+    same = load_rgb(diff_heatmap(image, image))
+    different = load_rgb(diff_heatmap(image, other))
+
+    assert same.max() == 0
+    assert different.max() > 200
+
+
+def test_heatmap_rejects_size_mismatch() -> None:
+    with pytest.raises(ValueError, match="sizes differ"):
+        diff_heatmap(_png(_gradient(64, 48)), _png(_gradient(32, 24)))
 
 
 def test_pixel_diff_is_zero_for_identical_and_one_for_opposite() -> None:
