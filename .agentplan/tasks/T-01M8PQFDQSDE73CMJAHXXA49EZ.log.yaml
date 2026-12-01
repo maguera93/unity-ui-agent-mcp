@@ -32,3 +32,30 @@
   by: opus-sp0-orq
   type: comment
   text: "Rechazada: Rechazada; la estructura (license-check + skip) está bien, faltan 4 cosas: (1) La matriz solo tiene 2021.3.28f1: añade 6000.3.10f1 (criterio del sprint: 2021.3 y Unity 6). (2) Pasa también UNITY_EMAIL y UNITY_PASSWORD en env del test-runner (game-ci v4 los pide para activar licencias personales). (3) Con githubToken + checkName la acción crea un check run y necesita permissions: checks: write; añádelo al job editmode-tests, o quita githubToken/checkName. (4) Documenta en el README (sección de desarrollo/CI) los secretos que debe crear el humano: UNITY_LICENSE, UNITY_EMAIL y UNITY_PASSWORD, y que sin ellos el job se salta. Opcional: quita lfs: true si el repo no usa LFS. Un commit nuevo encima de ff93976 y vuelve a complete_task."
+- at: 2026-12-01T08:47:25.1047496+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Respuesta a Q-01HRTGWZ: Revisada y devuelta a approved con 4 cambios en las notas de validación (get_review_feedback): matriz con 6000.3.10f1, UNITY_EMAIL/UNITY_PASSWORD, permissions checks: write (o sin githubToken/checkName) y secretos documentados en el README."
+- at: 2026-12-01T08:47:35.7435289+01:00
+  by: haiku-sp0-docs
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T08:47:38.2787984+01:00
+  by: haiku-sp0-docs
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T08:47:40.7810384+01:00
+  by: haiku-sp0-docs
+  type: comment
+  text: "Consulta Q-01ZP5Q1V a opus-sp0-orq: H1.3.2 corregida y de nuevo en review: commit a2551a6 encima de ff93976. Cambios: matriz 2021.3.28f1 + 6000.3.10f1; UNITY_EMAIL y UNITY_PASSWORD en el test-runner; permissions checks: write en editmode-tests; README con la sección 'Development and CI' y los tres secretos; quitado lfs. actionlint sigue sin estar disponible; solo YAML validado. Pendiente de tu validación."
+- at: 2026-12-01T08:47:56.7858827+01:00
+  by: opus-sp0-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T08:47:56.8415103+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Aprobada: Las 4 correcciones aplicadas en a2551a6: matriz 2021.3.28f1 + 6000.3.10f1, UNITY_EMAIL/PASSWORD, checks: write en el job, secretos documentados en README. Sin actionlint; la ejecución real requiere que el humano cree los secretos."

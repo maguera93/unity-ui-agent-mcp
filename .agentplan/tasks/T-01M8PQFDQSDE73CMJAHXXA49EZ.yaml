@@ -2,7 +2,7 @@ id: T-01M8PQFDQSDE73CMJAHXXA49EZ
 key: H1.3.2
 story: S-01M8PQCVM7YF4PQ7BKAY7GM4SM
 title: Crear workflow de GameCI para los tests de Unity
-status: approved
+status: done
 priority: 1
 depends_on: [T-01M8PQFDM74M7PQCF8EE4ZGGHQ]
 tags: [sprint-0]
@@ -14,13 +14,14 @@ spec: |-
   Opcional: necesita licencia de Unity como secreto.
 assignee: haiku-sp0-docs
 result:
-  commit: ff93976
-  notes: ".github/workflows/unity.yml: job license-check decide si hay UNITY_LICENSE (secrets no va en el if del job); editmode-tests va con needs + if y usa game-ci/unity-test-runner@v4 sobre TestHost~ en EditMode, Unity 2021.3.28f1, con caché de Library y artefacto de resultados. Autocrítica: actionlint NO se ha pasado (no disponible en el entorno; pip no compila el wheel); solo YAML validado. El salto limpio sin secreto no se ha probado en GitHub. TestHost~ no existe en master (está en claude/sp0-editor-c39d2c), así que el job de tests no puede pasar hasta fusionar la capa del editor. Q-01RXGWBD: ya no hay consultas abiertas; no encontré las instrucciones del orquestador, así que seguí el acceptance de la tarea."
+  commit: a2551a6
+  notes: "Correcciones de la rechazada (ff93976 -> a2551a6): (1) matriz con 2021.3.28f1 y 6000.3.10f1; (2) UNITY_EMAIL y UNITY_PASSWORD en env del test-runner; (3) permissions checks: write en editmode-tests (contents: read se mantiene); (4) README: sección 'Development and CI' con los tres secretos y que sin UNITY_LICENSE se salta. Quitado lfs: true. Autocrítica: actionlint sigue sin poder ejecutarse; solo YAML validado. Los tests no pueden pasar en master hasta fusionar TestHost~ del editor. Riesgo: no sé si game-ci v4 acepta UNITY_LICENSE como contenido del .ulf en todas sus versiones; se comprueba en la primera ejecución con secreto."
   usage:
     duration_min: 0
     review_min: 3
-    mcp_calls: 2
-    mcp_chars: 86
-    attempts: 1
+    mcp_calls: 8
+    mcp_chars: 3287
+    attempts: 2
 created_by: planner
 created_at: 2026-11-30T18:19:10.0740632+01:00
+completed_at: 2026-12-01T08:47:56.7843751+01:00
