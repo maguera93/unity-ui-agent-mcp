@@ -61,11 +61,17 @@ def align_reference(reference: bytes, rendered: bytes) -> bytes:
     return fit_to_size(reference, width, height)
 
 
+# skimage's SSIM uses 7x7 windows by default and fails on smaller images.
+MIN_SSIM_SIDE = 7
+
+
 def ssim_score(reference: bytes, rendered: bytes) -> float:
     """Structural similarity between two images of the same size, from -1 to 1 (1 = identical).
 
+    The raw SSIM can be negative for images that are anti-correlated; use ssim_unit for 0..1.
     Both images must have the same width and height; aligning them is the caller's job.
-    Raises ValueError with the two sizes when they differ.
+    Raises ValueError with an actionable message when the sizes differ or an image is smaller
+    than MIN_SSIM_SIDE pixels on either side.
     """
     expected = load_rgb(reference)
     actual = load_rgb(rendered)
@@ -74,5 +80,20 @@ def ssim_score(reference: bytes, rendered: bytes) -> float:
             f"Image sizes differ: reference is {expected.shape[1]}x{expected.shape[0]}, "
             f"rendered is {actual.shape[1]}x{actual.shape[0]}. Render at the target size first."
         )
+    height, width = expected.shape[:2]
+    if height < MIN_SSIM_SIDE or width < MIN_SSIM_SIDE:
+        raise ValueError(
+            f"Image is {width}x{height}px; SSIM needs at least {MIN_SSIM_SIDE}x{MIN_SSIM_SIDE}px. "
+            "Capture the UI at a larger size (pass width and height to capture_game_view)."
+        )
     score = structural_similarity(expected, actual, channel_axis=2, data_range=255)
     return float(score)
+
+
+def ssim_unit(reference: bytes, rendered: bytes) -> float:
+    """ssim_score clamped to 0..1: 1 = identical, 0 = no structural similarity or worse.
+
+    Negative SSIM values (anti-correlated images) are reported as 0, so the result never goes
+    below zero. The raw value is still available from ssim_score.
+    """
+    return max(0.0, min(1.0, ssim_score(reference, rendered)))

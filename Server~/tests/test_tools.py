@@ -202,14 +202,18 @@ def test_delete_object_sends_the_path(fake_bridge: FakeBridge) -> None:
     assert _sent(fake_bridge) == ("delete_object", {"path": "Canvas/Old"})
 
 
-def _fixed_png(path, color: tuple[int, int, int]) -> bytes:
+def _fixed_png_of_size(width: int, height: int, color: tuple[int, int, int]) -> bytes:
     import io
 
     from PIL import Image
 
     buffer = io.BytesIO()
-    Image.new("RGB", (32, 24), color).save(buffer, format="PNG")
-    data = buffer.getvalue()
+    Image.new("RGB", (width, height), color).save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def _fixed_png(path, color: tuple[int, int, int]) -> bytes:
+    data = _fixed_png_of_size(32, 24, color)
     path.write_bytes(data)
     return data
 
@@ -244,6 +248,20 @@ def test_compare_to_target_scores_different_capture_lower(fake_bridge: FakeBridg
 
     assert 0.0 <= result["ssim"] < 1.0
     assert 0.0 < result["pixel_diff"] <= 1.0
+
+
+def test_compare_to_target_reports_a_too_small_capture_as_tool_error(fake_bridge: FakeBridge, tmp_path) -> None:
+    _fixed_png(tmp_path / "mockup.png", (40, 80, 120))
+    tiny = _fixed_png_of_size(5, 5, (40, 80, 120))
+    fake_bridge.respond_with(
+        lambda command, params: {
+            "width": 5, "height": 5, "file": "Temp/UiAgent/capture.png",
+            "pngBase64": base64.b64encode(tiny).decode("ascii"),
+        }
+    )
+
+    with pytest.raises(ToolError, match="5x5px.*7x7"):
+        asyncio.run(server.compare_to_target(reference_path=str(tmp_path / "mockup.png")))
 
 
 def test_compare_to_target_reports_an_unreadable_mockup(fake_bridge: FakeBridge, tmp_path) -> None:
