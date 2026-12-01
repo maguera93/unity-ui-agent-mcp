@@ -1,0 +1,16 @@
+id: T-01M8R9N284KD3XX1QAVC7EJJ4W
+key: H1.1.4
+story: S-01M8PQCVHBYZNZY1YXB2G1TXJQ
+title: Arreglar los 5 tests de Prefab Mode y Undo que fallan en Unity 6
+status: draft
+priority: 1
+tags: [sprint-0, bug]
+files_hint: [Tests/Editor/UiAgentSmokeTests.cs]
+acceptance:
+  - 17/17 en batchmode con Unity 2021.3.28f1 y 6000.3.10f1 sobre una copia limpia de master (git archive), tres ejecuciones seguidas en Unity 6
+  - Se adjuntan los XML de resultados
+  - Ningún test termina con [Ignore] salvo un bug del paquete documentado y aceptado por el humano
+spec: |-
+  En master (834a1b7), sobre copias limpias de TestHost~ (Library vacía), Unity 6000.3.10f1 da 12/17 en 3 de 3 ejecuciones, con el paquete por ruta relativa y también por ruta absoluta; Unity 2021.3.28f1 da 17/17. Fallan PrefabMode_StageIsOpen, PrefabMode_CaptureShowsBluePrefab, PrefabMode_BuildTree_DefaultParentIsPrefabRoot, PrefabMode_CreateElement_GoesUnderPrefabRoot y Undo_OnceRemovesTreeAndCanvas. Primer error, en el TearDown de PrefabMode_BuildTree_DefaultParentIsPrefabRoot: «Error while saving Prefab: 'Assets/Card.prefab'. You are trying to save a Prefab with a missing script» (GameObject 'Card'). Los demás fallan en cascada por «DisplayDialog: Prefab Has Been Modified… should not be called in batch mode». Una ejecución anterior sobre la rama del editor dio 17/17 en Unity 6 y no se ha vuelto a reproducir. La prueba de humo original pasó en 6000.3.10f1. Sospechas: el Image de Card queda como missing script en Unity 6 (ugui 2.0 frente al 1.0.0 del manifest de TestHost~), o falta guardar/cerrar la etapa de prefab sin diálogo en el TearDown (por ejemplo, salir de la etapa sin guardar o con autosave desactivado). Decidir si es del test o del paquete; si es del paquete, record_decision y otra tarea C#.
+created_by: planner
+created_at: 2026-12-01T08:56:03.7159895+01:00

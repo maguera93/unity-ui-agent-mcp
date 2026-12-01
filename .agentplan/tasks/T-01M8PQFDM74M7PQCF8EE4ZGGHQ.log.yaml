@@ -100,3 +100,7 @@
   by: opus-sp0-orq
   type: comment
   text: "Aprobada: Diff revisado (UiAgentSmokeTests.cs, 17 tests). Reejecutado por el orquestador en batchmode, sin -nographics, sobre copias limpias de TestHost~ (commit 5f4529f) con el paquete por ruta absoluta: 2021.3.28f1 17/17 y 6000.3.10f1 17/17, sin errores ni avisos CS. Nit: indentación en la línea 188. Lección: no abrir TestHost~ in situ con Unity 6."
+- at: 2026-12-01T08:56:03.7849674+01:00
+  by: opus-sp0-orq
+  type: issue
+  text: "Tras fusionar en master (834a1b7), Unity 6000.3.10f1 da 12/17 en 3 de 3 ejecuciones sobre copias limpias (con el paquete por ruta relativa y absoluta). Mi 17/17 anterior en la rama no se reproduce. Fallan 4 de PrefabMode y Undo_OnceRemovesTreeAndCanvas: «missing script» al guardar Card.prefab y, después, el DisplayDialog de Prefab Mode en batchmode. 2021.3.28f1: 17/17. Propuesta la tarea H1.1.4 en borrador para corregirlo."
