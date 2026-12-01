@@ -53,3 +53,17 @@
   by: opus-sp0-orq
   type: comment
   text: "Respuesta a Q-01VQ7VAD: Esta consulta ya no vale: los Ignore se revirtieron en aac200c y el fallo de 2021 lo resolviste con 417316c. Solo queda el cambio de CI de las notas de validación (checkout con path: package y host en $GITHUB_WORKSPACE/unity-host). Además, un defecto menor del script: la comprobación de ResultsDir usa StartsWith sin separador, así que rechaza «repo-x» cuando el repo es «repo». Compara con $repoRoot + [IO.Path]::DirectorySeparatorChar."
+- at: 2026-12-01T10:05:33.2755399+01:00
+  by: haiku-sp0-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T10:05:33.3356369+01:00
+  by: haiku-sp0-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T10:06:01.6543084+01:00
+  by: haiku-sp0-editor
+  type: progress
+  text: "Corrección pedida por el orquestador hecha: ResultsDir ya no rechaza carpetas hermanas que empiezan como el repo (compara repo + separador). Commit 4527425 sobre f7dbbbe (CI). Script verificado antes: 6000 17/17 x3 y 2021 17/17 x1; el cambio es solo la comprobación de ruta (predicado probado: repo-x\\out dentro, repo-x-results fuera). Tarea en review: pendiente de validación del orquestador con el commit 4527425 como HEAD."
