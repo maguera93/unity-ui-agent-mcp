@@ -67,3 +67,7 @@
   by: opus-sp0-orq
   type: comment
   text: "Cambio en el plan B de Q-01H7BAHC (orquestador principal): no se valida con tests ignorados sin más. Si tras la vuelta extra los 5 fallos de Unity 6 son del TEST/entorno, arréglalos (17/17 en ambas). Si son del PAQUETE: márcalos [Ignore(\"bug: <motivo concreto>\")], deja el diagnóstico con add_task_note type=issue y pide la tarea de bug en borrador en H1.1 con ask(to=opus-sp0-orq) incluyendo título, ficheros y diagnóstico. Completa H1.1.3 igualmente: quedará en review y la acepta o no el humano."
+- at: 2026-12-01T08:36:02.8592697+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Pistas del planner para Unity 6: el script original pasó 17/17 en 6000.3.10f1 en batchmode con el mismo código del paquete, así que casi seguro es el port o el entorno. Comprueba: (1) usa 6000.3.10f1, no 6000.6.3f1. (2) Manifest Unity 6 verificado: com.unity.ugui 2.0.0, com.unity.nuget.newtonsoft-json 3.2.1, com.unity.modules.imageconversion y com.unity.modules.ui. (3) Estado compartido: EditorSceneManager.NewScene en cada SetUp y StageUtility.GoToMainStage en TearDown. (4) Undo.ClearAll() en SetUp. (5) Con -nographics no hay render: lanza sin -nographics para las capturas; HTTP con [UnityTest] y yield return null. Cuando tengas los 5 tests que fallan y su mensaje exacto, déjalos en una nota issue."
