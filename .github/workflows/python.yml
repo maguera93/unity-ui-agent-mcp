@@ -1,0 +1,38 @@
+name: Python server
+
+on:
+  push:
+    branches: [master]
+    paths: ["Server~/**", ".github/workflows/python.yml"]
+  pull_request:
+    paths: ["Server~/**", ".github/workflows/python.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: pytest and ruff (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    defaults:
+      run:
+        working-directory: Server~
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install dependencies
+        run: uv sync --locked --python ${{ matrix.python-version }}
+
+      - name: Lint with ruff
+        run: uv run ruff check
+
+      - name: Test with pytest
+        run: uv run pytest
