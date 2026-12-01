@@ -32,11 +32,16 @@ namespace MarcAguera.UnityUiAgent
                 throw new ArgumentException($"The target design is {target.Width}x{target.Height}, larger than the {MaxSide}px capture limit. Pass 'width' and 'height' to capture a smaller size.");
             }
 
-            var width = Mathf.Clamp(JsonParams.Int(p, "width", (int)defaultSize.x), 16, MaxSide);
-            var height = Mathf.Clamp(JsonParams.Int(p, "height", (int)defaultSize.y), 16, MaxSide);
+            var sourceWidth = Mathf.Clamp(JsonParams.Int(p, "width", (int)defaultSize.x), 16, MaxSide);
+            var sourceHeight = Mathf.Clamp(JsonParams.Int(p, "height", (int)defaultSize.y), 16, MaxSide);
             var background = JsonParams.Has(p, "background")
                 ? JsonParams.Color(JsonParams.String(p, "background"))
                 : new Color(0.19f, 0.19f, 0.19f, 1f);
+
+            // maxSide: scale the capture down so its longest side is at most this many pixels.
+            // The UI is laid out by its CanvasScaler, so rendering at the smaller size keeps the
+            // same proportions. Captures already within the limit are not changed.
+            var (width, height) = ApplyMaxSide(p, sourceWidth, sourceHeight);
 
             var png = Render(width, height, background);
 
@@ -49,9 +54,34 @@ namespace MarcAguera.UnityUiAgent
             {
                 ["width"] = width,
                 ["height"] = height,
+                ["sourceWidth"] = sourceWidth,
+                ["sourceHeight"] = sourceHeight,
                 ["file"] = file,
                 ["pngBase64"] = Convert.ToBase64String(png),
             };
+        }
+
+        static (int width, int height) ApplyMaxSide(JObject p, int width, int height)
+        {
+            if (!JsonParams.Has(p, "maxSide"))
+            {
+                return (width, height);
+            }
+
+            var maxSide = JsonParams.Int(p, "maxSide", 0);
+            if (maxSide < 16)
+            {
+                throw new ArgumentException($"maxSide must be at least 16 pixels, got {maxSide}.");
+            }
+
+            var longest = Mathf.Max(width, height);
+            if (longest <= maxSide)
+            {
+                return (width, height);
+            }
+
+            var scale = (float)maxSide / longest;
+            return (Mathf.Max(1, Mathf.RoundToInt(width * scale)), Mathf.Max(1, Mathf.RoundToInt(height * scale)));
         }
 
         static Vector2 DefaultResolution()

@@ -19,3 +19,31 @@
   type: status
   from: in_progress
   to: review
+- at: 2026-12-01T13:30:28.9502095+01:00
+  by: opus-sp1-orq
+  type: status
+  from: review
+  to: approved
+- at: 2026-12-01T13:30:28.9742139+01:00
+  by: opus-sp1-orq
+  type: comment
+  text: "Rechazada: Rechazada por un solo motivo: el nombre del parámetro. Todos los parámetros del bridge van en camelCase (maxDepth, includeInactive, siblingIndex, referenceResolution, fontSize…) y el servidor Python los traduce con to_camel. Cambia \"max_side\" a \"maxSide\" en CaptureCommands.cs (lectura y mensaje de error) y en CaptureMaxSideTests.cs. La tool Python (H2.4.3) lo expondrá como max_side y enviará maxSide. Lo demás está bien (proporciones, sourceWidth/sourceHeight, error accionable, tests). Commit nuevo, tests en las dos versiones y complete_task."
+- at: 2026-12-01T13:34:20.3394775+01:00
+  by: haiku-sp1-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T13:34:23.7493827+01:00
+  by: haiku-sp1-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T13:40:22.815403+01:00
+  by: opus-sp1-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T13:40:22.8484258+01:00
+  by: opus-sp1-orq
+  type: comment
+  text: "Aprobada: Diff leído (3980373+93a0b50). Copia limpia de 2070701: U6 36/36 x3, U2021 36/36, 0 error/warning CS. Parámetro del bridge: maxSide. XML en side-session-notes/…/SP1-resultados/H2.4.1."
