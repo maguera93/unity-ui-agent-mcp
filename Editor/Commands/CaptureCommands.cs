@@ -43,7 +43,17 @@ namespace MarcAguera.UnityUiAgent
             // same proportions. Captures already within the limit are not changed.
             var (width, height) = ApplyMaxSide(p, sourceWidth, sourceHeight);
 
+            // region: keep only a rectangle of the capture (pixels, origin at the top-left).
+            // It is checked before rendering so a bad region fails fast.
+            var region = ParseRegion(p, width, height);
+
             var png = Render(width, height, background);
+            if (region.HasValue)
+            {
+                png = Crop(png, height, region.Value);
+                width = region.Value.width;
+                height = region.Value.height;
+            }
 
             var directory = Path.Combine(Directory.GetCurrentDirectory(), "Temp", "UiAgent");
             Directory.CreateDirectory(directory);
@@ -59,6 +69,72 @@ namespace MarcAguera.UnityUiAgent
                 ["file"] = file,
                 ["pngBase64"] = Convert.ToBase64String(png),
             };
+        }
+
+        static RectInt? ParseRegion(JObject p, int width, int height)
+        {
+            if (!JsonParams.Has(p, "region"))
+            {
+                return null;
+            }
+
+            const string Shape = "region must be [x, y, width, height] or {\"x\": .., \"y\": .., \"width\": .., \"height\": ..}, in pixels of the capture with the origin at the top-left.";
+            int x, y, w, h;
+            if (p["region"] is JArray array && array.Count == 4)
+            {
+                x = (int)array[0];
+                y = (int)array[1];
+                w = (int)array[2];
+                h = (int)array[3];
+            }
+            else if (p["region"] is JObject obj && obj["x"] != null && obj["y"] != null && obj["width"] != null && obj["height"] != null)
+            {
+                x = (int)obj["x"];
+                y = (int)obj["y"];
+                w = (int)obj["width"];
+                h = (int)obj["height"];
+            }
+            else
+            {
+                throw new ArgumentException(Shape);
+            }
+
+            if (w <= 0 || h <= 0 || x < 0 || y < 0 || x + w > width || y + h > height)
+            {
+                throw new ArgumentException($"region [{x}, {y}, {w}, {h}] is outside the {width}x{height} capture. {Shape}");
+            }
+
+            return new RectInt(x, y, w, h);
+        }
+
+        static byte[] Crop(byte[] png, int height, RectInt region)
+        {
+            var source = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                if (!ImageConversion.LoadImage(source, png))
+                {
+                    throw new InvalidOperationException("The capture could not be decoded for cropping.");
+                }
+
+                // GetPixels uses a bottom-left origin; the region is given from the top-left.
+                var pixels = source.GetPixels(region.x, height - region.y - region.height, region.width, region.height);
+                var cropped = new Texture2D(region.width, region.height, TextureFormat.RGBA32, false);
+                try
+                {
+                    cropped.SetPixels(pixels);
+                    cropped.Apply();
+                    return cropped.EncodeToPNG();
+                }
+                finally
+                {
+                    Object.DestroyImmediate(cropped);
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(source);
+            }
         }
 
         static (int width, int height) ApplyMaxSide(JObject p, int width, int height)
