@@ -3,3 +3,32 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T16:48:13.2045322+01:00
+  by: haiku-sp2-evals-casos
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T16:49:33.6555312+01:00
+  by: haiku-sp2-evals-casos
+  type: checkpoint
+  done: [Merge sprint/sp2 (a2c0cea) en mi rama, "Evals~/report.py: lee summary.json v2, metricas por caso y agregadas, Markdown y JSON, --threshold, --md/--json", "Evals~/tests/test_report.py: 86 tests de la suite en verde", Commit 4af77d3]
+  files: [Evals~/report.py, Evals~/tests/test_report.py]
+  commit: 4af77d3
+- at: 2026-12-01T16:49:33.709431+01:00
+  by: haiku-sp2-evals-casos
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T16:51:20.3240616+01:00
+  by: opus-sp2-orq
+  type: status
+  from: review
+  to: approved
+- at: 2026-12-01T16:51:20.3498138+01:00
+  by: opus-sp2-orq
+  type: comment
+  text: |-
+    Rechazada: Verificado sobre copia limpia (git archive 92de1fc): pytest Evals~/tests 101 passed; con dry-run + --baseline el informe se genera bien. Rechazo por un fallo en la métrica principal:
+    1) aggregate() calcula success_rate y cases_failed solo sobre los casos con SSIM (with_ssim). Un caso evaluado sin SSIM (timeout, is_error, claude no arranca, medidor caído o reinicio de escena fallido: success=false, ssim=null) queda fuera del denominador. Resultado: si una versión nueva hace caer al agente en 3 casos, la tasa de éxito SUBE. Arreglo: denominador = casos evaluados (success no null); cases_failed = evaluados - aprobados; el estado «sin SSIM» cuenta como fallo. En el Markdown: «Éxito: aprobados/evaluados».
+    2) passed = ssim >= umbral ignora timeout y exit_code: un caso con timeout y SSIM 0.96 sale aprobado en el informe y suspendido en el runner. Arreglo: passed = evaluado y ssim >= umbral y not timed_out y exit_code == 0 (mismo criterio que run_eval.py); con --threshold solo cambia el umbral.
+    Tests nuevos: caso evaluado con ssim null (cuenta en el denominador y como fallo) y caso con timeout y ssim alto (no aprueba). Al rehacer, comprueba que make_baseline y compare siguen cuadrando (afecta a H3.3.2, que validaré junto con esta).

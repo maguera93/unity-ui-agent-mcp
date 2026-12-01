@@ -3,3 +3,19 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T16:49:42.4290904+01:00
+  by: haiku-sp2-evals-casos
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T16:50:39.1940576+01:00
+  by: haiku-sp2-evals-casos
+  type: checkpoint
+  done: ["report.py: --write-baseline, --baseline, --provisional; deltas por caso y agregados; aviso de linea base provisional", Evals~/baseline.json provisional generada con --dry-run, Evals~/tests/test_baseline.py; suite evals 101 tests en verde, Commit 92de1fc]
+  files: [Evals~/report.py, Evals~/baseline.json, Evals~/tests/test_baseline.py]
+  commit: 92de1fc
+- at: 2026-12-01T16:50:39.2515561+01:00
+  by: haiku-sp2-evals-casos
+  type: status
+  from: in_progress
+  to: review
