@@ -79,7 +79,7 @@ def test_diff_heatmap_is_black_for_identical_and_bright_for_different() -> None:
     assert different.max() > 200
 
 
-def test_worst_regions_orders_by_total_error_and_limits_count() -> None:
+def test_worst_regions_orders_by_totalError_and_limits_count() -> None:
     reference = np.zeros((40, 60, 3), dtype=np.uint8)
     rendered = reference.copy()
     rendered[2:10, 2:10] = 255            # 8x8 block, full error (64 px)
@@ -90,8 +90,8 @@ def test_worst_regions_orders_by_total_error_and_limits_count() -> None:
     assert [r["pixels"] for r in regions] == [64, 30]
     first = regions[0]
     assert (first["x"], first["y"], first["width"], first["height"]) == (2, 2, 8, 8)
-    assert first["mean_error"] == pytest.approx(1.0)
-    assert first["total_error"] == pytest.approx(64.0)
+    assert first["meanError"] == pytest.approx(1.0)
+    assert first["totalError"] == pytest.approx(64.0)
     assert len(worst_regions(_png(reference), _png(rendered), count=1, threshold=0.1)) == 1
 
 

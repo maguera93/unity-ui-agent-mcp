@@ -284,7 +284,7 @@ async def compare_to_target(
 ) -> dict[str, Any]:
     """Capture the UI at the target size and compare it with the mockup.
 
-    Returns ssim (structural similarity, 1 = identical, clamped to 0..1) and pixel_diff
+    Returns ssim (structural similarity, 1 = identical, clamped to 0..1) and pixelDiff
     (mean difference per channel, 0 = identical, 1 = opposite). The mockup is scaled to the
     capture size when they differ. Use it after each change to see how close the UI is.
     """
@@ -296,7 +296,7 @@ async def compare_to_target(
         raise ToolError(str(exc)) from exc
     return {
         "ssim": ssim,
-        "pixel_diff": max(0.0, min(1.0, diff)),
+        "pixelDiff": max(0.0, min(1.0, diff)),
         "width": captured["width"],
         "height": captured["height"],
         "file": captured["file"],
@@ -310,7 +310,7 @@ async def diff_to_target(
     """Capture the UI at the target size and show where it differs from the mockup.
 
     Returns the five worst regions as JSON (x, y, width, height in pixels, plus pixels,
-    mean_error and total_error, each error 0..1) and a heat map image: black where the UI matches
+    meanError and totalError, each error 0..1) and a heat map image: black where the UI matches
     the mockup, red to yellow where it differs most. Fix the regions listed first.
     """
     reference, rendered, captured = await _capture_against_mockup(reference_path)
