@@ -2,7 +2,7 @@ id: T-01M8PQFDVT88S4PFS4D12SKF1G
 key: H2.2.1
 story: S-01M8PQCVRQFY6YC68NK9HARE0G
 title: Implementar la comparación en Python con numpy y scikit-image
-status: approved
+status: done
 priority: 1
 depends_on:
   - id: T-01M8PQFDTCFKDMWBSY0MJRGWZN
@@ -11,5 +11,16 @@ depends_on:
     type: implementation
 tags: [sprint-1]
 files_hint: [Server~/src/unity_ui_agent_mcp/compare.py, Server~/pyproject.toml, "Server~/tests/**"]
+assignee: haiku-sp1-server
+result:
+  commit: d400a39b58669f864a85d723c1568066ad84c3b0
+  notes: "Hecho: dependencias numpy, scikit-image y pillow en pyproject.toml y uv.lock (decisión D-01N2S6DJ). Nuevo módulo compare.py con ssim_score(reference, rendered) sobre bytes PNG/JPG (SSIM de skimage, canales RGB, data_range 255). Si los tamaños no coinciden lanza ValueError con ambos tamaños. Tests en tests/test_compare.py: idéntico=1, distinto<idéntico, tamaños distintos rechazados, JPG aceptado. ruff y pytest en verde (26 passed). Autocrítica: la spec y los criterios estaban vacíos; el alcance lo deduje del título y de files_hint. No se registró decisión nueva (no añadí dependencias más allá de las ya decididas, aunque uv trajo transitivas como scipy y tifffile). No he expuesto ssim_score como tool MCP; eso queda para tareas siguientes. Los finales de línea del working copy generan avisos CRLF de git, sin efecto en el contenido."
+  usage:
+    duration_min: 1
+    review_min: 1
+    mcp_calls: 2
+    mcp_chars: 88
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:10.2025973+01:00
+completed_at: 2026-12-01T13:21:59.4220245+01:00

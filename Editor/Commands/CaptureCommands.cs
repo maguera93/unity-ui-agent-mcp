@@ -25,13 +25,35 @@ namespace MarcAguera.UnityUiAgent
         public static JToken CaptureGameView(JObject p)
         {
             var defaultSize = DefaultResolution();
-            var width = Mathf.Clamp(JsonParams.Int(p, "width", (int)defaultSize.x), 16, MaxSide);
-            var height = Mathf.Clamp(JsonParams.Int(p, "height", (int)defaultSize.y), 16, MaxSide);
+            var target = TargetCommands.Current();
+            var usesTarget = target != null && !JsonParams.Has(p, "width") && !JsonParams.Has(p, "height");
+            if (usesTarget && (target.Width > MaxSide || target.Height > MaxSide))
+            {
+                throw new ArgumentException($"The target design is {target.Width}x{target.Height}, larger than the {MaxSide}px capture limit. Pass 'width' and 'height' to capture a smaller size.");
+            }
+
+            var sourceWidth = Mathf.Clamp(JsonParams.Int(p, "width", (int)defaultSize.x), 16, MaxSide);
+            var sourceHeight = Mathf.Clamp(JsonParams.Int(p, "height", (int)defaultSize.y), 16, MaxSide);
             var background = JsonParams.Has(p, "background")
                 ? JsonParams.Color(JsonParams.String(p, "background"))
                 : new Color(0.19f, 0.19f, 0.19f, 1f);
 
+            // maxSide: scale the capture down so its longest side is at most this many pixels.
+            // The UI is laid out by its CanvasScaler, so rendering at the smaller size keeps the
+            // same proportions. Captures already within the limit are not changed.
+            var (width, height) = ApplyMaxSide(p, sourceWidth, sourceHeight);
+
+            // region: keep only a rectangle of the capture (pixels, origin at the top-left).
+            // It is checked before rendering so a bad region fails fast.
+            var region = ParseRegion(p, width, height);
+
             var png = Render(width, height, background);
+            if (region.HasValue)
+            {
+                png = Crop(png, height, region.Value);
+                width = region.Value.width;
+                height = region.Value.height;
+            }
 
             var directory = Path.Combine(Directory.GetCurrentDirectory(), "Temp", "UiAgent");
             Directory.CreateDirectory(directory);
@@ -42,13 +64,112 @@ namespace MarcAguera.UnityUiAgent
             {
                 ["width"] = width,
                 ["height"] = height,
+                ["sourceWidth"] = sourceWidth,
+                ["sourceHeight"] = sourceHeight,
                 ["file"] = file,
                 ["pngBase64"] = Convert.ToBase64String(png),
             };
         }
 
+        static RectInt? ParseRegion(JObject p, int width, int height)
+        {
+            if (!JsonParams.Has(p, "region"))
+            {
+                return null;
+            }
+
+            const string Shape = "region must be [x, y, width, height] or {\"x\": .., \"y\": .., \"width\": .., \"height\": ..}, in pixels of the capture with the origin at the top-left.";
+            int x, y, w, h;
+            if (p["region"] is JArray array && array.Count == 4)
+            {
+                x = (int)array[0];
+                y = (int)array[1];
+                w = (int)array[2];
+                h = (int)array[3];
+            }
+            else if (p["region"] is JObject obj && obj["x"] != null && obj["y"] != null && obj["width"] != null && obj["height"] != null)
+            {
+                x = (int)obj["x"];
+                y = (int)obj["y"];
+                w = (int)obj["width"];
+                h = (int)obj["height"];
+            }
+            else
+            {
+                throw new ArgumentException(Shape);
+            }
+
+            if (w <= 0 || h <= 0 || x < 0 || y < 0 || x + w > width || y + h > height)
+            {
+                throw new ArgumentException($"region [{x}, {y}, {w}, {h}] is outside the {width}x{height} capture. {Shape}");
+            }
+
+            return new RectInt(x, y, w, h);
+        }
+
+        static byte[] Crop(byte[] png, int height, RectInt region)
+        {
+            var source = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                if (!ImageConversion.LoadImage(source, png))
+                {
+                    throw new InvalidOperationException("The capture could not be decoded for cropping.");
+                }
+
+                // GetPixels uses a bottom-left origin; the region is given from the top-left.
+                var pixels = source.GetPixels(region.x, height - region.y - region.height, region.width, region.height);
+                var cropped = new Texture2D(region.width, region.height, TextureFormat.RGBA32, false);
+                try
+                {
+                    cropped.SetPixels(pixels);
+                    cropped.Apply();
+                    return cropped.EncodeToPNG();
+                }
+                finally
+                {
+                    Object.DestroyImmediate(cropped);
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(source);
+            }
+        }
+
+        static (int width, int height) ApplyMaxSide(JObject p, int width, int height)
+        {
+            if (!JsonParams.Has(p, "maxSide"))
+            {
+                return (width, height);
+            }
+
+            var maxSide = JsonParams.Int(p, "maxSide", 0);
+            if (maxSide < 16)
+            {
+                throw new ArgumentException($"maxSide must be at least 16 pixels, got {maxSide}.");
+            }
+
+            var longest = Mathf.Max(width, height);
+            if (longest <= maxSide)
+            {
+                return (width, height);
+            }
+
+            var scale = (float)maxSide / longest;
+            return (Mathf.Max(1, Mathf.RoundToInt(width * scale)), Mathf.Max(1, Mathf.RoundToInt(height * scale)));
+        }
+
         static Vector2 DefaultResolution()
         {
+            // With a target design set (set_target_design), capture at the mockup's size so the
+            // result can be compared pixel by pixel with it.
+            var target = TargetCommands.Current();
+            if (target != null)
+            {
+                return new Vector2(target.Width, target.Height);
+            }
+
             var canvas = SceneQuery.FindRootCanvases().FirstOrDefault();
             var scaler = canvas != null ? canvas.GetComponent<CanvasScaler>() : null;
 

@@ -6,6 +6,8 @@ Each tool forwards to a command handled by the Editor bridge in Editor/UiAgentBr
 from __future__ import annotations
 
 import base64
+import json
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import Image, MCPServer
@@ -14,21 +16,32 @@ from pydantic import AliasGenerator, BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 from . import __version__
+from .compare import align_reference, diff_heatmap, pixel_diff, ssim_unit, worst_regions
 from .unity_client import UnityClient, UnityError
 
-INSTRUCTIONS = """\
+# Stop criteria of the design loop. The agent reads them in INSTRUCTIONS.
+SIMILARITY_THRESHOLD = 0.95  # compare_to_target ssim, 0..1; 1 = identical
+MAX_ITERATIONS = 8  # capture-and-fix rounds before the agent stops and reports to the user
+
+INSTRUCTIONS = f"""\
 Tools to build and inspect Unity UI (uGUI) in the open Unity Editor.
 
-Recommended loop when implementing a design:
-1. unity_status to confirm the Editor is connected.
-2. get_hierarchy to see what already exists (paths, RectTransforms, colours, texts).
-3. Build the layout with build_ui_tree: one call with the whole screen as a tree (containers
-   with anchor presets, then their content as children). Use create_ui_element for single
-   additions. Prefer anchor presets and layout groups over hard-coded absolute positions so the
-   UI adapts to different screen sizes.
-4. capture_game_view and compare the image with the target design.
-5. Fix differences with update_ui_element and capture again until it matches.
-6. read_console to check for errors.
+Design loop: fix the target, build, compare, correct. Repeat until the UI resembles the mockup.
+1. Fix the target: set_target_design with the absolute path of the mockup. The Canvas Scalers
+   adopt the mockup's resolution, and every later capture uses that size.
+2. Build: unity_status to confirm the Editor is connected, get_hierarchy to see what already
+   exists, then build_ui_tree with the whole screen as one tree (containers with anchor presets,
+   then their content). Use create_ui_element for single additions. Prefer anchor presets and
+   layout groups over absolute positions so the UI adapts to other screen sizes.
+3. Compare: compare_to_target with the same mockup path. It returns ssim (1 = identical) and
+   pixel_diff (0 = identical).
+   Stop when ssim >= {SIMILARITY_THRESHOLD} (the UI resembles the mockup), or when you have
+   made {MAX_ITERATIONS} correction rounds without reaching it. In the second case, stop and
+   report the last ssim and what is still different; do not keep trying.
+4. Correct: diff_to_target lists the five regions with the most error and a heat map. Fix the
+   first region with update_ui_element, then go back to step 3. Use capture_game_view with
+   max_side and region to look at one part of a large screen without the whole image.
+5. read_console after each round to catch compiler and runtime errors.
 
 Coordinates follow Unity's RectTransform: anchoredPosition is relative to the anchors and the
 pivot, sizes are in reference-resolution pixels of the Canvas Scaler, and +y points up.
@@ -264,18 +277,132 @@ async def delete_object(
     return await _call("delete_object", {"path": path})
 
 
+@server.tool()
+async def set_target_design(
+    path: Annotated[str, Field(description="Path of the mockup image to reproduce (PNG or JPG), e.g. 'Assets/Design/menu.png'.")],
+) -> dict[str, Any]:
+    """Set the mockup the UI must match and its resolution. The Canvas Scalers are fitted to that size.
+
+    Returns the stored path, width, height and how many canvases were adjusted.
+    """
+    return await _call("set_target_design", {"path": path})
+
+
+@server.tool()
+async def compare_to_target(
+    reference_path: Annotated[str, Field(description="Absolute path of the mockup on disk (PNG or JPG), the same image given to set_target_design.")],
+) -> dict[str, Any]:
+    """Capture the UI at the target size and compare it with the mockup.
+
+    Returns ssim (structural similarity, 1 = identical, clamped to 0..1) and pixel_diff
+    (mean difference per channel, 0 = identical, 1 = opposite). The mockup is scaled to the
+    capture size when they differ. Use it after each change to see how close the UI is.
+    """
+    reference, rendered, captured = await _capture_against_mockup(reference_path)
+    try:
+        ssim = ssim_unit(reference, rendered)
+        diff = pixel_diff(reference, rendered)
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
+    return {
+        "ssim": ssim,
+        "pixel_diff": max(0.0, min(1.0, diff)),
+        "width": captured["width"],
+        "height": captured["height"],
+        "file": captured["file"],
+    }
+
+
+@server.tool(structured_output=False)
+async def diff_to_target(
+    reference_path: Annotated[str, Field(description="Absolute path of the mockup on disk (PNG or JPG), the same image given to set_target_design.")],
+) -> list[Any]:
+    """Capture the UI at the target size and show where it differs from the mockup.
+
+    Returns the five worst regions as JSON (x, y, width, height in pixels, plus pixels,
+    mean_error and total_error, each error 0..1) and a heat map image: black where the UI matches
+    the mockup, red to yellow where it differs most. Fix the regions listed first.
+    """
+    reference, rendered, captured = await _capture_against_mockup(reference_path)
+    try:
+        heatmap = diff_heatmap(reference, rendered)
+        regions = worst_regions(reference, rendered, count=5)
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
+    summary = json.dumps(
+        {
+            "width": captured["width"],
+            "height": captured["height"],
+            "file": captured["file"],
+            "regions": regions,
+        }
+    )
+    return [summary, Image(data=heatmap, format="png")]
+
+
+async def _capture_against_mockup(reference_path: str) -> tuple[bytes, bytes, dict[str, Any]]:
+    """Read the mockup, capture the UI and scale the mockup to the capture size.
+
+    Returns (reference PNG, rendered PNG, the capture_game_view result).
+    """
+    try:
+        mockup = Path(reference_path).read_bytes()
+    except OSError as exc:
+        raise ToolError(f"Cannot read the mockup at '{reference_path}': {exc}. Pass an absolute path to the PNG or JPG.") from exc
+
+    captured = await _call("capture_game_view", {})
+    rendered = base64.b64decode(captured["pngBase64"])
+    return align_reference(mockup, rendered), rendered, captured
+
+
+class RegionBox(BaseModel):
+    """A crop rectangle in pixels, origin top-left."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    x: int = Field(ge=0)
+    y: int = Field(ge=0)
+    width: int = Field(ge=1)
+    height: int = Field(ge=1)
+
+
+CropRegion = Annotated[list[int], Field(min_length=4, max_length=4)] | RegionBox
+
+
+def _region_list(region: list[int] | RegionBox) -> list[int]:
+    """The bridge takes [x, y, width, height]; accept the object form too."""
+    if isinstance(region, RegionBox):
+        return [region.x, region.y, region.width, region.height]
+    if isinstance(region, dict):
+        region = RegionBox.model_validate(region)
+        return [region.x, region.y, region.width, region.height]
+    x, y, width, height = region
+    return [x, y, width, height]
+
+
 # structured_output=False: the result mixes text and an image, which has no JSON schema.
 @server.tool(structured_output=False)
 async def capture_game_view(
     width: Annotated[int | None, Field(ge=16, le=4096, description="Defaults to the Canvas Scaler reference width.")] = None,
     height: Annotated[int | None, Field(ge=16, le=4096, description="Defaults to the Canvas Scaler reference height.")] = None,
     background: Annotated[str | None, Field(description="Colour behind the UI when the scene has no main camera, e.g. '#202020'.")] = None,
+    max_side: Annotated[int | None, Field(ge=16, le=4096, description="Shrink the longer side to this many pixels, keeping the aspect ratio. Use it to save tokens on large captures.")] = None,
+    region: Annotated[CropRegion | None, Field(description="Crop the capture to [x, y, width, height] or {x, y, width, height} in pixels of the (possibly shrunk) capture, origin top-left.")] = None,
 ) -> list[Any]:
-    """Render the UI to a PNG (works in Edit Mode) so you can compare it with the target design."""
-    params = {"width": width, "height": height, "background": background}
+    """Render the UI to a PNG (works in Edit Mode) so you can compare it with the target design.
+
+    Use max_side and region to look at a part of a large screen without sending the whole image.
+    The summary reports the size of the source render and of the returned image.
+    """
+    params: dict[str, Any] = {"width": width, "height": height, "background": background, "maxSide": max_side}
+    if region is not None:
+        params["region"] = _region_list(region)
     result = await _call("capture_game_view", {k: v for k, v in params.items() if v is not None})
     png = base64.b64decode(result["pngBase64"])
-    summary = f"Captured {result['width']}x{result['height']}; saved to {result['file']}"
+    summary = (
+        f"Captured {result['width']}x{result['height']} "
+        f"(source {result['sourceWidth']}x{result['sourceHeight']}); saved to {result['file']}"
+    )
     return [summary, Image(data=png, format="png")]
 
 

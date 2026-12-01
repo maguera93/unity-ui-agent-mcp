@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import json
 from typing import Any
 
 import pydantic
@@ -202,6 +203,129 @@ def test_delete_object_sends_the_path(fake_bridge: FakeBridge) -> None:
     assert _sent(fake_bridge) == ("delete_object", {"path": "Canvas/Old"})
 
 
+def _fixed_png_of_size(width: int, height: int, color: tuple[int, int, int]) -> bytes:
+    import io
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (width, height), color).save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def _fixed_png(path, color: tuple[int, int, int]) -> bytes:
+    data = _fixed_png_of_size(32, 24, color)
+    path.write_bytes(data)
+    return data
+
+
+def test_compare_to_target_scores_identical_capture_as_one(fake_bridge: FakeBridge, tmp_path) -> None:
+    mockup = _fixed_png(tmp_path / "mockup.png", (40, 80, 120))
+    fake_bridge.respond_with(
+        lambda command, params: {
+            "width": 32, "height": 24, "file": "Temp/UiAgent/capture.png",
+            "pngBase64": base64.b64encode(mockup).decode("ascii"),
+        }
+    )
+
+    result = asyncio.run(server.compare_to_target(reference_path=str(tmp_path / "mockup.png")))
+
+    assert result["ssim"] == pytest.approx(1.0)
+    assert result["pixel_diff"] == pytest.approx(0.0)
+    assert _sent(fake_bridge) == ("capture_game_view", {})
+
+
+def test_compare_to_target_scores_different_capture_lower(fake_bridge: FakeBridge, tmp_path) -> None:
+    _fixed_png(tmp_path / "mockup.png", (40, 80, 120))
+    other = _fixed_png(tmp_path / "other.png", (250, 10, 10))
+    fake_bridge.respond_with(
+        lambda command, params: {
+            "width": 32, "height": 24, "file": "Temp/UiAgent/capture.png",
+            "pngBase64": base64.b64encode(other).decode("ascii"),
+        }
+    )
+
+    result = asyncio.run(server.compare_to_target(reference_path=str(tmp_path / "mockup.png")))
+
+    assert 0.0 <= result["ssim"] < 1.0
+    assert 0.0 < result["pixel_diff"] <= 1.0
+
+
+def test_compare_to_target_reports_a_too_small_capture_as_tool_error(fake_bridge: FakeBridge, tmp_path) -> None:
+    _fixed_png(tmp_path / "mockup.png", (40, 80, 120))
+    tiny = _fixed_png_of_size(5, 5, (40, 80, 120))
+    fake_bridge.respond_with(
+        lambda command, params: {
+            "width": 5, "height": 5, "file": "Temp/UiAgent/capture.png",
+            "pngBase64": base64.b64encode(tiny).decode("ascii"),
+        }
+    )
+
+    with pytest.raises(ToolError, match="5x5px.*7x7"):
+        asyncio.run(server.compare_to_target(reference_path=str(tmp_path / "mockup.png")))
+
+
+def test_diff_to_target_returns_regions_and_heatmap(fake_bridge: FakeBridge, tmp_path) -> None:
+    _fixed_png(tmp_path / "mockup.png", (40, 80, 120))
+    other = _fixed_png(tmp_path / "other.png", (250, 10, 10))
+    fake_bridge.respond_with(
+        lambda command, params: {
+            "width": 32, "height": 24, "file": "Temp/UiAgent/capture.png",
+            "pngBase64": base64.b64encode(other).decode("ascii"),
+        }
+    )
+
+    result = asyncio.run(server.diff_to_target(reference_path=str(tmp_path / "mockup.png")))
+
+    assert _sent(fake_bridge) == ("capture_game_view", {})
+    summary = json.loads(result[0])
+    assert summary["width"] == 32 and summary["height"] == 24
+    assert len(summary["regions"]) == 1
+    assert summary["regions"][0]["pixels"] == 32 * 24
+    assert isinstance(result[1], Image)
+    assert result[1].data[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_result_keys_are_snake_case_in_comparison_tools(fake_bridge: FakeBridge, tmp_path) -> None:
+    _fixed_png(tmp_path / "mockup.png", (40, 80, 120))
+    other = _fixed_png(tmp_path / "other.png", (250, 10, 10))
+    fake_bridge.respond_with(
+        lambda command, params: {
+            "width": 32, "height": 24, "file": "Temp/UiAgent/capture.png",
+            "pngBase64": base64.b64encode(other).decode("ascii"),
+        }
+    )
+    reference = str(tmp_path / "mockup.png")
+
+    compared = asyncio.run(server.compare_to_target(reference_path=reference))
+    diffed = asyncio.run(server.diff_to_target(reference_path=reference))
+    summary = json.loads(diffed[0])
+
+    assert set(compared) == {"ssim", "pixel_diff", "width", "height", "file"}
+    assert set(summary) == {"width", "height", "file", "regions"}
+    region_keys = set(summary["regions"][0])
+    assert region_keys == {"x", "y", "width", "height", "pixels", "mean_error", "total_error"}
+    for key in set(compared) | region_keys | set(summary):
+        assert key == key.lower(), f"result key '{key}' should be snake_case"
+
+
+def test_compare_to_target_reports_an_unreadable_mockup(fake_bridge: FakeBridge, tmp_path) -> None:
+    with pytest.raises(ToolError, match="absolute path"):
+        asyncio.run(server.compare_to_target(reference_path=str(tmp_path / "missing.png")))
+
+    assert fake_bridge.requests == []
+
+
+def test_set_target_design_sends_the_path_and_returns_the_result(fake_bridge: FakeBridge) -> None:
+    reply = {"path": "Assets/Design/menu.png", "width": 1920, "height": 1080, "canvasesAdjusted": 2}
+    fake_bridge.respond_with(lambda command, params: reply)
+
+    result = asyncio.run(server.set_target_design(path="Assets/Design/menu.png"))
+
+    assert result == reply
+    assert _sent(fake_bridge) == ("set_target_design", {"path": "Assets/Design/menu.png"})
+
+
 def test_capture_game_view_returns_summary_and_png(fake_bridge: FakeBridge) -> None:
     png = b"\x89PNG\r\n\x1a\nfake"
     fake_bridge.respond_with(
@@ -209,6 +333,8 @@ def test_capture_game_view_returns_summary_and_png(fake_bridge: FakeBridge) -> N
             "pngBase64": base64.b64encode(png).decode("ascii"),
             "width": 1080,
             "height": 1920,
+            "sourceWidth": 1080,
+            "sourceHeight": 1920,
             "file": "Temp/ui-agent/capture.png",
         }
     )
@@ -216,9 +342,73 @@ def test_capture_game_view_returns_summary_and_png(fake_bridge: FakeBridge) -> N
     result = asyncio.run(server.capture_game_view(background="#202020"))
 
     assert _sent(fake_bridge) == ("capture_game_view", {"background": "#202020"})
-    assert result[0] == "Captured 1080x1920; saved to Temp/ui-agent/capture.png"
+    assert result[0] == "Captured 1080x1920 (source 1080x1920); saved to Temp/ui-agent/capture.png"
     assert isinstance(result[1], Image)
     assert result[1].data == png
+
+
+def _capture_reply(width: int, height: int, source: tuple[int, int]) -> dict[str, Any]:
+    return {
+        "pngBase64": base64.b64encode(b"\x89PNG\r\n\x1a\nfake").decode("ascii"),
+        "width": width,
+        "height": height,
+        "sourceWidth": source[0],
+        "sourceHeight": source[1],
+        "file": "Temp/ui-agent/capture.png",
+    }
+
+
+def test_capture_game_view_sends_max_side_and_region_as_list(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: _capture_reply(512, 256, (1920, 960)))
+
+    result = asyncio.run(server.capture_game_view(max_side=512, region=[10, 20, 300, 150]))
+
+    assert _sent(fake_bridge) == (
+        "capture_game_view",
+        {"maxSide": 512, "region": [10, 20, 300, 150]},
+    )
+    assert result[0] == "Captured 512x256 (source 1920x960); saved to Temp/ui-agent/capture.png"
+
+
+def test_capture_game_view_accepts_region_as_object(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: _capture_reply(300, 150, (300, 150)))
+
+    asyncio.run(
+        server.capture_game_view(region=server.RegionBox(x=10, y=20, width=300, height=150))
+    )
+
+    assert _sent(fake_bridge) == (
+        "capture_game_view",
+        {"region": [10, 20, 300, 150]},
+    )
+
+
+def test_instructions_describe_the_loop_with_threshold_and_max_iterations() -> None:
+    text = server.INSTRUCTIONS
+
+    for step in ("set_target_design", "build", "compare_to_target", "diff_to_target", "update_ui_element"):
+        assert step in text
+    assert f"ssim >= {server.SIMILARITY_THRESHOLD}" in text
+    assert f"{server.MAX_ITERATIONS} correction rounds" in text
+    assert server.SIMILARITY_THRESHOLD == 0.95
+    assert server.MAX_ITERATIONS == 8
+
+
+def test_region_box_rejects_empty_or_negative_rectangles() -> None:
+    with pytest.raises(pydantic.ValidationError):
+        server.RegionBox(x=0, y=0, width=0, height=10)
+    with pytest.raises(pydantic.ValidationError):
+        server.RegionBox(x=-1, y=0, width=10, height=10)
+    with pytest.raises(pydantic.ValidationError):
+        server.RegionBox(x=0, y=0, width=10, height=10, extra=1)
+
+
+def test_capture_game_view_leaves_out_unset_crop_and_size(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: _capture_reply(1080, 1920, (1080, 1920)))
+
+    asyncio.run(server.capture_game_view())
+
+    assert _sent(fake_bridge) == ("capture_game_view", {})
 
 
 def test_read_console_sends_only_set_filters(fake_bridge: FakeBridge) -> None:

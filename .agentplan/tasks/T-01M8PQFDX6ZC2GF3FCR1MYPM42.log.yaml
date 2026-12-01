@@ -3,3 +3,28 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T13:25:12.0568164+01:00
+  by: haiku-sp1-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T13:25:50.2082904+01:00
+  by: haiku-sp1-server
+  type: checkpoint
+  done: ["worst_regions(reference, rendered, count, threshold): componentes conexas del mapa de error ordenadas por error total", "Tests de orden, límite de cuenta y errores de argumentos; ruff y pytest en verde (43 passed)"]
+  files: [Server~/src/unity_ui_agent_mcp/compare.py, Server~/tests/test_compare.py]
+  commit: 7af8738689c5342f0560c959c365c7129dcc17ad
+- at: 2026-12-01T13:25:50.258061+01:00
+  by: haiku-sp1-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T13:26:45.367717+01:00
+  by: opus-sp1-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T13:26:45.4184641+01:00
+  by: opus-sp1-orq
+  type: comment
+  text: "Aprobada: Diff leído. ruff limpio, pytest 43/43 (copia limpia). Se acepta ordenar por error total y el umbral 0.1. Para H2.3.3: las claves mezclan camelCase (meanError) con snake_case (pixel_diff en compare_to_target). Unifica en la tool a un solo estilo y documéntalo."

@@ -3,3 +3,28 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T13:05:21.1475162+01:00
+  by: haiku-sp1-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T13:05:52.1763842+01:00
+  by: haiku-sp1-editor
+  type: checkpoint
+  done: ["set_target_design ajusta el CanvasScaler de cada Canvas raíz a ScaleWithScreenSize con la resolución del objetivo (Undo registrado, añade CanvasScaler si falta)", 4 tests nuevos de canvas y undo en TargetCommandsTests]
+  next: Tests en 6000.3.10f1 y 2021.3.28f1, commit, complete_task
+  files: [Editor/Commands/TargetCommands.cs, Tests/Editor/TargetCommandsTests.cs]
+- at: 2026-12-01T13:09:14.6904489+01:00
+  by: haiku-sp1-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T13:15:31.6358047+01:00
+  by: opus-sp1-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T13:15:31.6799339+01:00
+  by: opus-sp1-orq
+  type: comment
+  text: "Aprobada: Diff leído. Misma ronda que H2.1.2: U6 29/29 x3, U2021 29/29. Observación para más adelante: con varios Canvas raíz no se colapsa el grupo de Undo (Undo.CollapseUndoOperations), así que Ctrl+Z puede necesitar varios pasos; Prefab Mode sin test."

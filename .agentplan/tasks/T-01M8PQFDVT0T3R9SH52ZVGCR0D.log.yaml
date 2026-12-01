@@ -3,3 +3,28 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T13:21:11.7216205+01:00
+  by: haiku-sp1-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T13:21:52.239013+01:00
+  by: haiku-sp1-server
+  type: checkpoint
+  done: ["align_reference(reference, rendered): escala el mockup al tamaño del render (Lanczos) y lo devuelve intacto si ya coincide", "fit_to_size(data, w, h) como PNG", Tests en test_compare.py; ruff y pytest en verde (29 passed)]
+  files: [Server~/src/unity_ui_agent_mcp/compare.py, Server~/tests/test_compare.py]
+  commit: d8057622bdb964b30cbbeda2014b94296de682cf
+- at: 2026-12-01T13:21:52.3036453+01:00
+  by: haiku-sp1-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T13:24:05.7779362+01:00
+  by: opus-sp1-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T13:24:05.8273984+01:00
+  by: opus-sp1-orq
+  type: comment
+  text: "Aprobada: Diff leído. Copia limpia de 60f082c (incluye d805762): ruff limpio, pytest 33/33. Aceptado que el render manda el tamaño; queda como riesgo que una relación de aspecto distinta deforma el mockup."

@@ -2,12 +2,23 @@ id: T-01M8PQFDYPHESF0XDMW3SNPWHF
 key: H2.4.1
 story: S-01M8PQCVV27KZRR7PG4VRHWB9A
 title: Reescalar la captura en C# (max_side)
-status: approved
+status: done
 priority: 1
 depends_on:
   - id: T-01M8PTVWDA6149HE4HYND4PF66
     type: implementation
 tags: [sprint-1]
 files_hint: [Editor/Commands/CaptureCommands.cs, "Tests/Editor/**"]
+assignee: haiku-sp1-editor
+result:
+  commit: 93a0b5023e09c8a65b3e0cf06f1d2b5a9a13d77c
+  notes: "Corrección tras rechazo: el parámetro pasa de max_side a maxSide (camelCase, como el resto del bridge), incluido el mensaje de error («maxSide must be at least 16 pixels») y los tests. Commit 93a0b50 encima del 3980373 rechazado. EditMode 36/36 en 6000.3.10f1 y 36/36 en 2021.3.28f1, sin errores CS. Autocrítica: el cambio afecta al contrato con el servidor Python: si el servidor envía max_side, debe cambiar a maxSide (no comprobado aquí); la escala se hace renderizando a menor tamaño, no remuestreando. Los tests de region (H2.4.2) están fuera de este commit. Sin push."
+  usage:
+    duration_min: 10
+    review_min: 7
+    mcp_calls: 7
+    mcp_chars: 1470
+    attempts: 2
 created_by: planner
 created_at: 2026-11-30T18:19:10.2943645+01:00
+completed_at: 2026-12-01T13:40:22.8143168+01:00

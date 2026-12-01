@@ -2,7 +2,7 @@ id: T-01M8PQFDX6G1DWVXBS8NRFA7WJ
 key: H2.3.3
 story: S-01M8PQCVSX2EKC8VPNVRQR889R
 title: Devolver la imagen de diferencias y las regiones por MCP
-status: approved
+status: done
 priority: 1
 depends_on:
   - id: T-01M8PQFDX6TS7G8ZAB3R4M1JH3
@@ -13,5 +13,16 @@ depends_on:
     type: implementation
 tags: [sprint-1]
 files_hint: [Server~/src/unity_ui_agent_mcp/server.py, "Server~/tests/**"]
+assignee: haiku-sp1-server
+result:
+  commit: 98eccec
+  notes: "Rechazo del orquestador atendido en 98eccec. (1) Claves de resultado unificadas a snake_case, como pidió el orquestador: compare_to_target devuelve pixel_diff, y diff_to_target devuelve mean_error y total_error dentro de regions. Antes de este cambio yo había pasado a camelCase (66a863f) siguiendo un mensaje anterior del orquestador; ese cambio queda revertido, y el historial lo muestra. Test test_result_keys_are_snake_case_in_comparison_tools comprueba que las claves de ambas tools son minúsculas. (2) server.py: dos líneas en blanco antes del decorador de capture_game_view, y el comentario de structured_output ahora va encima de capture_game_view, no de diff_to_target. ruff y pytest en verde (45 passed). Autocrítica: me costó ver la contradicción entre dos mensajes del orquestador; apliqué el último, que coincide con la revisión. La línea «Exception occurred during processing of request» sigue sin investigar, como dije antes."
+  usage:
+    duration_min: 2
+    review_min: 1
+    mcp_calls: 11
+    mcp_chars: 5548
+    attempts: 2
 created_by: planner
 created_at: 2026-11-30T18:19:10.2487707+01:00
+completed_at: 2026-12-01T13:30:01.522727+01:00

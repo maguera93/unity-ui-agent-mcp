@@ -3,3 +3,28 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T13:01:24.1043928+01:00
+  by: haiku-sp1-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T13:01:51.7543204+01:00
+  by: haiku-sp1-editor
+  type: checkpoint
+  done: ["Editor/Commands/TargetCommands.cs: comando set_target_design(path) con validación, resolución y guardado en EditorPrefs (TargetCommands.Current())", Registrado en CommandRegistry, Tests/Editor/TargetCommandsTests.cs con 8 tests + metas]
+  next: Esperar resultados de tests en 6000.3.10f1 y luego 2021.3.28f1; commit
+  files: [Editor/Commands/TargetCommands.cs, Editor/CommandRegistry.cs, Tests/Editor/TargetCommandsTests.cs]
+- at: 2026-12-01T13:05:12.6462392+01:00
+  by: haiku-sp1-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T13:15:31.5309345+01:00
+  by: opus-sp1-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T13:15:31.5697745+01:00
+  by: opus-sp1-orq
+  type: comment
+  text: "Aprobada: Diff leído. Copia limpia de d3fea10 (sprint/sp1 con H2.1.2+H2.1.3): U6 29/29 x3, U2021 29/29, sin error/warning CS. XML en side-session-notes/…/SP1-resultados/H2.1.2-3. Pendiente menor aceptado: el objetivo vive en EditorPrefs (no viaja con el repo)."

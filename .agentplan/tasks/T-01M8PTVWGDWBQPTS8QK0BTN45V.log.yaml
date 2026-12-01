@@ -3,3 +3,28 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T13:48:23.4761689+01:00
+  by: haiku-sp1-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T13:48:29.5642194+01:00
+  by: haiku-sp1-server
+  type: checkpoint
+  done: ["capture_game_view acepta max_side (ge 16, le 4096) y region (lista de 4 o RegionBox); los envía como maxSide y region", El resumen incluye sourceWidth y sourceHeight, Tests con bridge falso; ruff y pytest en verde (49 passed)]
+  files: [Server~/src/unity_ui_agent_mcp/server.py, Server~/tests/test_tools.py]
+  commit: 3a784d02a4e7e17017d5dcf5b9a3f84b66dc4eb9
+- at: 2026-12-01T13:48:29.6135755+01:00
+  by: haiku-sp1-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T13:49:26.2407427+01:00
+  by: opus-sp1-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T13:49:26.3021542+01:00
+  by: opus-sp1-orq
+  type: comment
+  text: "Aprobada: Diff leído. Copia limpia de 3a784d0: ruff limpio, pytest 49/49. Contrato con el bridge correcto (maxSide, region como lista). Riesgo menor: el resumen exige sourceWidth/sourceHeight, así que un bridge anterior a H2.4.1 daría KeyError (paquete y servidor van versionados juntos)."

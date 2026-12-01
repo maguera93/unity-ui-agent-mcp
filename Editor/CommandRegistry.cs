@@ -22,6 +22,7 @@ namespace MarcAguera.UnityUiAgent
             ["delete_object"] = UiCommands.DeleteObject,
             ["capture_game_view"] = CaptureCommands.CaptureGameView,
             ["read_console"] = ConsoleCommands.Read,
+            ["set_target_design"] = TargetCommands.SetTargetDesign,
         };
 
         public static IEnumerable<string> Names => Commands.Keys;

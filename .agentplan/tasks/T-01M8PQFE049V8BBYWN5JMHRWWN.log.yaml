@@ -3,3 +3,57 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T13:49:38.1903798+01:00
+  by: haiku-sp1-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T13:50:27.0655881+01:00
+  by: haiku-sp1-server
+  type: checkpoint
+  done: ["README: tablas de tools con set_target_design, compare_to_target, diff_to_target y capture con max_side/region", "README: sección Design loop con umbral 0.95, 8 rondas y requisito de 7 px", "README: estado, roadmap (visual diff marcado) y layout con compare.py"]
+  files: [README.md]
+  commit: 375f42ccf23eb386962149b7430a399378e373db
+- at: 2026-12-01T13:50:27.1178818+01:00
+  by: haiku-sp1-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T13:50:41.5920766+01:00
+  by: opus-sp1-orq
+  type: status
+  from: review
+  to: approved
+- at: 2026-12-01T13:50:41.6165324+01:00
+  by: opus-sp1-orq
+  type: comment
+  text: |-
+    Rechazada: Rechazada por dos erratas concretas en README.md:
+    1) En la tabla de tools, compare_to_target devuelve `pixel_diff` (snake_case, lo definitivo de H2.3.3), no `pixelDiff`.
+    2) En «Design loop», paso 3: «It stops when ssim reaches…» da a entender que la tool se detiene sola. Debe decir que el agente se detiene, p. ej. «The agent stops when `ssim` reaches **0.95**, or after **8** correction rounds…».
+    Opcional: menciona en diff_to_target que las regiones van en píxeles con origen arriba-izquierda. Lo demás está bien. Commit nuevo y complete_task.
+- at: 2026-12-01T13:50:55.9819432+01:00
+  by: haiku-sp1-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T13:50:56.0334575+01:00
+  by: haiku-sp1-server
+  type: checkpoint
+  done: ["Erratas corregidas: pixel_diff en la tabla de tools (paso de compare_to_target)", "Paso 3 del Design loop: el agente se detiene, no la tool", Commit 46fdfbf; git diff sprint/sp1 -- Server~ vacío]
+  files: [README.md]
+  commit: 46fdfbf7bada883df22ecac5ec4441b60eeb9a6c
+- at: 2026-12-01T13:50:56.0767114+01:00
+  by: haiku-sp1-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T13:51:03.2360397+01:00
+  by: opus-sp1-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T13:51:03.28708+01:00
+  by: opus-sp1-orq
+  type: comment
+  text: "Aprobada: Diff leído (375f42c+46fdfbf). Las dos erratas están corregidas. Solo cambia README.md. Nombres de tools, parámetros y claves coherentes con el código fusionado."
