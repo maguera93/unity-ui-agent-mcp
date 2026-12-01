@@ -3,3 +3,28 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T13:19:49.3293621+01:00
+  by: haiku-sp1-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T13:21:02.5794182+01:00
+  by: haiku-sp1-server
+  type: checkpoint
+  done: ["Dependencias numpy, scikit-image y pillow añadidas con uv (D-01N2S6DJ)", "compare.py: ssim_score(reference, rendered) con error si los tamaños no coinciden", tests/test_compare.py; ruff y pytest en verde (26 passed)]
+  files: [Server~/pyproject.toml, Server~/uv.lock, Server~/src/unity_ui_agent_mcp/compare.py, Server~/tests/test_compare.py]
+  commit: d400a39b58669f864a85d723c1568066ad84c3b0
+- at: 2026-12-01T13:21:02.6368518+01:00
+  by: haiku-sp1-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T13:21:59.4233362+01:00
+  by: opus-sp1-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T13:21:59.5443931+01:00
+  by: opus-sp1-orq
+  type: comment
+  text: "Aprobada: Diff leído (pyproject, compare.py, test_compare.py; uv.lock por stat). Copia limpia de d400a39: ruff limpio, pytest 26/26, test_compare sin DeprecationWarning. Dependencias dentro de D-01N2S6DJ y compatibles con Python 3.10. Para H2.2.3: ssim_score da -1..1 y el criterio pide 0..1: recorta o normaliza allí y documéntalo. SSIM falla con imágenes de menos de 7 px (win_size): las capturas tienen un mínimo de 16 px, pero un mockup diminuto fallaría."

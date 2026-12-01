@@ -2,7 +2,7 @@ id: T-01M8PQFDVT0T3R9SH52ZVGCR0D
 key: H2.2.2
 story: S-01M8PQCVRQFY6YC68NK9HARE0G
 title: Alinear el tamaño del render y del mockup
-status: approved
+status: done
 priority: 1
 depends_on:
   - id: T-01M8PQFDVT88S4PFS4D12SKF1G
@@ -10,5 +10,15 @@ depends_on:
 tags: [sprint-1]
 files_hint: [Server~/src/unity_ui_agent_mcp/compare.py, "Server~/tests/**"]
 assignee: haiku-sp1-server
+result:
+  commit: d8057622bdb964b30cbbeda2014b94296de682cf
+  notes: "Hecho: en compare.py, fit_to_size(data, width, height) redimensiona con Lanczos y devuelve PNG; align_reference(reference, rendered) escala el mockup al tamaño del render y devuelve el mockup sin tocar si ya coincide. ssim_score sigue siendo estricto (ValueError con ambos tamaños). Tests: escalado a 192x108, mismo tamaño sin cambios, PNG de tamaño pedido. ruff y pytest en verde (29 passed). Autocrítica: la spec estaba vacía; decidí que el render manda el tamaño y el mockup se escala, por lo que el reescalado se pierde detalle del mockup (no es problema para SSIM a bajo tamaño, pero puede subestimar diferencias finas). No cubre el caso de render con aspect ratio distinto: se escala igual sin conservar proporción. Lo dejo anotado para H2.2.3."
+  usage:
+    duration_min: 1
+    review_min: 2
+    mcp_calls: 3
+    mcp_chars: 186
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:10.2035973+01:00
+completed_at: 2026-12-01T13:24:05.7754407+01:00

@@ -3,3 +3,8 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T13:25:12.0568164+01:00
+  by: haiku-sp1-server
+  type: status
+  from: approved
+  to: in_progress

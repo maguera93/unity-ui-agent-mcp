@@ -3,3 +3,32 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T13:23:09.35486+01:00
+  by: haiku-sp1-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T13:23:14.7023751+01:00
+  by: haiku-sp1-server
+  type: checkpoint
+  done: ["Tool compare_to_target(reference_path) en server.py: captura, escala el mockup y devuelve ssim y pixel_diff en 0..1", pixel_diff en compare.py, Tests con bridge falso y PNG fijos; ruff y pytest en verde (33 passed)]
+  files: [Server~/src/unity_ui_agent_mcp/server.py, Server~/src/unity_ui_agent_mcp/compare.py, Server~/tests/test_tools.py, Server~/tests/test_compare.py]
+  commit: 60f082c09127554f0a6ca16e6df95824db7359db
+- at: 2026-12-01T13:23:14.7599714+01:00
+  by: haiku-sp1-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T13:24:05.8842634+01:00
+  by: opus-sp1-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T13:24:05.9461119+01:00
+  by: opus-sp1-orq
+  type: comment
+  text: "Aprobada: Diff leído. ruff limpio, pytest 33/33 (copia limpia de 60f082c). Cumple los criterios: ssim y pixel_diff en 0..1, test con bridge falso y dos PNG fijos. Aceptado que reference_path sea obligatorio y absoluto: set_target_design ya devuelve la ruta absoluta. Que compare_to_target lea el objetivo guardado (get_target_design en C# + parámetro opcional) queda como propuesta para el informe de cierre; no se amplía SP1."
+- at: 2026-12-01T13:24:20.8001526+01:00
+  by: haiku-sp1-server
+  type: progress
+  text: "Corrección pedida por el orquestador tras review: ssim_unit (compare.py) acota SSIM a 0..1 y lo usa compare_to_target; ssim_score sigue devolviendo -1..1 crudo. SSIM rechaza imágenes menores de 7px con ValueError accionable, que compare_to_target convierte en ToolError. Commit 0e85462. ruff y pytest en verde (38 passed)."
