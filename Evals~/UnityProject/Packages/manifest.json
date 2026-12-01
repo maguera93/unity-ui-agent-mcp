@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "com.marcaguera.unity-ui-agent": "file:../../..",
+    "com.unity.ugui": "1.0.0"
+  }
+}
