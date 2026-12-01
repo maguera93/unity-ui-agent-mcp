@@ -333,6 +333,8 @@ def test_capture_game_view_returns_summary_and_png(fake_bridge: FakeBridge) -> N
             "pngBase64": base64.b64encode(png).decode("ascii"),
             "width": 1080,
             "height": 1920,
+            "sourceWidth": 1080,
+            "sourceHeight": 1920,
             "file": "Temp/ui-agent/capture.png",
         }
     )
@@ -340,9 +342,62 @@ def test_capture_game_view_returns_summary_and_png(fake_bridge: FakeBridge) -> N
     result = asyncio.run(server.capture_game_view(background="#202020"))
 
     assert _sent(fake_bridge) == ("capture_game_view", {"background": "#202020"})
-    assert result[0] == "Captured 1080x1920; saved to Temp/ui-agent/capture.png"
+    assert result[0] == "Captured 1080x1920 (source 1080x1920); saved to Temp/ui-agent/capture.png"
     assert isinstance(result[1], Image)
     assert result[1].data == png
+
+
+def _capture_reply(width: int, height: int, source: tuple[int, int]) -> dict[str, Any]:
+    return {
+        "pngBase64": base64.b64encode(b"\x89PNG\r\n\x1a\nfake").decode("ascii"),
+        "width": width,
+        "height": height,
+        "sourceWidth": source[0],
+        "sourceHeight": source[1],
+        "file": "Temp/ui-agent/capture.png",
+    }
+
+
+def test_capture_game_view_sends_max_side_and_region_as_list(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: _capture_reply(512, 256, (1920, 960)))
+
+    result = asyncio.run(server.capture_game_view(max_side=512, region=[10, 20, 300, 150]))
+
+    assert _sent(fake_bridge) == (
+        "capture_game_view",
+        {"maxSide": 512, "region": [10, 20, 300, 150]},
+    )
+    assert result[0] == "Captured 512x256 (source 1920x960); saved to Temp/ui-agent/capture.png"
+
+
+def test_capture_game_view_accepts_region_as_object(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: _capture_reply(300, 150, (300, 150)))
+
+    asyncio.run(
+        server.capture_game_view(region=server.RegionBox(x=10, y=20, width=300, height=150))
+    )
+
+    assert _sent(fake_bridge) == (
+        "capture_game_view",
+        {"region": [10, 20, 300, 150]},
+    )
+
+
+def test_region_box_rejects_empty_or_negative_rectangles() -> None:
+    with pytest.raises(pydantic.ValidationError):
+        server.RegionBox(x=0, y=0, width=0, height=10)
+    with pytest.raises(pydantic.ValidationError):
+        server.RegionBox(x=-1, y=0, width=10, height=10)
+    with pytest.raises(pydantic.ValidationError):
+        server.RegionBox(x=0, y=0, width=10, height=10, extra=1)
+
+
+def test_capture_game_view_leaves_out_unset_crop_and_size(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: _capture_reply(1080, 1920, (1080, 1920)))
+
+    asyncio.run(server.capture_game_view())
+
+    assert _sent(fake_bridge) == ("capture_game_view", {})
 
 
 def test_read_console_sends_only_set_filters(fake_bridge: FakeBridge) -> None:

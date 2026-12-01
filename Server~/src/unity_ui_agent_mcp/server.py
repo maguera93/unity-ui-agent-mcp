@@ -345,18 +345,54 @@ async def _capture_against_mockup(reference_path: str) -> tuple[bytes, bytes, di
     return align_reference(mockup, rendered), rendered, captured
 
 
+class RegionBox(BaseModel):
+    """A crop rectangle in pixels, origin top-left."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    x: int = Field(ge=0)
+    y: int = Field(ge=0)
+    width: int = Field(ge=1)
+    height: int = Field(ge=1)
+
+
+CropRegion = Annotated[list[int], Field(min_length=4, max_length=4)] | RegionBox
+
+
+def _region_list(region: list[int] | RegionBox) -> list[int]:
+    """The bridge takes [x, y, width, height]; accept the object form too."""
+    if isinstance(region, RegionBox):
+        return [region.x, region.y, region.width, region.height]
+    if isinstance(region, dict):
+        region = RegionBox.model_validate(region)
+        return [region.x, region.y, region.width, region.height]
+    x, y, width, height = region
+    return [x, y, width, height]
+
+
 # structured_output=False: the result mixes text and an image, which has no JSON schema.
 @server.tool(structured_output=False)
 async def capture_game_view(
     width: Annotated[int | None, Field(ge=16, le=4096, description="Defaults to the Canvas Scaler reference width.")] = None,
     height: Annotated[int | None, Field(ge=16, le=4096, description="Defaults to the Canvas Scaler reference height.")] = None,
     background: Annotated[str | None, Field(description="Colour behind the UI when the scene has no main camera, e.g. '#202020'.")] = None,
+    max_side: Annotated[int | None, Field(ge=16, le=4096, description="Shrink the longer side to this many pixels, keeping the aspect ratio. Use it to save tokens on large captures.")] = None,
+    region: Annotated[CropRegion | None, Field(description="Crop the capture to [x, y, width, height] or {x, y, width, height} in pixels of the (possibly shrunk) capture, origin top-left.")] = None,
 ) -> list[Any]:
-    """Render the UI to a PNG (works in Edit Mode) so you can compare it with the target design."""
-    params = {"width": width, "height": height, "background": background}
+    """Render the UI to a PNG (works in Edit Mode) so you can compare it with the target design.
+
+    Use max_side and region to look at a part of a large screen without sending the whole image.
+    The summary reports the size of the source render and of the returned image.
+    """
+    params: dict[str, Any] = {"width": width, "height": height, "background": background, "maxSide": max_side}
+    if region is not None:
+        params["region"] = _region_list(region)
     result = await _call("capture_game_view", {k: v for k, v in params.items() if v is not None})
     png = base64.b64decode(result["pngBase64"])
-    summary = f"Captured {result['width']}x{result['height']}; saved to {result['file']}"
+    summary = (
+        f"Captured {result['width']}x{result['height']} "
+        f"(source {result['sourceWidth']}x{result['sourceHeight']}); saved to {result['file']}"
+    )
     return [summary, Image(data=png, format="png")]
 
 
