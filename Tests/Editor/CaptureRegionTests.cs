@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace MarcAguera.UnityUiAgent.Tests
 {
@@ -18,6 +19,31 @@ namespace MarcAguera.UnityUiAgent.Tests
         public void SetUp()
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        }
+
+        [Test]
+        public void Region_OriginIsTopLeft_TopRegionIsTheLightBar()
+        {
+            // A white bar covers the top half of a 64x64 capture over a black background.
+            CreateTopBar(64, 64);
+
+            var top = CommandRegistry.Execute("capture_game_view", new JObject
+            {
+                ["width"] = 64,
+                ["height"] = 64,
+                ["background"] = "#000000",
+                ["region"] = new JArray(0, 0, 64, 16),
+            });
+            var bottom = CommandRegistry.Execute("capture_game_view", new JObject
+            {
+                ["width"] = 64,
+                ["height"] = 64,
+                ["background"] = "#000000",
+                ["region"] = new JArray(0, 48, 64, 16),
+            });
+
+            Assert.Greater(AverageBrightness(top), 0.9f, "the top region is inside the light bar");
+            Assert.Less(AverageBrightness(bottom), 0.1f, "the bottom region is the dark background");
         }
 
         [Test]
@@ -93,6 +119,47 @@ namespace MarcAguera.UnityUiAgent.Tests
             }));
 
             StringAssert.Contains("region must be [x, y, width, height]", error.Message);
+        }
+
+        static void CreateTopBar(int width, int height)
+        {
+            var canvasObject = new GameObject("Canvas", typeof(Canvas));
+            canvasObject.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(width, height);
+
+            var bar = new GameObject("Bar", typeof(RectTransform), typeof(Image));
+            bar.transform.SetParent(canvasObject.transform, false);
+            var rect = (RectTransform)bar.transform;
+            rect.anchorMin = new Vector2(0, 1);
+            rect.anchorMax = new Vector2(0, 1);
+            rect.pivot = new Vector2(0, 1);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(width, height / 2f);
+            bar.GetComponent<Image>().color = Color.white;
+        }
+
+        static float AverageBrightness(JToken result)
+        {
+            var bytes = Convert.FromBase64String((string)result["pngBase64"]);
+            var decoded = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                Assert.IsTrue(ImageConversion.LoadImage(decoded, bytes), "the capture is a valid PNG");
+                var pixels = decoded.GetPixels();
+                var sum = 0f;
+                foreach (var pixel in pixels)
+                {
+                    sum += (pixel.r + pixel.g + pixel.b) / 3f;
+                }
+
+                return sum / pixels.Length;
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(decoded);
+            }
         }
 
         static void AssertPngIsSolid(JToken result, int width, int height, Color expected)
