@@ -1,0 +1,12 @@
+id: D-01M8RAM9VTK0TY94CCRSEGF616
+title: Los tests de Unity se ejecutan con TestHost~ fuera de la carpeta del paquete
+status: active
+tags: [unity6, tests, ci]
+context: |-
+  En master (834a1b7), los 17 tests del Editor dan 17/17 en Unity 2021.3.28f1. En Unity 6000.3.10f1 dan 12/17 (3 de 3 ejecuciones) cuando el proyecto TestHost~ vive dentro de la carpeta del paquete (file:../.. o ruta absoluta a esa misma carpeta). Fallan Prefab Mode y Undo con «missing script» al guardar Card.prefab. Con la misma copia de master, pero moviendo TestHost~ fuera y apuntando el paquete por ruta absoluta, Unity 6 da 17/17. El código del paquete y de los tests es idéntico; no es un bug del paquete para quien lo instala por git URL o desde otra carpeta.
+decision: |-
+  Para ejecutar los tests de Unity, TestHost~ se copia fuera de la carpeta del paquete y su manifest apunta al paquete con una ruta absoluta. Esto vale en local (script) y en CI (unity.yml). El TestHost~ versionado conserva file:../.. para abrirlo a mano en 2021.3.
+consequences: |-
+  H1.1.4 añade scripts/run_editor_tests.ps1, que copia y lanza los tests, y ajusta .github/workflows/unity.yml para hacer la misma copia antes de game-ci. No se toca Editor/ ni los tests. Queda sin explicar por qué Unity 6 falla con el proyecto anidado; si alguien lo necesita, se investiga aparte.
+created_by: planner
+created_at: 2026-12-01T09:13:07.3228286+01:00
