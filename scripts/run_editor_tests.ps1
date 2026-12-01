@@ -40,7 +40,8 @@ if (-not (Test-Path $UnityExe)) { throw "No existe Unity: $UnityExe" }
 if (-not $ResultsDir) { $ResultsDir = Join-Path ([System.IO.Path]::GetTempPath()) 'uuia-editor-test-results' }
 New-Item -ItemType Directory -Path $ResultsDir -Force | Out-Null
 $ResultsDir = (Resolve-Path $ResultsDir).Path
-if ($ResultsDir.StartsWith($repoRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+$repoPrefix = $repoRoot.TrimEnd('\') + '\'
+if ($ResultsDir.Equals($repoRoot, [System.StringComparison]::OrdinalIgnoreCase) -or $ResultsDir.StartsWith($repoPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
     throw "ResultsDir no puede estar dentro del repo ($ResultsDir): Unity 2021 falla los PrefabMode con resultados dentro del paquete."
 }
 $xmlPath = Join-Path $ResultsDir 'editmode.xml'
