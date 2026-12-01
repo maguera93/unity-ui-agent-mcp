@@ -56,4 +56,18 @@ agents:
     registered_by: opus-planner-1
     registered_at: 2026-12-01T12:14:12.3806509+01:00
     left_auto: false
+  - alias: haiku-sp1-editor
+    role: implementer
+    model: claude-haiku-5-5
+    notes: SP1, capa Editor C# (H2.1.2, H2.1.3, H2.1.4, H2.4.1, H2.4.2)
+    registered_by: opus-sp1-orq
+    registered_at: 2026-12-01T12:20:19.1580382+01:00
+    left_auto: false
+  - alias: haiku-sp1-server
+    role: implementer
+    model: claude-haiku-5-5
+    notes: SP1, capa Server Python (H2.1.1, H2.2.x, H2.3.x, H2.4.3, H2.5.1, H2.5.2)
+    registered_by: opus-sp1-orq
+    registered_at: 2026-12-01T12:20:19.1988853+01:00
+    left_auto: false
 created_at: 2026-11-30T17:42:18.9274371+01:00
