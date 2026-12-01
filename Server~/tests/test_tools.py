@@ -202,6 +202,57 @@ def test_delete_object_sends_the_path(fake_bridge: FakeBridge) -> None:
     assert _sent(fake_bridge) == ("delete_object", {"path": "Canvas/Old"})
 
 
+def _fixed_png(path, color: tuple[int, int, int]) -> bytes:
+    import io
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (32, 24), color).save(buffer, format="PNG")
+    data = buffer.getvalue()
+    path.write_bytes(data)
+    return data
+
+
+def test_compare_to_target_scores_identical_capture_as_one(fake_bridge: FakeBridge, tmp_path) -> None:
+    mockup = _fixed_png(tmp_path / "mockup.png", (40, 80, 120))
+    fake_bridge.respond_with(
+        lambda command, params: {
+            "width": 32, "height": 24, "file": "Temp/UiAgent/capture.png",
+            "pngBase64": base64.b64encode(mockup).decode("ascii"),
+        }
+    )
+
+    result = asyncio.run(server.compare_to_target(reference_path=str(tmp_path / "mockup.png")))
+
+    assert result["ssim"] == pytest.approx(1.0)
+    assert result["pixel_diff"] == pytest.approx(0.0)
+    assert _sent(fake_bridge) == ("capture_game_view", {})
+
+
+def test_compare_to_target_scores_different_capture_lower(fake_bridge: FakeBridge, tmp_path) -> None:
+    _fixed_png(tmp_path / "mockup.png", (40, 80, 120))
+    other = _fixed_png(tmp_path / "other.png", (250, 10, 10))
+    fake_bridge.respond_with(
+        lambda command, params: {
+            "width": 32, "height": 24, "file": "Temp/UiAgent/capture.png",
+            "pngBase64": base64.b64encode(other).decode("ascii"),
+        }
+    )
+
+    result = asyncio.run(server.compare_to_target(reference_path=str(tmp_path / "mockup.png")))
+
+    assert 0.0 <= result["ssim"] < 1.0
+    assert 0.0 < result["pixel_diff"] <= 1.0
+
+
+def test_compare_to_target_reports_an_unreadable_mockup(fake_bridge: FakeBridge, tmp_path) -> None:
+    with pytest.raises(ToolError, match="absolute path"):
+        asyncio.run(server.compare_to_target(reference_path=str(tmp_path / "missing.png")))
+
+    assert fake_bridge.requests == []
+
+
 def test_set_target_design_sends_the_path_and_returns_the_result(fake_bridge: FakeBridge) -> None:
     reply = {"path": "Assets/Design/menu.png", "width": 1920, "height": 1080, "canvasesAdjusted": 2}
     fake_bridge.respond_with(lambda command, params: reply)

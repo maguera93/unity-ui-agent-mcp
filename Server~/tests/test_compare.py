@@ -8,7 +8,20 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from unity_ui_agent_mcp.compare import align_reference, fit_to_size, load_rgb, ssim_score
+from unity_ui_agent_mcp.compare import (
+    align_reference,
+    fit_to_size,
+    load_rgb,
+    pixel_diff,
+    ssim_score,
+)
+
+
+def test_pixel_diff_is_zero_for_identical_and_one_for_opposite() -> None:
+    image = _gradient()
+
+    assert pixel_diff(_png(image), _png(image)) == pytest.approx(0.0)
+    assert pixel_diff(_png(np.zeros_like(image)), _png(np.full_like(image, 255))) == pytest.approx(1.0)
 
 
 def _png(array: np.ndarray) -> bytes:

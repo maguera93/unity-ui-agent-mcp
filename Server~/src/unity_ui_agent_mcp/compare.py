@@ -18,6 +18,22 @@ def load_rgb(data: bytes) -> np.ndarray:
         return np.asarray(image.convert("RGB"), dtype=np.uint8)
 
 
+def pixel_diff(reference: bytes, rendered: bytes) -> float:
+    """Mean difference per pixel channel, from 0 (identical) to 1 (every channel opposite).
+
+    Both images must have the same size, as for ssim_score.
+    """
+    expected = load_rgb(reference)
+    actual = load_rgb(rendered)
+    if expected.shape != actual.shape:
+        raise ValueError(
+            f"Image sizes differ: reference is {expected.shape[1]}x{expected.shape[0]}, "
+            f"rendered is {actual.shape[1]}x{actual.shape[0]}. Render at the target size first."
+        )
+    difference = np.abs(expected.astype(np.int16) - actual.astype(np.int16))
+    return float(difference.mean() / 255.0)
+
+
 def fit_to_size(data: bytes, width: int, height: int) -> bytes:
     """Resize an image to width x height (Lanczos) and return it as PNG bytes.
 
