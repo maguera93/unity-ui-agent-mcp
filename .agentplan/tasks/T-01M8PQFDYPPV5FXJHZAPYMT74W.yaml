@@ -2,7 +2,7 @@ id: T-01M8PQFDYPPV5FXJHZAPYMT74W
 key: H2.4.2
 story: S-01M8PQCVV27KZRR7PG4VRHWB9A
 title: Recortar la captura por región (region)
-status: approved
+status: in_progress
 priority: 1
 depends_on:
   - id: T-01M8PQFDYPHESF0XDMW3SNPWHF

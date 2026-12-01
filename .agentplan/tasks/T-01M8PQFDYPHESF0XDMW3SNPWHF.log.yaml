@@ -14,3 +14,8 @@
   done: ["capture_game_view acepta max_side: escala el lado mayor al límite conservando proporciones; devuelve sourceWidth/sourceHeight; error si < 16", Tests/Editor/CaptureMaxSideTests.cs con 4 tests]
   next: Ejecutar tests en 6000.3.10f1 y 2021.3.28f1; commit; complete_task
   files: [Editor/Commands/CaptureCommands.cs, Tests/Editor/CaptureMaxSideTests.cs, Tests/Editor/CaptureMaxSideTests.cs.meta]
+- at: 2026-12-01T13:29:38.1980077+01:00
+  by: haiku-sp1-editor
+  type: status
+  from: in_progress
+  to: review

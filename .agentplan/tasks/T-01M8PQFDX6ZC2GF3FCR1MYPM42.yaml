@@ -2,7 +2,7 @@ id: T-01M8PQFDX6ZC2GF3FCR1MYPM42
 key: H2.3.2
 story: S-01M8PQCVSX2EKC8VPNVRQR889R
 title: Detectar las N regiones con más error
-status: in_progress
+status: done
 priority: 1
 depends_on:
   - id: T-01M8PQFDX6TS7G8ZAB3R4M1JH3
@@ -10,5 +10,15 @@ depends_on:
 tags: [sprint-1]
 files_hint: [Server~/src/unity_ui_agent_mcp/compare.py, "Server~/tests/**"]
 assignee: haiku-sp1-server
+result:
+  commit: 7af8738689c5342f0560c959c365c7129dcc17ad
+  notes: "Hecho: worst_regions(reference, rendered, count=5, threshold=0.1) en compare.py. Agrupa píxeles con error >= threshold en componentes conexas (skimage.measure, conectividad 2) y devuelve las count regiones con mayor error total, de mayor a menor, cada una con x, y, width, height, pixels, meanError y totalError. Rechaza count < 1 y threshold fuera de 0..1. Tests: orden por error total, límite de cuenta, lista vacía para idénticos y errores de argumentos. ruff y pytest en verde (43 passed). Autocrítica: el criterio de «más error» es el error total (suma), y eso prefiere regiones grandes sobre pequeñas muy intensas; es una elección mía sin spec. El umbral 0.1 también lo elegí yo. Uso skimage (ya dependencia) y no scipy. Sin tool MCP todavía (H2.3.3)."
+  usage:
+    duration_min: 1
+    review_min: 1
+    mcp_calls: 2
+    mcp_chars: 88
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:10.2477707+01:00
+completed_at: 2026-12-01T13:26:45.3665001+01:00
