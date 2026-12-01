@@ -30,6 +30,11 @@ from typing import Any
 
 SUPPORTED_FORMAT_VERSION = 2
 DEFAULT_THRESHOLD = 0.95
+BASELINE_VERSION = 1
+# Metricas por caso que entran en la linea base y en la comparacion.
+CASE_METRICS = ("ssim", "rounds", "duration_s", "tool_calls", "tokens_total")
+# Agregados planos (clave -> origen) que entran en la linea base y en la comparacion.
+AGG_KEYS = ("success_rate", "ssim_mean", "rounds_mean", "duration_s_mean", "tool_calls_mean", "tokens_total_mean")
 
 
 class ReportError(Exception):
@@ -139,10 +144,14 @@ def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def build_report(summary: dict[str, Any], threshold: float | None = None) -> dict[str, Any]:
+def build_report(
+    summary: dict[str, Any],
+    threshold: float | None = None,
+    baseline: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     thr = float(threshold) if threshold is not None else float(summary.get("similarity_threshold", DEFAULT_THRESHOLD))
     rows = [case_row(c, thr) for c in summary["cases"]]
-    return {
+    report: dict[str, Any] = {
         "report_version": 1,
         "source": {
             "format_version": summary.get("format_version"),
@@ -154,6 +163,94 @@ def build_report(summary: dict[str, Any], threshold: float | None = None) -> dic
         "threshold": thr,
         "cases": rows,
         "aggregate": aggregate(rows),
+    }
+    if baseline is not None:
+        report["comparison"] = compare(report, baseline)
+    return report
+
+
+# ----------------------------------------------------------- Linea base
+
+def agg_flat(agg: dict[str, Any]) -> dict[str, float | None]:
+    """Agregados en forma plana: success_rate y medias de cada metrica."""
+    return {
+        "success_rate": agg["success_rate"],
+        "ssim_mean": agg["ssim"]["mean"],
+        "rounds_mean": agg["rounds"]["mean"],
+        "duration_s_mean": agg["duration_s"]["mean"],
+        "tool_calls_mean": agg["tool_calls"]["mean"],
+        "tokens_total_mean": agg["tokens_total"]["mean"],
+    }
+
+
+def make_baseline(report: dict[str, Any], provisional: bool = False) -> dict[str, Any]:
+    """Linea base a partir de un informe. Es provisional si la ejecucion es dry-run o si se pide."""
+    cases = {
+        r["id"]: {**{m: r[m] for m in CASE_METRICS}, "passed": r["passed"]}
+        for r in report["cases"]
+    }
+    return {
+        "baseline_version": BASELINE_VERSION,
+        "provisional": bool(provisional or report["source"]["dry_run"]),
+        "threshold": report["threshold"],
+        "source": {
+            "format_version": report["source"]["format_version"],
+            "dry_run": report["source"]["dry_run"],
+            "started_at": report["source"]["started_at"],
+        },
+        "cases": cases,
+        "aggregate": agg_flat(report["aggregate"]),
+    }
+
+
+def load_baseline(path: Path) -> dict[str, Any]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ReportError(f"linea base {path} no se puede leer ({exc})") from exc
+    if not isinstance(data, dict) or data.get("baseline_version") != BASELINE_VERSION:
+        raise ReportError(f"linea base {path}: baseline_version no soportado (se espera {BASELINE_VERSION})")
+    if not isinstance(data.get("cases"), dict) or not isinstance(data.get("aggregate"), dict):
+        raise ReportError(f"linea base {path}: faltan 'cases' o 'aggregate'")
+    return data
+
+
+def _delta(current: float | None, base: float | None) -> float | None:
+    if current is None or base is None:
+        return None
+    return round(current - base, 6)
+
+
+def compare(report: dict[str, Any], baseline: dict[str, Any]) -> dict[str, Any]:
+    """Deltas (actual - linea base) por caso y en agregados. None si falta un lado."""
+    base_cases = baseline["cases"]
+    current_ids = {r["id"] for r in report["cases"]}
+    cases = []
+    for r in report["cases"]:
+        b = base_cases.get(r["id"])
+        if b is None:
+            cases.append({"id": r["id"], "in_baseline": False})
+            continue
+        cases.append({
+            "id": r["id"],
+            "in_baseline": True,
+            "current": {m: r[m] for m in CASE_METRICS},
+            "baseline": {m: b.get(m) for m in CASE_METRICS},
+            "delta": {m: _delta(r[m], b.get(m)) for m in CASE_METRICS},
+            "passed_before": b.get("passed"),
+            "passed_now": r["passed"],
+        })
+    cur_agg = agg_flat(report["aggregate"])
+    base_agg = baseline["aggregate"]
+    return {
+        "provisional": baseline["provisional"],
+        "baseline_threshold": baseline.get("threshold"),
+        "cases": cases,
+        "cases_only_in_baseline": sorted(k for k in base_cases if k not in current_ids),
+        "aggregate": {
+            k: {"current": cur_agg[k], "baseline": base_agg.get(k), "delta": _delta(cur_agg[k], base_agg.get(k))}
+            for k in AGG_KEYS
+        },
     }
 
 
@@ -214,8 +311,42 @@ def to_markdown(report: dict[str, Any]) -> str:
             s = agg[key]
             lines.append(f"| {label} | {_fmt(s['mean'], digits)} | {_fmt(s['min'], digits)} | "
                          f"{_fmt(s['max'], digits)} | {_fmt(s['sum'], digits)} | {s['n']} |")
+    if "comparison" in report:
+        lines.extend(_comparison_markdown(report["comparison"]))
     lines.append("")
     return "\n".join(lines)
+
+
+def _signed(value: float | None, digits: int = 3) -> str:
+    return "-" if value is None else f"{value:+.{digits}f}"
+
+
+def _comparison_markdown(cmp: dict[str, Any]) -> list[str]:
+    lines = ["", "## Frente a la linea base", ""]
+    if cmp["provisional"]:
+        lines.append("> **Linea base PROVISIONAL**: los deltas son orientativos, no una referencia medida.")
+        lines.append("")
+    lines.append("| Caso | SSIM base | SSIM | Delta SSIM | Delta rondas | Delta tiempo (s) | Delta tools | Delta tokens |")
+    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|")
+    for c in cmp["cases"]:
+        if not c["in_baseline"]:
+            lines.append(f"| {c['id']} | sin linea base | | | | | | |")
+            continue
+        d = c["delta"]
+        lines.append(
+            f"| {c['id']} | {_fmt(c['baseline']['ssim'], 4)} | {_fmt(c['current']['ssim'], 4)} | "
+            f"{_signed(d['ssim'], 4)} | {_signed(d['rounds'], 0)} | {_signed(d['duration_s'], 1)} | "
+            f"{_signed(d['tool_calls'], 0)} | {_signed(d['tokens_total'], 0)} |"
+        )
+    if cmp["cases_only_in_baseline"]:
+        lines.append("")
+        lines.append("Casos en la linea base y ausentes en este informe: " + ", ".join(cmp["cases_only_in_baseline"]))
+    lines.append("")
+    lines.append("| Agregado | Actual | Linea base | Delta |")
+    lines.append("|---|---:|---:|---:|")
+    for k, v in cmp["aggregate"].items():
+        lines.append(f"| {k} | {_fmt(v['current'], 4)} | {_fmt(v['baseline'], 4)} | {_signed(v['delta'], 4)} |")
+    return lines
 
 
 # --------------------------------------------------------------------- CLI
@@ -227,15 +358,26 @@ def main(argv: list[str] | None = None) -> int:
                         help="umbral de SSIM para contar exito (por defecto el de summary.json)")
     parser.add_argument("--md", type=Path, default=None, help="escribe el Markdown en este fichero")
     parser.add_argument("--json", type=Path, default=None, help="escribe el JSON en este fichero")
+    parser.add_argument("--baseline", type=Path, default=None,
+                        help="linea base (baseline.json) contra la que mostrar deltas")
+    parser.add_argument("--write-baseline", type=Path, default=None,
+                        help="escribe esta ejecucion como linea base (provisional si es dry-run)")
+    parser.add_argument("--provisional", action="store_true",
+                        help="marca la linea base escrita como provisional aunque la ejecucion sea real")
     args = parser.parse_args(argv)
 
     try:
         summary = load_summary(args.run)
+        baseline = load_baseline(args.baseline) if args.baseline else None
     except ReportError as exc:
         print(f"ERROR {exc}", file=sys.stderr)
         return 1
 
-    report = build_report(summary, args.threshold)
+    report = build_report(summary, args.threshold, baseline)
+    if args.write_baseline:
+        base = make_baseline(report, provisional=args.provisional)
+        args.write_baseline.write_text(json.dumps(base, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"Linea base escrita en {args.write_baseline} (provisional={base['provisional']})", file=sys.stderr)
     markdown = to_markdown(report)
     if args.md:
         args.md.write_text(markdown, encoding="utf-8")
