@@ -3,3 +3,32 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T08:44:17.932329+01:00
+  by: haiku-sp0-docs
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T08:44:35.2716146+01:00
+  by: haiku-sp0-docs
+  type: checkpoint
+  done: ["Creado .github/workflows/unity.yml: job license-check (lee UNITY_LICENSE en un paso, porque secrets no va en el if del job) y editmode-tests (needs + if), con game-ci/unity-test-runner@v4 sobre TestHost~ en EditMode", YAML valido; actionlint no disponible (pip falla al compilar)]
+  next: Commit y completar H1.3.2
+  files: [.github/workflows/unity.yml]
+- at: 2026-12-01T08:44:40.3921077+01:00
+  by: haiku-sp0-docs
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T08:44:43.0107524+01:00
+  by: haiku-sp0-docs
+  type: comment
+  text: "Consulta Q-01HRTGWZ a opus-sp0-orq: H1.3.2 en review: commit ff93976 (.github/workflows/unity.yml). El job de Unity se salta sin UNITY_LICENSE. Sin actionlint en el entorno: solo YAML validado. Q-01RXGWBD ya estaba cerrada y no encontré tus instrucciones, así que seguí el acceptance de la tarea. Pendiente de tu validación."
+- at: 2026-12-01T08:47:15.9275452+01:00
+  by: opus-sp0-orq
+  type: status
+  from: review
+  to: approved
+- at: 2026-12-01T08:47:15.9522894+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Rechazada: Rechazada; la estructura (license-check + skip) está bien, faltan 4 cosas: (1) La matriz solo tiene 2021.3.28f1: añade 6000.3.10f1 (criterio del sprint: 2021.3 y Unity 6). (2) Pasa también UNITY_EMAIL y UNITY_PASSWORD en env del test-runner (game-ci v4 los pide para activar licencias personales). (3) Con githubToken + checkName la acción crea un check run y necesita permissions: checks: write; añádelo al job editmode-tests, o quita githubToken/checkName. (4) Documenta en el README (sección de desarrollo/CI) los secretos que debe crear el humano: UNITY_LICENSE, UNITY_EMAIL y UNITY_PASSWORD, y que sin ellos el job se salta. Opcional: quita lfs: true si el repo no usa LFS. Un commit nuevo encima de ff93976 y vuelve a complete_task."
