@@ -18,6 +18,33 @@ def load_rgb(data: bytes) -> np.ndarray:
         return np.asarray(image.convert("RGB"), dtype=np.uint8)
 
 
+def fit_to_size(data: bytes, width: int, height: int) -> bytes:
+    """Resize an image to width x height (Lanczos) and return it as PNG bytes.
+
+    Used to bring the mockup to the size of the render, so both can be compared pixel by pixel.
+    An image that already has that size is re-encoded unchanged in content.
+    """
+    with Image.open(io.BytesIO(data)) as image:
+        resized = image.convert("RGB").resize((width, height), Image.Resampling.LANCZOS)
+    buffer = io.BytesIO()
+    resized.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def align_reference(reference: bytes, rendered: bytes) -> bytes:
+    """Return the mockup at the render's size, so the two can be compared.
+
+    The render is what the UI produces at the target resolution, so it keeps its size and
+    the mockup is scaled to match it. Returns the mockup unchanged when the sizes already match.
+    """
+    rendered_rgb = load_rgb(rendered)
+    height, width = rendered_rgb.shape[:2]
+    reference_rgb = load_rgb(reference)
+    if reference_rgb.shape[:2] == (height, width):
+        return reference
+    return fit_to_size(reference, width, height)
+
+
 def ssim_score(reference: bytes, rendered: bytes) -> float:
     """Structural similarity between two images of the same size, from -1 to 1 (1 = identical).
 
