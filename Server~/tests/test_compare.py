@@ -8,7 +8,20 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from unity_ui_agent_mcp.compare import ssim_score
+from unity_ui_agent_mcp.compare import (
+    align_reference,
+    fit_to_size,
+    load_rgb,
+    pixel_diff,
+    ssim_score,
+)
+
+
+def test_pixel_diff_is_zero_for_identical_and_one_for_opposite() -> None:
+    image = _gradient()
+
+    assert pixel_diff(_png(image), _png(image)) == pytest.approx(0.0)
+    assert pixel_diff(_png(np.zeros_like(image)), _png(np.full_like(image, 255))) == pytest.approx(1.0)
 
 
 def _png(array: np.ndarray) -> bytes:
@@ -48,6 +61,29 @@ def test_size_mismatch_is_rejected_with_both_sizes() -> None:
 
     with pytest.raises(ValueError, match="64x48.*128x96"):
         ssim_score(small, large)
+
+
+def test_align_reference_scales_mockup_to_render_size() -> None:
+    mockup = _png(_gradient(1920 // 10, 1080 // 10))
+    render = _png(_gradient(192, 108))
+
+    aligned = align_reference(mockup, render)
+
+    assert load_rgb(aligned).shape == (108, 192, 3)
+    assert ssim_score(aligned, render) > 0.5
+
+
+def test_align_reference_keeps_matching_size_untouched() -> None:
+    mockup = _png(_gradient())
+    render = _png(_gradient())
+
+    assert align_reference(mockup, render) is mockup
+
+
+def test_fit_to_size_returns_png_of_requested_size() -> None:
+    resized = fit_to_size(_png(_gradient(64, 48)), 32, 24)
+
+    assert load_rgb(resized).shape == (24, 32, 3)
 
 
 def test_jpeg_is_accepted() -> None:

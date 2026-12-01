@@ -6,6 +6,7 @@ Each tool forwards to a command handled by the Editor bridge in Editor/UiAgentBr
 from __future__ import annotations
 
 import base64
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import Image, MCPServer
@@ -14,6 +15,7 @@ from pydantic import AliasGenerator, BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 from . import __version__
+from .compare import align_reference, pixel_diff, ssim_score
 from .unity_client import UnityClient, UnityError
 
 INSTRUCTIONS = """\
@@ -273,6 +275,33 @@ async def set_target_design(
     Returns the stored path, width, height and how many canvases were adjusted.
     """
     return await _call("set_target_design", {"path": path})
+
+
+@server.tool()
+async def compare_to_target(
+    reference_path: Annotated[str, Field(description="Absolute path of the mockup on disk (PNG or JPG), the same image given to set_target_design.")],
+) -> dict[str, Any]:
+    """Capture the UI at the target size and compare it with the mockup.
+
+    Returns ssim (structural similarity, 1 = identical, clamped to 0..1) and pixel_diff
+    (mean difference per channel, 0 = identical, 1 = opposite). The mockup is scaled to the
+    capture size when they differ. Use it after each change to see how close the UI is.
+    """
+    try:
+        mockup = Path(reference_path).read_bytes()
+    except OSError as exc:
+        raise ToolError(f"Cannot read the mockup at '{reference_path}': {exc}. Pass an absolute path to the PNG or JPG.") from exc
+
+    captured = await _call("capture_game_view", {})
+    rendered = base64.b64decode(captured["pngBase64"])
+    reference = align_reference(mockup, rendered)
+    return {
+        "ssim": max(0.0, min(1.0, ssim_score(reference, rendered))),
+        "pixel_diff": max(0.0, min(1.0, pixel_diff(reference, rendered))),
+        "width": captured["width"],
+        "height": captured["height"],
+        "file": captured["file"],
+    }
 
 
 # structured_output=False: the result mixes text and an image, which has no JSON schema.
