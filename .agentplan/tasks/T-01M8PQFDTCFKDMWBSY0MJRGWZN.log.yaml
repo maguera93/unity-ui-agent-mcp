@@ -3,3 +3,28 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T13:10:02.3538808+01:00
+  by: haiku-sp1-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T13:11:09.1195659+01:00
+  by: haiku-sp1-server
+  type: checkpoint
+  done: [Tool set_target_design(path) en server.py con docstring, Test con bridge falso en tests/test_tools.py, ruff y pytest en verde (22 passed)]
+  files: [Server~/src/unity_ui_agent_mcp/server.py, Server~/tests/test_tools.py]
+  commit: 19e801eb6f2848992dff0af72b1993a6fe45fea8
+- at: 2026-12-01T13:11:09.2244054+01:00
+  by: haiku-sp1-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T13:11:56.9087125+01:00
+  by: opus-sp1-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T13:11:56.9749521+01:00
+  by: opus-sp1-orq
+  type: comment
+  text: "Aprobada: Diff leído (server.py + test_tools.py). Copia limpia de 19e801e: ruff limpio, pytest 22/22. Fusionado en sprint/sp1."

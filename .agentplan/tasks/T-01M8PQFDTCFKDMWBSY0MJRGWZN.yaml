@@ -2,7 +2,7 @@ id: T-01M8PQFDTCFKDMWBSY0MJRGWZN
 key: H2.1.1
 story: S-01M8PQCVQ43BFV6G8AY66D3M1J
 title: Registrar la tool MCP set_target_design(path)
-status: approved
+status: done
 priority: 1
 depends_on:
   - id: T-01M8PQFDTCHAEEC35Q7JT4RWR4
@@ -12,5 +12,15 @@ depends_on:
 tags: [sprint-1]
 files_hint: [Server~/src/unity_ui_agent_mcp/server.py, "Server~/tests/**"]
 assignee: haiku-sp1-server
+result:
+  commit: 19e801eb6f2848992dff0af72b1993a6fe45fea8
+  notes: "Hecho: tool set_target_design(path) en server.py, reenvía {path} al bridge (comando C# de H2.1.2/H2.1.3) y devuelve el resultado tal cual (path, width, height, canvasesAdjusted). Test con bridge falso. ruff y pytest en verde (22 passed). Autocrítica: la spec y los criterios de aceptación de la tarea estaban vacíos; me basé en el brief del orquestador y en la docstring de TargetCommands.cs. No valido la ruta localmente: la comprobación de existencia y formato la hace el comando C#. No probé contra Unity real (no se pidió). Tuve que instalar uv por pip (uv no estaba en PATH); el entorno .venv queda ignorado por git."
+  usage:
+    duration_min: 1
+    review_min: 1
+    mcp_calls: 2
+    mcp_chars: 88
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:10.1562989+01:00
+completed_at: 2026-12-01T13:11:56.9077696+01:00

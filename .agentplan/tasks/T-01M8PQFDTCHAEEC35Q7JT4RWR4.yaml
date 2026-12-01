@@ -2,7 +2,7 @@ id: T-01M8PQFDTCHAEEC35Q7JT4RWR4
 key: H2.1.2
 story: S-01M8PQCVQ43BFV6G8AY66D3M1J
 title: Guardar la imagen objetivo y su resolución
-status: approved
+status: done
 priority: 1
 depends_on: [T-01M8PQFDM7WKNYHVJW8NQAB6YV]
 tags: [sprint-1]
@@ -10,5 +10,15 @@ files_hint: [Editor/Commands/TargetCommands.cs, "Tests/Editor/**"]
 spec: |-
   Comando C# del bridge que recibe la ruta del mockup, lo valida y guarda la ruta y su resolución (EditorPrefs o un ScriptableObject del proyecto).
 assignee: haiku-sp1-editor
+result:
+  commit: 2c4b0b223794fc5c7d2114a34f739f6c02c87ec1
+  notes: "Hecho: comando set_target_design(path) en Editor/Commands/TargetCommands.cs, registrado en CommandRegistry. Valida que exista, sea PNG/JPG y decodifique (ImageConversion.LoadImage); guarda ruta absoluta, ancho y alto en EditorPrefs por proyecto (clave con Application.dataPath). TargetCommands.Current() para leerlo (lo usará H2.1.4). Errores accionables. No toca escena: no hay Undo que registrar. Tests: 8 nuevos en Tests/Editor/TargetCommandsTests.cs; EditMode 25/25 en 6000.3.10f1 y 25/25 en 2021.3.28f1. Autocrítica: la ruta relativa se resuelve desde la raíz del proyecto (no probada en test); EditorPrefs no se versiona con el repo, así que el objetivo no sobrevive a otra máquina; no hay comando para borrar el objetivo; no se valida tamaño máximo de imagen. Sin ficheros de sprint tocados. Sin push."
+  usage:
+    duration_min: 4
+    review_min: 10
+    mcp_calls: 2
+    mcp_chars: 88
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:10.1572989+01:00
+completed_at: 2026-12-01T13:15:31.5286666+01:00

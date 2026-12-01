@@ -3,3 +3,14 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T13:09:24.3994749+01:00
+  by: haiku-sp1-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T13:09:43.0919643+01:00
+  by: haiku-sp1-editor
+  type: checkpoint
+  done: [capture_game_view usa el tamaño del objetivo por defecto (DefaultResolution) si no hay width/height; error accionable si el objetivo supera 4096, "Tests/Editor/CaptureTargetTests.cs con 3 tests (código escrito, NO ejecutado: Unity parado por orden del orquestador)"]
+  next: Esperar aviso del orquestador para ejecutar tests en 6000.3.10f1 y 2021.3.28f1; luego commit y complete_task
+  files: [Editor/Commands/CaptureCommands.cs, Tests/Editor/CaptureTargetTests.cs, Tests/Editor/CaptureTargetTests.cs.meta]
