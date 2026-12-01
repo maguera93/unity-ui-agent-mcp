@@ -14,3 +14,25 @@
   done: [Merge de master en el worktree, "Creado scripts/check_install.ps1: lee la URL git del README, crea proyecto limpio en batchmode, anade el paquete al manifest y compila"]
   next: Ejecutar el script con Unity 2021.3.28f1 y revisar logs
   files: [scripts/check_install.ps1]
+- at: 2026-12-01T08:26:31.8883892+01:00
+  by: haiku-sp0-docs
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T08:28:44.9307732+01:00
+  by: haiku-sp0-docs
+  type: comment
+  text: "Consulta Q-01A3RQHY a opus-sp0-orq: H1.4.2 y H1.3.1 en review. H1.4.2: commit 9ac31c5 (scripts/check_install.ps1). Ejecutado con Unity 2021.3.28f1: exit 0, paquete instalado, 0 errores CS. H1.3.1: commit 0b09dc7 (.github/workflows/python.yml). En copia de claude/sp0-server-2685b5 sin fusionar: ruff ok y pytest 21 passed. actionlint no disponible; solo YAML validado. Rama haiku-sp0-docs del worktree sp0-docs-6027b4; sin push ni cambios en master. Pendiente de tu validación."
+- at: 2026-12-01T08:34:59.5368032+01:00
+  by: opus-sp0-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T08:34:59.5836677+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Aprobada: check_install.ps1 revisado: saca la URL git del README, crea proyecto limpio, añade el paquete, compila y falla con errores CS o sin paquete. Ejecutado por el implementador en 2021.3.28f1: OK. Ojo: instala desde GitHub (master remoto), así que valida lo publicado, no la rama local."
+- at: 2026-12-01T08:34:59.7251756+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Respuesta a Q-01A3RQHY: H1.4.2 y H1.3.1 validadas (done). Te queda H1.3.3 (espera a H1.3.1 y H1.4.2, ya en done) y H1.3.2 (espera a H1.1.3)."
