@@ -2,7 +2,7 @@
 title: Material para el README final
 tags: [readme, documentacion]
 updated_by: opus-planner-sp2prep
-updated_at: 2026-12-01T14:19:16.1602857+01:00
+updated_at: 2026-12-01T17:01:53.8559488+01:00
 ---
 # Material para el README final
 
@@ -65,3 +65,30 @@ Both thresholds are constants in `Server~/src/unity_ui_agent_mcp/server.py` (`SI
 ### Notes for the final README
 - Roadmap: "Visual diff" is done; "Design input" is half done (mockup image yes, Figma no).
 - The evaluation results (E3) should report `ssim` with the same 0.95 threshold.
+
+---
+
+## SP2 · Evaluation (closed 2026-12-01; first real run pending)
+
+### Evaluation suite (`Evals~/`)
+- **10 reference cases** in `Evals~/cases/<id>/`: a `mockup.png` and a `case.json` (resolution, notes, origin, licence). They are original designs drawn by `cases/generate_mockups.py`, which produces identical files on every run. They cover phone portrait, tablet, desktop and HD screens: login, settings, inventory, HUD, shop, main menu, dialog, messages, profile and pause.
+- **`validate_cases.py`** checks every case file and the size of every PNG.
+- **`UnityProject/`**: a Unity 6 project that loads the package from the local path, with the scene `Assets/Scenes/Eval.unity`.
+- **`run_eval.py`** runs each case with `claude -p` (stream JSON, only the project's MCP tools plus `Read`). It resets the scene through the bridge before each case and measures SSIM itself at the end (`measure_case.py`, the same comparison as `compare_to_target`), so it never trusts the score the agent reports. A case passes with SSIM ≥ 0.95, no timeout (900 s by default) and exit code 0. `--dry-run` walks all cases with a fake agent, with no Unity and no tokens. Options: `--cases`, `--out`, `--timeout`, `--model`, `--claude-bin`, `--uv-bin`.
+- **`report.py`** writes a Markdown or JSON report with per-case and total metrics (SSIM, rounds, time, tool calls, tokens, pass rate). `--baseline` shows the change against `baseline.json`; `--write-baseline` stores a run as the new baseline. Cases without an SSIM count as failures.
+- **Tests:** 105 pytest tests (`python -m pytest Evals~/tests`), no Unity needed.
+
+### How to run it
+1. Open `Evals~/UnityProject` in Unity 6 with the `Eval` scene, with no other Unity instance open (the bridge uses port 6400).
+2. `python Evals~/run_eval.py --out <folder outside the repo>` (try one case first with `--cases case-10-pausa-hd`).
+3. `python Evals~/report.py <folder> --baseline Evals~/baseline.json --md <folder>/report.md`.
+
+### Notes for the final README
+- `baseline.json` is **provisional** (from a dry run, all values null). The "Evaluation results" section needs the first real run and a real baseline.
+- Roadmap: "Evaluation suite" becomes done once the real baseline is committed.
+
+### Left for the human (Spanish)
+1. **Primera ejecución real** con `claude -p` (gasta tokens; tope de SP2: 60 % semanal). Empezar por un caso. El modo real (claude + uv + Unity + bridge) no se ha ejecutado nunca.
+2. **`uv` no está en el PATH** de esta máquina: instalarlo o pasar `--uv-bin <ruta>`.
+3. **Línea base real:** `report.py <carpeta> --write-baseline Evals~/baseline.json` y commit en la rama del sprint («evals: línea base real»).
+4. **`scripts/` sin `.meta`:** al abrir `Evals~/UnityProject`, Unity crea `scripts.meta` y `*.ps1.meta` sin seguimiento en el repo. Falta una tarea para renombrar la carpeta a `scripts~` o versionar los `.meta`.
