@@ -1,4 +1,4 @@
-"""Tests de Evals~/run_eval.py: dry-run, parseo de la salida de claude y comando (sin lanzar claude).
+"""Tests de Evals~/run_eval.py y Evals~/measure_case.py. Sin lanzar claude ni Unity.
 
 Ejecutar desde la raiz del repo:
 
@@ -7,9 +7,12 @@ Ejecutar desde la raiz del repo:
 
 from __future__ import annotations
 
+import http.server
+import io
 import json
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -21,24 +24,53 @@ import run_eval as re_  # noqa: E402
 
 CASES_DIR = EVALS / "cases"
 
-# Salida de ejemplo de `claude -p --output-format json` (forma abreviada; sin lanzar claude).
-CLAUDE_OK = json.dumps(
-    {
-        "type": "result",
-        "subtype": "success",
-        "is_error": False,
-        "duration_ms": 123456,
-        "num_turns": 7,
-        "result": "He construido la UI y la he comparado.\n"
-        '{"ssim": 0.97, "rounds": 2, "success": true}',
-        "usage": {
-            "input_tokens": 10,
-            "output_tokens": 20,
-            "cache_creation_input_tokens": 5,
-            "cache_read_input_tokens": 100,
+# Salida de ejemplo de `claude -p --output-format stream-json --verbose` (una linea por evento).
+# tu3 aparece dos veces (mismo id): solo debe contarse una vez.
+CLAUDE_STREAM = "\n".join(
+    json.dumps(event)
+    for event in [
+        {"type": "system", "subtype": "init", "tools": ["Read", "mcp__unity-ui-agent__set_target_design"]},
+        {"type": "assistant", "message": {"id": "m1", "content": [
+            {"type": "text", "text": "Miro el mockup"},
+            {"type": "tool_use", "id": "tu1", "name": "Read", "input": {"file_path": "x.png"}},
+        ]}},
+        {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "tu1"}]}},
+        {"type": "assistant", "message": {"id": "m2", "content": [
+            {"type": "tool_use", "id": "tu2", "name": "mcp__unity-ui-agent__set_target_design", "input": {}},
+        ]}},
+        {"type": "assistant", "message": {"id": "m3", "content": [
+            {"type": "tool_use", "id": "tu3", "name": "mcp__unity-ui-agent__compare_to_target", "input": {}},
+        ]}},
+        {"type": "assistant", "message": {"id": "m3", "content": [
+            {"type": "tool_use", "id": "tu3", "name": "mcp__unity-ui-agent__compare_to_target", "input": {}},
+        ]}},
+        {
+            "type": "result",
+            "subtype": "success",
+            "is_error": False,
+            "duration_ms": 123456,
+            "num_turns": 7,
+            "result": 'He construido la UI y la he comparado.\n{"ssim": 0.97, "rounds": 2, "success": true}',
+            "usage": {
+                "input_tokens": 10,
+                "output_tokens": 20,
+                "cache_creation_input_tokens": 5,
+                "cache_read_input_tokens": 100,
+            },
         },
-    }
-)
+    ]
+) + "\n"
+
+
+def fake_measure(ssim: float | None, error: str | None = None):
+    """Medidor simulado: sustituye a measure_case.py en los tests del runner."""
+
+    def measure(case, out_dir):
+        if error is not None:
+            return {"ssim": None, "error": error}
+        return {"ssim": ssim, "pixel_diff": 0.01}
+
+    return measure
 
 
 def tiny_case(tmp_path: Path, cid: str = "case-t") -> re_.Case:
@@ -52,6 +84,14 @@ def tiny_case(tmp_path: Path, cid: str = "case-t") -> re_.Case:
 def real_case_count() -> int:
     return sum(1 for d in CASES_DIR.iterdir() if d.is_dir() and (d / "case.json").is_file())
 
+
+def stub_claude(monkeypatch, stdout: str, returncode: int = 0, stderr: str = ""):
+    monkeypatch.setattr(
+        re_.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, returncode, stdout, stderr)
+    )
+
+
+# --- casos y dry-run -------------------------------------------------------------------------
 
 def test_load_cases_reads_all_real_cases():
     cases = re_.load_cases(CASES_DIR)
@@ -70,18 +110,18 @@ def test_load_cases_filters_and_rejects_unknown_ids():
 
 def test_dry_run_covers_every_case_and_writes_summary(tmp_path):
     out = tmp_path / "dry"
-    code = re_.main(["--dry-run", "--out", str(out)])
-    assert code == 0
+    assert re_.main(["--dry-run", "--out", str(out)]) == 0
 
     summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
     assert summary["dry_run"] is True
-    assert summary["format_version"] == re_.FORMAT_VERSION
+    assert summary["format_version"] == re_.FORMAT_VERSION == 2
     assert len(summary["cases"]) == real_case_count()
     assert summary["summary"]["total"] == real_case_count()
     assert summary["summary"]["not_evaluated"] == real_case_count()
     assert summary["summary"]["succeeded"] == 0
     for case in summary["cases"]:
         assert case["dry_run"] is True and case["success"] is None and case["mode"] == "dry-run"
+        assert case["ssim"] is None and case["ssim_reported"] is None
         assert (out / f"{case['id']}.json").is_file()
 
 
@@ -100,55 +140,106 @@ def test_unknown_case_is_usage_error(tmp_path, capsys):
 def test_real_and_dry_run_share_the_same_structure(tmp_path, monkeypatch):
     case = tiny_case(tmp_path)
     fake = re_.FakeAgent().run(case, tmp_path)
-    agent = re_.ClaudeAgent("claude", "uv", 60, None)
-    monkeypatch.setattr(re_.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, CLAUDE_OK, ""))
-    real = agent.run(case, tmp_path)
+    stub_claude(monkeypatch, CLAUDE_STREAM)
+    real = re_.ClaudeAgent("claude", "uv", 60, None, measure=fake_measure(0.96)).run(case, tmp_path)
     assert set(fake) == set(real)
     assert set(re_.summarize([fake])) == set(re_.summarize([real]))
 
 
-def test_parse_claude_output_extracts_metrics(tmp_path, monkeypatch):
+# --- stream-json ----------------------------------------------------------------------------
+
+def test_parse_claude_stream_counts_tool_uses_once_per_id():
+    parsed = re_.parse_claude_stream(CLAUDE_STREAM)
+    assert parsed["found_result"] is True
+    assert parsed["is_error"] is False
+    assert parsed["tool_calls"] == 3
+    assert parsed["tool_calls_by_name"] == {
+        "Read": 1,
+        "mcp__unity-ui-agent__compare_to_target": 1,
+        "mcp__unity-ui-agent__set_target_design": 1,
+    }
+    assert parsed["num_turns"] == 7
+    assert parsed["duration_ms"] == 123456
+    assert parsed["usage"]["output_tokens"] == 20
+    assert "ssim" in parsed["result"]
+    assert parsed["malformed_lines"] == 0
+
+
+def test_parse_claude_stream_without_result_event_is_error():
+    parsed = re_.parse_claude_stream('{"type": "assistant", "message": {"content": []}}\nbasura\n')
+    assert parsed["found_result"] is False
+    assert parsed["is_error"] is True
+    assert parsed["malformed_lines"] == 1
+    assert parsed["tool_calls"] == 0
+
+
+def test_parse_claude_stream_empty_output():
+    parsed = re_.parse_claude_stream("")
+    assert parsed["found_result"] is False and parsed["tool_calls"] == 0
+
+
+# --- ClaudeAgent con claude simulado --------------------------------------------------------
+
+def test_success_needs_measured_ssim_above_threshold(tmp_path, monkeypatch):
     case = tiny_case(tmp_path)
-    monkeypatch.setattr(re_.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, CLAUDE_OK, ""))
-    result = re_.ClaudeAgent("claude", "uv", 60, None).run(case, tmp_path)
+    stub_claude(monkeypatch, CLAUDE_STREAM)
+    result = re_.ClaudeAgent("claude", "uv", 60, None, measure=fake_measure(0.96)).run(case, tmp_path)
 
     assert result["success"] is True
-    assert result["ssim"] == 0.97
+    assert result["ssim"] == 0.96  # medido por el runner
+    assert result["ssim_reported"] == 0.97  # declarado por el agente
     assert result["rounds"] == 2
     assert result["num_turns"] == 7
     assert result["exit_code"] == 0
+    assert result["tool_calls"] == 3
+    assert result["tool_calls_by_name"]["Read"] == 1
     assert result["tokens"] == {"input": 10, "output": 20, "cache_read": 100, "cache_creation": 5, "total": 135}
-    assert result["tool_calls"] is None  # --output-format json no trae la conversacion
     assert result["errors"] == []
-    assert (tmp_path / f"{case.id}.claude.json").read_text(encoding="utf-8") == CLAUDE_OK
+    assert (tmp_path / f"{case.id}.claude.jsonl").read_text(encoding="utf-8") == CLAUDE_STREAM
+
+
+def test_agent_claim_alone_does_not_pass(tmp_path, monkeypatch):
+    """El agente declara ssim 0.97, pero la medicion da 0.80: el caso falla."""
+    case = tiny_case(tmp_path)
+    stub_claude(monkeypatch, CLAUDE_STREAM)
+    result = re_.ClaudeAgent("claude", "uv", 60, None, measure=fake_measure(0.80)).run(case, tmp_path)
+    assert result["success"] is False
+    assert result["ssim_reported"] == 0.97
+
+
+def test_measure_error_marks_case_failed(tmp_path, monkeypatch):
+    case = tiny_case(tmp_path)
+    stub_claude(monkeypatch, CLAUDE_STREAM)
+    result = re_.ClaudeAgent("claude", "uv", 60, None, measure=fake_measure(None, "bridge caido")).run(case, tmp_path)
+    assert result["success"] is False
+    assert result["ssim"] is None
+    assert any("bridge caido" in e for e in result["errors"])
 
 
 def test_is_error_marks_case_failed(tmp_path, monkeypatch):
     case = tiny_case(tmp_path)
-    bad = json.loads(CLAUDE_OK)
-    bad["is_error"] = True
-    monkeypatch.setattr(re_.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, json.dumps(bad), ""))
-    result = re_.ClaudeAgent("claude", "uv", 60, None).run(case, tmp_path)
+    stub_claude(monkeypatch, CLAUDE_STREAM.replace('"is_error": false', '"is_error": true'))
+    result = re_.ClaudeAgent("claude", "uv", 60, None, measure=fake_measure(0.99)).run(case, tmp_path)
     assert result["success"] is False
     assert any("is_error" in e for e in result["errors"])
 
 
 def test_nonzero_exit_marks_case_failed(tmp_path, monkeypatch):
     case = tiny_case(tmp_path)
-    monkeypatch.setattr(re_.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1, "", "boom"))
-    result = re_.ClaudeAgent("claude", "uv", 60, None).run(case, tmp_path)
+    stub_claude(monkeypatch, "", returncode=1, stderr="boom")
+    result = re_.ClaudeAgent("claude", "uv", 60, None, measure=fake_measure(0.99)).run(case, tmp_path)
     assert result["success"] is False
     assert result["exit_code"] == 1
     assert any("boom" in e for e in result["errors"])
 
 
-def test_non_json_output_is_recorded_as_error(tmp_path, monkeypatch):
+def test_no_final_event_is_recorded_as_error(tmp_path, monkeypatch):
     case = tiny_case(tmp_path)
-    monkeypatch.setattr(re_.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "no json", ""))
-    result = re_.ClaudeAgent("claude", "uv", 60, None).run(case, tmp_path)
+    stub_claude(monkeypatch, "no json")
+    result = re_.ClaudeAgent("claude", "uv", 60, None, measure=fake_measure(0.99)).run(case, tmp_path)
     assert result["success"] is False
     assert result["tokens"] is None
-    assert any("no es JSON" in e for e in result["errors"])
+    assert any("evento final" in e for e in result["errors"])
 
 
 def test_timeout_marks_case_failed(tmp_path, monkeypatch):
@@ -158,7 +249,7 @@ def test_timeout_marks_case_failed(tmp_path, monkeypatch):
         raise subprocess.TimeoutExpired(cmd=args[0], timeout=kwargs["timeout"], output=b"parcial", stderr=b"")
 
     monkeypatch.setattr(re_.subprocess, "run", fake_run)
-    result = re_.ClaudeAgent("claude", "uv", 5, None).run(case, tmp_path)
+    result = re_.ClaudeAgent("claude", "uv", 5, None, measure=fake_measure(0.99)).run(case, tmp_path)
     assert result["timed_out"] is True
     assert result["success"] is False
     assert any("timeout" in e for e in result["errors"])
@@ -176,7 +267,7 @@ def test_missing_binary_is_recorded_not_raised(tmp_path, monkeypatch):
     assert any("no se pudo lanzar" in e for e in result["errors"])
 
 
-def test_command_uses_mcp_config_json_output_and_prompt(tmp_path):
+def test_command_uses_stream_json_verbose_mcp_and_read(tmp_path):
     case = tiny_case(tmp_path)
     agent = re_.ClaudeAgent("C:/bin/claude.cmd", "C:/bin/uv.exe", 60, "modelo-x")
     config = tmp_path / "cfg.json"
@@ -187,13 +278,17 @@ def test_command_uses_mcp_config_json_output_and_prompt(tmp_path):
     prompt = cmd[2]
     assert str(case.mockup) in prompt
     assert "1080x1920" in prompt
+    assert "Read" in prompt  # paso 0: mirar el mockup
     for tool in ("set_target_design", "build_ui_tree", "compare_to_target"):
         assert tool in prompt
-    assert cmd[cmd.index("--output-format") + 1] == "json"
+    assert cmd[cmd.index("--output-format") + 1] == "stream-json"
+    assert "--verbose" in cmd
     assert cmd[cmd.index("--mcp-config") + 1] == str(config)
     assert "--strict-mcp-config" in cmd
-    assert cmd[cmd.index("--allowedTools") + 1] == f"mcp__{re_.MCP_SERVER_NAME}"
     assert cmd[cmd.index("--model") + 1] == "modelo-x"
+    allowed = cmd.index("--allowedTools")
+    assert cmd[allowed + 1] == f"mcp__{re_.MCP_SERVER_NAME}"
+    assert cmd[allowed + 2] == "Read"
 
 
 def test_mcp_config_starts_server_from_server_dir():
@@ -203,6 +298,68 @@ def test_mcp_config_starts_server_from_server_dir():
     assert server["args"][:3] == ["run", "--directory", str(re_.SERVER_DIR)]
     assert server["args"][-1] == re_.MCP_SERVER_SCRIPT
     assert re_.SERVER_DIR.name == "Server~"
+
+
+def test_measure_hook_command_runs_measure_case_with_server_env(tmp_path, monkeypatch):
+    case = tiny_case(tmp_path)
+    seen: dict = {}
+
+    def fake_run(cmd, **kwargs):
+        seen["cmd"] = cmd
+        return subprocess.CompletedProcess(cmd, 0, '{"ssim": 0.99, "pixel_diff": 0.0}\n', "")
+
+    monkeypatch.setattr(re_.subprocess, "run", fake_run)
+    measured = re_.make_measure_hook("uv", 6400)(case, tmp_path)
+    cmd = seen["cmd"]
+    assert cmd[:4] == ["uv", "run", "--directory", str(re_.SERVER_DIR)]
+    assert cmd[4] == "python" and cmd[5] == str(re_.MEASURE_SCRIPT)
+    assert cmd[cmd.index("--port") + 1] == "6400"
+    assert cmd[cmd.index("--mockup") + 1] == str(case.mockup)
+    assert measured == {"ssim": 0.99, "pixel_diff": 0.0}
+
+
+def test_measure_hook_reports_script_errors(tmp_path, monkeypatch):
+    case = tiny_case(tmp_path)
+    monkeypatch.setattr(
+        re_.subprocess,
+        "run",
+        lambda cmd, **k: subprocess.CompletedProcess(cmd, 1, '{"error": "no hay respuesta del bridge"}\n', ""),
+    )
+    measured = re_.make_measure_hook("uv", 6400)(case, tmp_path)
+    assert measured["ssim"] is None
+    assert "no hay respuesta" in measured["error"]
+
+
+# --- resumen y codigos de salida ------------------------------------------------------------
+
+def test_summarize_totals():
+    results = [
+        {"success": True, "duration_s": 2.0, "tokens": {"total": 10}, "tool_calls": 3},
+        {"success": False, "duration_s": 1.0, "tokens": None, "tool_calls": None},
+        {"success": None, "duration_s": 0.0, "tokens": None, "tool_calls": None},
+    ]
+    assert re_.summarize(results) == {
+        "total": 3,
+        "succeeded": 1,
+        "failed": 1,
+        "not_evaluated": 1,
+        "duration_s": 3.0,
+        "tokens_total": 10,
+        "tool_calls_total": 3,
+    }
+
+
+def test_real_mode_exit_code_reflects_failures(tmp_path):
+    case = tiny_case(tmp_path)
+
+    class FailingAgent:
+        def run(self, c, out_dir):
+            result = re_.empty_case_result(c, "real")
+            result["success"] = False
+            return result
+
+    assert re_.run([case], FailingAgent(), tmp_path / "out", dry_run=False) == 1
+    assert re_.run([case], FailingAgent(), tmp_path / "out2", dry_run=True) == 0
 
 
 def test_parse_agent_report_uses_last_json_line():
@@ -215,48 +372,7 @@ def test_parse_agent_report_missing_line_gives_nulls():
     assert re_.parse_agent_report(None) == {"ssim": None, "rounds": None, "success": None}
 
 
-def test_count_tool_calls_when_messages_present():
-    data = {
-        "messages": [
-            {"role": "assistant", "content": [{"type": "tool_use", "name": "a"}, {"type": "text"}]},
-            {"role": "user", "content": [{"type": "tool_result"}]},
-            {"role": "assistant", "content": [{"type": "tool_use", "name": "b"}]},
-        ]
-    }
-    assert re_.count_tool_calls(data) == 2
-    assert re_.count_tool_calls({"result": "x"}) is None
-
-
-def test_summarize_totals():
-    results = [
-        {"success": True, "duration_s": 2.0, "tokens": {"total": 10}, "tool_calls": 3},
-        {"success": False, "duration_s": 1.0, "tokens": None, "tool_calls": None},
-        {"success": None, "duration_s": 0.0, "tokens": None, "tool_calls": None},
-    ]
-    s = re_.summarize(results)
-    assert s == {
-        "total": 3,
-        "succeeded": 1,
-        "failed": 1,
-        "not_evaluated": 1,
-        "duration_s": 3.0,
-        "tokens_total": 10,
-        "tool_calls_total": 3,
-    }
-
-
-def test_real_mode_exit_code_reflects_failures(tmp_path, monkeypatch):
-    case = tiny_case(tmp_path)
-
-    class FailingAgent:
-        def run(self, c, out_dir):
-            result = re_.empty_case_result(c, "real")
-            result["success"] = False
-            return result
-
-    assert re_.run([case], FailingAgent(), tmp_path / "out", dry_run=False) == 1
-    assert re_.run([case], FailingAgent(), tmp_path / "out2", dry_run=True) == 0
-
+# --- reinicio de escena ---------------------------------------------------------------------
 
 class FakeBridge:
     """Escena en memoria con el mismo formato de get_hierarchy/delete_object del bridge."""
@@ -359,9 +475,6 @@ def test_failed_reset_skips_the_agent(tmp_path):
 
 
 def test_bridge_post_talks_the_bridge_protocol():
-    import http.server
-    import threading
-
     seen: dict = {}
 
     class Handler(http.server.BaseHTTPRequestHandler):
@@ -397,3 +510,106 @@ def test_bridge_post_talks_the_bridge_protocol():
 def test_bridge_post_without_editor_is_bridge_error():
     with pytest.raises(re_.BridgeError):
         re_.bridge_post("ping", {}, "http://127.0.0.1:9", timeout=2)
+
+
+# --- medidor de SSIM (measure_case.py) ------------------------------------------------------
+
+from PIL import Image  # noqa: E402
+
+import measure_case as mc  # noqa: E402
+
+
+def png_bytes(color, size=(64, 48), pattern: bool = False) -> bytes:
+    image = Image.new("RGB", size, color)
+    if pattern:
+        for x in range(0, size[0], 8):
+            for y in range(size[1]):
+                image.putpixel((x, y), (255, 255, 255))
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def test_measure_identical_images_give_ssim_one():
+    data = png_bytes((30, 120, 200), pattern=True)
+    result = mc.measure(data, data)
+    assert result["ssim"] == pytest.approx(1.0)
+    assert result["pixel_diff"] == 0.0
+
+
+def test_measure_different_images_give_lower_ssim():
+    result = mc.measure(png_bytes((0, 0, 0), pattern=True), png_bytes((255, 255, 255), pattern=False))
+    assert 0.0 <= result["ssim"] < 0.95
+
+
+def test_measure_scales_mockup_to_capture_size():
+    # Mockup mas grande que la captura: se reescala al tamano de la captura (si no, measure lanza error).
+    mockup = png_bytes((30, 120, 200), size=(128, 96))
+    capture = png_bytes((30, 120, 200), size=(64, 48))
+    assert mc.measure(mockup, capture)["ssim"] == pytest.approx(1.0)
+
+
+def test_measure_main_from_png_prints_json(tmp_path, capsys):
+    mockup = tmp_path / "mockup.png"
+    capture = tmp_path / "capture.png"
+    mockup.write_bytes(png_bytes((30, 120, 200), pattern=True))
+    capture.write_bytes(mockup.read_bytes())
+    assert mc.main(["--mockup", str(mockup), "--from-png", str(capture)]) == 0
+    data = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert data["ssim"] == pytest.approx(1.0)
+
+
+def test_measure_main_reads_bridge_capture_and_saves_it(tmp_path, capsys):
+    import base64
+
+    mockup_bytes = png_bytes((10, 200, 10), pattern=True)
+    rendered_bytes = mockup_bytes
+    mockup = tmp_path / "mockup.png"
+    mockup.write_bytes(mockup_bytes)
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):  # noqa: N802
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            assert body["command"] == "capture_game_view"
+            reply = {
+                "ok": True,
+                "result": {
+                    "pngBase64": base64.b64encode(rendered_bytes).decode("ascii"),
+                    "width": 64,
+                    "height": 48,
+                    "file": "capture.png",
+                },
+            }
+            data = json.dumps(reply).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        out_png = tmp_path / "final.png"
+        code = mc.main(
+            ["--mockup", str(mockup), "--port", str(server.server_address[1]), "--capture-out", str(out_png)]
+        )
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert code == 0
+    assert out_png.read_bytes() == rendered_bytes
+    data = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert data["ssim"] == pytest.approx(1.0)
+    assert data["file"] == "capture.png"
+
+
+def test_measure_main_without_bridge_prints_error(tmp_path, capsys):
+    mockup = tmp_path / "mockup.png"
+    mockup.write_bytes(png_bytes((1, 2, 3)))
+    assert mc.main(["--mockup", str(mockup), "--port", "9"]) == 1
+    data = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert "bridge" in data["error"]

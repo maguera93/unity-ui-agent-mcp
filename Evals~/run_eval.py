@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Runner de la evaluacion: reproduce cada mockup de Evals~/cases con el agente y guarda metricas.
 
-Modo real (por defecto): por cada caso lanza `claude -p` con el servidor MCP de Server~/ configurado
-(`--mcp-config`) y un prompt que pide reproducir el mockup con set_target_design, build_ui_tree y
-compare_to_target en bucle. Requiere Unity abierto con el proyecto de Evals~/UnityProject y el bridge
-en 127.0.0.1:6400. Consume tokens: lo lanza una persona.
+Modo real (por defecto): por cada caso reinicia la escena por el bridge, lanza `claude -p` con el servidor
+MCP de Server~/ configurado (`--mcp-config`) y un prompt que pide mirar el mockup con Read y reproducirlo
+con set_target_design, build_ui_tree y compare_to_target en bucle. Al terminar, el propio runner mide el
+SSIM con Evals~/measure_case.py (captura del bridge + compare.py); esa medida decide el exito. Requiere
+Unity abierto con el proyecto de Evals~/UnityProject y el bridge en 127.0.0.1:6400. Consume tokens: lo
+lanza una persona.
 
 Modo --dry-run: recorre los casos con un agente falso, sin Unity ni claude. Produce la misma
 estructura JSON que el modo real, con "dry_run": true y "success": null (no evaluado).
@@ -12,8 +14,9 @@ estructura JSON que el modo real, con "dry_run": true y "success": null (no eval
 Salida (carpeta --out, por defecto Evals~/runs/<fecha-UTC>, ignorada por git):
   summary.json      resumen y lista de casos (lo lee report.py)
   <id>.json         resultado de cada caso
-  <id>.claude.json  salida cruda de `claude -p` (solo modo real)
+  <id>.claude.jsonl salida cruda de `claude -p --output-format stream-json` (solo modo real)
   <id>.mcp.json     configuracion MCP usada por el caso (solo modo real)
+  <id>.final.png    captura con la que se midio el SSIM (solo modo real)
 
 Codigos de salida: 0 si todos los casos evaluados tienen success true (o es dry-run),
 1 si algun caso falla o no se ha podido evaluar, 2 por error de uso o de entorno.
@@ -40,7 +43,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2  # v2: stream-json, Read del mockup, SSIM medido por measure_case.py
 HERE = Path(__file__).resolve().parent
 DEFAULT_CASES = HERE / "cases"
 DEFAULT_RUNS = HERE / "runs"
@@ -110,6 +113,7 @@ def build_prompt(case: Case) -> str:
         f"Notas: {case.notes}\n\n"
         "La escena empieza solo con la camara principal: no hay UI previa que aprovechar.\n\n"
         "Pasos:\n"
+        f"0. Abre el mockup con Read (ruta absoluta) y describe su estructura antes de construir nada.\n"
         f"1. Llama a set_target_design con la ruta absoluta del mockup.\n"
         "2. Revisa get_hierarchy y construye la UI completa con build_ui_tree, en un solo arbol, con anclajes y layout groups.\n"
         f"3. Llama a compare_to_target con la misma ruta. Si ssim < {SIMILARITY_THRESHOLD}, corrige con update_ui_element, "
@@ -120,20 +124,72 @@ def build_prompt(case: Case) -> str:
     )
 
 
-def parse_claude_output(text: str) -> dict[str, Any]:
-    """Parsea la salida de `claude -p --output-format json` (un objeto JSON).
+def parse_claude_stream(text: str) -> dict[str, Any]:
+    """Parsea la salida de `claude -p --output-format stream-json --verbose` (una linea JSON por evento).
 
-    Campos usados: result (texto final), is_error, num_turns, duration_ms, usage
-    (input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens).
-    Lanza ValueError si el texto no es un objeto JSON.
+    - Cuenta los bloques tool_use de los eventos type=assistant (message.content[]), sin repetir
+      el mismo id de tool_use, y los desglosa por nombre.
+    - Toma result, is_error, num_turns, duration_ms y usage del ultimo evento type=result.
+    - Si no hay evento result (salida truncada o vacia), is_error queda a True.
+    Las lineas que no son JSON se ignoran y se cuentan en malformed_lines.
     """
-    try:
-        data = json.loads(text)
-    except json.JSONDecodeError as exc:
-        raise ValueError(f"la salida de claude no es JSON ({exc})") from exc
-    if not isinstance(data, dict):
-        raise ValueError("la salida de claude debe ser un objeto JSON")
-    return data
+    events: list[dict[str, Any]] = []
+    malformed = 0
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            malformed += 1
+            continue
+        if isinstance(event, dict):
+            events.append(event)
+        else:
+            malformed += 1
+
+    seen_ids: set[str] = set()
+    anonymous = 0
+    by_name: dict[str, int] = {}
+    for event in events:
+        if event.get("type") != "assistant":
+            continue
+        content = (event.get("message") or {}).get("content")
+        if not isinstance(content, list):
+            continue
+        for block in content:
+            if not (isinstance(block, dict) and block.get("type") == "tool_use"):
+                continue
+            block_id = block.get("id")
+            if isinstance(block_id, str):
+                if block_id in seen_ids:
+                    continue
+                seen_ids.add(block_id)
+            else:
+                anonymous += 1
+            name = str(block.get("name", "?"))
+            by_name[name] = by_name.get(name, 0) + 1
+
+    result_event = next((e for e in reversed(events) if e.get("type") == "result"), None)
+    parsed: dict[str, Any] = {
+        "found_result": result_event is not None,
+        "is_error": True,
+        "result": None,
+        "num_turns": None,
+        "duration_ms": None,
+        "usage": None,
+        "tool_calls": sum(by_name.values()) + anonymous,
+        "tool_calls_by_name": dict(sorted(by_name.items())),
+        "malformed_lines": malformed,
+    }
+    if result_event is not None:
+        parsed["is_error"] = bool(result_event.get("is_error", False))
+        parsed["result"] = result_event.get("result")
+        parsed["num_turns"] = result_event.get("num_turns")
+        parsed["duration_ms"] = result_event.get("duration_ms")
+        parsed["usage"] = result_event.get("usage")
+    return parsed
 
 
 def parse_agent_report(result_text: str | None) -> dict[str, Any]:
@@ -163,22 +219,6 @@ def parse_agent_report(result_text: str | None) -> dict[str, Any]:
     return report
 
 
-def count_tool_calls(data: dict[str, Any]) -> int | None:
-    """Cuenta bloques tool_use si la salida trae la conversacion (lista 'messages').
-
-    Con --output-format json la salida normal no la trae: devuelve None (no medido).
-    """
-    messages = data.get("messages")
-    if not isinstance(messages, list):
-        return None
-    count = 0
-    for message in messages:
-        content = message.get("content") if isinstance(message, dict) else None
-        if isinstance(content, list):
-            count += sum(1 for block in content if isinstance(block, dict) and block.get("type") == "tool_use")
-    return count
-
-
 def extract_tokens(usage: Any) -> dict[str, int] | None:
     """Tokens de la salida de claude. None si no hay bloque usage."""
     if not isinstance(usage, dict):
@@ -200,10 +240,12 @@ def empty_case_result(case: Case, mode: str) -> dict[str, Any]:
         "mode": mode,
         "dry_run": mode == "dry-run",
         "success": None,
-        "ssim": None,
+        "ssim": None,  # SSIM medido por measure_case.py (la nota oficial)
+        "ssim_reported": None,  # SSIM que declara el agente en su ultima linea JSON (solo informativo)
         "rounds": None,
         "duration_s": 0.0,
         "tool_calls": None,
+        "tool_calls_by_name": None,
         "tokens": None,
         "num_turns": None,
         "exit_code": None,
@@ -281,14 +323,59 @@ class FakeAgent:
         return result
 
 
-class ClaudeAgent:
-    """Lanza `claude -p` por caso con el servidor MCP de Server~/ como unica fuente de tools."""
+MEASURE_SCRIPT = HERE / "measure_case.py"
+MEASURE_TIMEOUT = 180.0  # segundos para medir un caso (arranque de uv incluido)
 
-    def __init__(self, claude_bin: str, uv_bin: str, timeout: float, model: str | None) -> None:
+MeasureHook = Callable[[Case, Path], dict[str, Any]]
+
+
+def make_measure_hook(uv_bin: str, port: int, timeout: float = MEASURE_TIMEOUT) -> MeasureHook:
+    """Mide el SSIM del caso con measure_case.py, ejecutado con el entorno de Server~ (uv run)."""
+
+    def measure(case: Case, out_dir: Path) -> dict[str, Any]:
+        cmd = [
+            uv_bin, "run", "--directory", str(SERVER_DIR), "python", str(MEASURE_SCRIPT),
+            "--mockup", str(case.mockup), "--port", str(port),
+            "--capture-out", str(out_dir / f"{case.id}.final.png"),
+        ]
+        try:
+            proc = subprocess.run(
+                cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, check=False
+            )
+        except (subprocess.TimeoutExpired, OSError) as exc:
+            return {"ssim": None, "error": f"no se pudo medir el caso: {exc}"}
+        lines = [line for line in (proc.stdout or "").splitlines() if line.strip()]
+        try:
+            data = json.loads(lines[-1]) if lines else {}
+        except (json.JSONDecodeError, ValueError):
+            data = {}
+        if not isinstance(data, dict):
+            data = {}
+        ssim = data.get("ssim")
+        if proc.returncode != 0 or "error" in data or not isinstance(ssim, (int, float)):
+            detail = data.get("error") or (proc.stderr or "").strip()[-500:] or "sin resultado"
+            return {"ssim": None, "error": f"medidor (exit {proc.returncode}): {detail}"}
+        return {"ssim": float(ssim), "pixel_diff": data.get("pixel_diff")}
+
+    return measure
+
+
+class ClaudeAgent:
+    """Lanza `claude -p` por caso con el servidor MCP de Server~/ y mide el SSIM al terminar."""
+
+    def __init__(
+        self,
+        claude_bin: str,
+        uv_bin: str,
+        timeout: float,
+        model: str | None,
+        measure: MeasureHook | None = None,
+    ) -> None:
         self.claude_bin = claude_bin
         self.uv_bin = uv_bin
         self.timeout = timeout
         self.model = model
+        self.measure = measure
 
     def mcp_config(self) -> dict[str, Any]:
         return {
@@ -306,15 +393,16 @@ class ClaudeAgent:
             "-p",
             build_prompt(case),
             "--output-format",
-            "json",
+            "stream-json",
+            "--verbose",
             "--mcp-config",
             str(config_path),
             "--strict-mcp-config",
-            "--allowedTools",
-            f"mcp__{MCP_SERVER_NAME}",
         ]
         if self.model:
             cmd += ["--model", self.model]
+        # Read para que el agente mire el mockup; el resto, solo las tools del servidor MCP.
+        cmd += ["--allowedTools", f"mcp__{MCP_SERVER_NAME}", "Read"]
         return cmd
 
     def run(self, case: Case, out_dir: Path) -> dict[str, Any]:
@@ -348,32 +436,43 @@ class ClaudeAgent:
             return result
         result["duration_s"] = round(time.monotonic() - started, 3)
 
-        (out_dir / f"{case.id}.claude.json").write_text(stdout, encoding="utf-8")
+        (out_dir / f"{case.id}.claude.jsonl").write_text(stdout, encoding="utf-8")
         if stderr.strip():
             result["errors"].append(f"stderr: {stderr.strip()[-2000:]}")
 
-        try:
-            data = parse_claude_output(stdout) if stdout.strip() else None
-        except ValueError as exc:
-            result["errors"].append(str(exc))
-            data = None
-        if data is not None:
-            result["num_turns"] = data.get("num_turns")
-            result["tokens"] = extract_tokens(data.get("usage"))
-            result["tool_calls"] = count_tool_calls(data)
-            result["agent_result"] = data.get("result")
-            if data.get("is_error"):
-                result["errors"].append(f"claude devolvio is_error: {str(data.get('result'))[:500]}")
-            report = parse_agent_report(data.get("result") if isinstance(data.get("result"), str) else None)
-            result["ssim"] = report["ssim"]
-            result["rounds"] = report["rounds"]
-            if report["success"] is None:
-                result["errors"].append("el agente no dejo la linea JSON final: success no determinado")
-            result["success"] = bool(report["success"]) and not data.get("is_error") and not result["timed_out"]
-        else:
-            result["success"] = False
-        if result["timed_out"] or result["exit_code"] not in (0, None):
-            result["success"] = False
+        parsed = parse_claude_stream(stdout)
+        result["num_turns"] = parsed["num_turns"]
+        result["tokens"] = extract_tokens(parsed["usage"])
+        result["tool_calls"] = parsed["tool_calls"]
+        result["tool_calls_by_name"] = parsed["tool_calls_by_name"]
+        result["agent_result"] = parsed["result"]
+        if parsed["malformed_lines"]:
+            result["errors"].append(f"{parsed['malformed_lines']} lineas de la salida no son JSON y se ignoraron")
+        if not parsed["found_result"]:
+            result["errors"].append("claude no devolvio evento final (salida vacia o truncada)")
+        elif parsed["is_error"]:
+            result["errors"].append(f"claude devolvio is_error: {str(parsed['result'])[:500]}")
+
+        report = parse_agent_report(parsed["result"] if isinstance(parsed["result"], str) else None)
+        result["ssim_reported"] = report["ssim"]
+        result["rounds"] = report["rounds"]
+        if report["ssim"] is None:
+            result["errors"].append("el agente no dejo la linea JSON final con ssim")
+
+        if self.measure is not None:
+            measured = self.measure(case, out_dir)
+            result["ssim"] = measured.get("ssim")
+            if result["ssim"] is None:
+                result["errors"].append(f"SSIM no medido: {measured.get('error')}")
+
+        result["success"] = bool(
+            result["ssim"] is not None
+            and result["ssim"] >= SIMILARITY_THRESHOLD
+            and parsed["found_result"]
+            and not parsed["is_error"]
+            and not result["timed_out"]
+            and result["exit_code"] == 0
+        )
         return result
 
 
@@ -471,28 +570,26 @@ def main(argv: list[str] | None = None) -> int:
 
     out_dir = args.out or DEFAULT_RUNS / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     if args.dry_run:
-        agent: Any = FakeAgent()
-    else:
-        # which resuelve .cmd/.exe en Windows (claude suele instalarse como claude.cmd).
-        claude_path = shutil.which(args.claude_bin)
-        uv_path = shutil.which(args.uv_bin)
-        if claude_path is None:
-            print(f"error: no encuentro '{args.claude_bin}' en el PATH (usa --claude-bin)", file=sys.stderr)
-            return 2
-        if uv_path is None:
-            print(f"error: no encuentro '{args.uv_bin}' en el PATH (usa --uv-bin)", file=sys.stderr)
-            return 2
-        agent = ClaudeAgent(claude_path, uv_path, args.timeout, args.model)
+        return run(cases, FakeAgent(), out_dir, dry_run=True)
 
-    reset_hook: Callable[[Case], dict[str, Any]] | None = None
-    if not args.dry_run:
-        port = args.bridge_port or int(os.environ.get("UNITY_UI_AGENT_PORT", DEFAULT_BRIDGE_PORT))
-        base_url = f"http://{BRIDGE_HOST}:{port}"
+    # which resuelve .cmd/.exe en Windows (claude suele instalarse como claude.cmd).
+    claude_path = shutil.which(args.claude_bin)
+    uv_path = shutil.which(args.uv_bin)
+    if claude_path is None:
+        print(f"error: no encuentro '{args.claude_bin}' en el PATH (usa --claude-bin)", file=sys.stderr)
+        return 2
+    if uv_path is None:
+        print(f"error: no encuentro '{args.uv_bin}' en el PATH (usa --uv-bin)", file=sys.stderr)
+        return 2
 
-        def reset_hook(case: Case) -> dict[str, Any]:  # noqa: F811 - se llama antes de cada caso
-            return reset_scene(lambda command, params: bridge_post(command, params, base_url))
+    port = args.bridge_port or int(os.environ.get("UNITY_UI_AGENT_PORT", DEFAULT_BRIDGE_PORT))
+    base_url = f"http://{BRIDGE_HOST}:{port}"
 
-    return run(cases, agent, out_dir, dry_run=args.dry_run, reset=reset_hook)
+    def reset_hook(case: Case) -> dict[str, Any]:
+        return reset_scene(lambda command, params: bridge_post(command, params, base_url))
+
+    agent = ClaudeAgent(claude_path, uv_path, args.timeout, args.model, measure=make_measure_hook(uv_path, port))
+    return run(cases, agent, out_dir, dry_run=False, reset=reset_hook)
 
 
 if __name__ == "__main__":
