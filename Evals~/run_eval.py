@@ -28,14 +28,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 FORMAT_VERSION = 1
 HERE = Path(__file__).resolve().parent
@@ -49,6 +52,13 @@ MCP_SERVER_SCRIPT = "unity-ui-agent-mcp"
 SIMILARITY_THRESHOLD = 0.95
 MAX_ROUNDS = 8
 DEFAULT_TIMEOUT = 900  # segundos por caso
+
+# Bridge HTTP del Editor (Editor/UiAgentBridge.cs). El reinicio usa solo get_hierarchy y delete_object:
+# el bridge no tiene comando para abrir o crear escenas.
+BRIDGE_HOST = "127.0.0.1"
+DEFAULT_BRIDGE_PORT = 6400
+KEEP_ROOTS = ("Main Camera",)  # lo que ya trae la escena de evaluacion; el resto se borra antes de cada caso
+BRIDGE_TIMEOUT = 40.0
 
 
 @dataclass(frozen=True)
@@ -98,6 +108,7 @@ def build_prompt(case: Case) -> str:
         f"Mockup (ruta absoluta): {case.mockup}\n"
         f"Resolucion: {case.width}x{case.height}\n"
         f"Notas: {case.notes}\n\n"
+        "La escena empieza solo con la camara principal: no hay UI previa que aprovechar.\n\n"
         "Pasos:\n"
         f"1. Llama a set_target_design con la ruta absoluta del mockup.\n"
         "2. Revisa get_hierarchy y construye la UI completa con build_ui_tree, en un solo arbol, con anclajes y layout groups.\n"
@@ -199,7 +210,62 @@ def empty_case_result(case: Case, mode: str) -> dict[str, Any]:
         "timed_out": False,
         "errors": [],
         "agent_result": None,
+        "scene_reset": None,  # dict de reset_scene en modo real; None en dry-run
     }
+
+
+class BridgeError(Exception):
+    """El bridge respondio con error o no se pudo hablar con el."""
+
+
+def bridge_post(command: str, params: dict[str, Any], base_url: str, timeout: float = BRIDGE_TIMEOUT) -> Any:
+    """Envia un comando al bridge del Editor y devuelve su resultado. Mismo protocolo que Server~/unity_client.py."""
+    body = json.dumps({"command": command, "params": params}).encode("utf-8")
+    request = urllib.request.Request(
+        f"{base_url}/command", data=body, headers={"Content-Type": "application/json"}, method="POST"
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        raise BridgeError(f"no hay respuesta del bridge en {base_url} ({exc})") from exc
+    if not payload.get("ok"):
+        raise BridgeError(str(payload.get("error", "error desconocido del bridge")))
+    return payload.get("result")
+
+
+def _root_paths(post: Callable[[str, dict[str, Any]], Any]) -> list[str]:
+    """Rutas de los GameObjects raiz de la escena abierta."""
+    hierarchy = post("get_hierarchy", {"maxDepth": 0, "includeInactive": True}) or {}
+    if hierarchy.get("editingPrefab"):
+        raise BridgeError("hay un prefab abierto en Prefab Mode: sal de el antes de evaluar")
+    if hierarchy.get("truncated"):
+        raise BridgeError("la jerarquia esta truncada: no se puede comprobar que la escena quede vacia")
+    return [node["path"] for node in hierarchy.get("nodes", [])]
+
+
+def reset_scene(post: Callable[[str, dict[str, Any]], Any], keep: tuple[str, ...] = KEEP_ROOTS) -> dict[str, Any]:
+    """Borra los GameObjects raiz que no estan en keep y comprueba que la escena queda solo con keep.
+
+    Devuelve {ok, removed, remaining, error}. Si ok es False, el caso no debe ejecutarse.
+    """
+    report: dict[str, Any] = {"ok": False, "removed": [], "remaining": [], "error": None}
+    try:
+        for path in _root_paths(post):
+            if path not in keep:
+                post("delete_object", {"path": path})
+                report["removed"].append(path)
+        report["remaining"] = _root_paths(post)
+    except (BridgeError, KeyError, TypeError) as exc:
+        report["error"] = str(exc)
+        return report
+
+    extra = [path for path in report["remaining"] if path not in keep]
+    if extra:
+        report["error"] = f"la escena no queda vacia tras el reinicio; sobran: {', '.join(extra)}"
+    else:
+        report["ok"] = True
+    return report
 
 
 class FakeAgent:
@@ -329,13 +395,27 @@ def summarize(results: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def run(cases: list[Case], agent: Any, out_dir: Path, dry_run: bool) -> int:
+def run(
+    cases: list[Case],
+    agent: Any,
+    out_dir: Path,
+    dry_run: bool,
+    reset: Callable[[Case], dict[str, Any]] | None = None,
+) -> int:
+    """Ejecuta los casos en orden. reset(case) se llama antes de cada caso; si falla, el caso no se ejecuta."""
     out_dir.mkdir(parents=True, exist_ok=True)
     started_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     results: list[dict[str, Any]] = []
     for case in cases:
         print(f"[{case.id}] ...", flush=True)
-        result = agent.run(case, out_dir)
+        scene_reset = reset(case) if reset is not None else None
+        if scene_reset is not None and not scene_reset["ok"]:
+            result = empty_case_result(case, "dry-run" if dry_run else "real")
+            result["success"] = False
+            result["errors"].append(f"reinicio de escena fallido, caso no ejecutado: {scene_reset['error']}")
+        else:
+            result = agent.run(case, out_dir)
+        result["scene_reset"] = scene_reset
         results.append(result)
         write_json(out_dir / f"{case.id}.json", result)
         print(f"[{case.id}] success={result['success']} ssim={result['ssim']} rounds={result['rounds']} "
@@ -369,6 +449,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--uv-bin", default="uv", help="ejecutable de uv para arrancar el servidor MCP")
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT, help="segundos maximos por caso")
     parser.add_argument("--model", help="modelo para claude (por defecto el de la cuenta)")
+    parser.add_argument(
+        "--bridge-port",
+        type=int,
+        help=f"puerto del bridge del Editor (por defecto $UNITY_UI_AGENT_PORT o {DEFAULT_BRIDGE_PORT})",
+    )
     return parser
 
 
@@ -398,7 +483,16 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: no encuentro '{args.uv_bin}' en el PATH (usa --uv-bin)", file=sys.stderr)
             return 2
         agent = ClaudeAgent(claude_path, uv_path, args.timeout, args.model)
-    return run(cases, agent, out_dir, dry_run=args.dry_run)
+
+    reset_hook: Callable[[Case], dict[str, Any]] | None = None
+    if not args.dry_run:
+        port = args.bridge_port or int(os.environ.get("UNITY_UI_AGENT_PORT", DEFAULT_BRIDGE_PORT))
+        base_url = f"http://{BRIDGE_HOST}:{port}"
+
+        def reset_hook(case: Case) -> dict[str, Any]:  # noqa: F811 - se llama antes de cada caso
+            return reset_scene(lambda command, params: bridge_post(command, params, base_url))
+
+    return run(cases, agent, out_dir, dry_run=args.dry_run, reset=reset_hook)
 
 
 if __name__ == "__main__":

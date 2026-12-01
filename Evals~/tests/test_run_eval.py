@@ -256,3 +256,144 @@ def test_real_mode_exit_code_reflects_failures(tmp_path, monkeypatch):
 
     assert re_.run([case], FailingAgent(), tmp_path / "out", dry_run=False) == 1
     assert re_.run([case], FailingAgent(), tmp_path / "out2", dry_run=True) == 0
+
+
+class FakeBridge:
+    """Escena en memoria con el mismo formato de get_hierarchy/delete_object del bridge."""
+
+    def __init__(self, roots: list[str], undeletable: tuple[str, ...] = (), prefab: bool = False) -> None:
+        self.roots = list(roots)
+        self.undeletable = undeletable
+        self.prefab = prefab
+        self.calls: list[tuple[str, dict]] = []
+
+    def __call__(self, command: str, params: dict) -> object:
+        self.calls.append((command, params))
+        if command == "get_hierarchy":
+            return {
+                "editingPrefab": self.prefab,
+                "truncated": False,
+                "nodes": [{"name": r, "path": r, "active": True, "components": [], "children": []} for r in self.roots],
+            }
+        if command == "delete_object":
+            path = params["path"]
+            if path in self.undeletable:
+                return {"deleted": False}
+            self.roots.remove(path)
+            return {"deleted": path}
+        raise AssertionError(f"comando inesperado: {command}")
+
+
+def test_reset_scene_removes_everything_but_main_camera():
+    bridge = FakeBridge(["Main Camera", "Canvas", "EventSystem", "Canvas (2)"])
+    report = re_.reset_scene(bridge)
+    assert report["ok"] is True
+    assert report["removed"] == ["Canvas", "EventSystem", "Canvas (2)"]
+    assert report["remaining"] == ["Main Camera"]
+    assert report["error"] is None
+    assert bridge.roots == ["Main Camera"]
+
+
+def test_reset_scene_reports_objects_that_survive():
+    bridge = FakeBridge(["Main Camera", "Canvas", "Protegido"], undeletable=("Protegido",))
+    report = re_.reset_scene(bridge)
+    assert report["ok"] is False
+    assert "Protegido" in report["error"]
+
+
+def test_reset_scene_refuses_open_prefab():
+    bridge = FakeBridge(["Main Camera", "Canvas"], prefab=True)
+    report = re_.reset_scene(bridge)
+    assert report["ok"] is False
+    assert "Prefab" in report["error"]
+    assert bridge.roots == ["Main Camera", "Canvas"]  # no toca nada
+
+
+def test_reset_scene_already_clean_does_nothing():
+    bridge = FakeBridge(["Main Camera"])
+    report = re_.reset_scene(bridge)
+    assert report["ok"] is True and report["removed"] == []
+    assert [c for c, _ in bridge.calls] == ["get_hierarchy", "get_hierarchy"]
+
+
+def test_run_resets_before_each_case_and_records_it(tmp_path):
+    cases = [tiny_case(tmp_path, "case-a"), tiny_case(tmp_path, "case-b")]
+    events: list[str] = []
+
+    class SpyAgent:
+        def run(self, case, out_dir):
+            events.append(f"agent:{case.id}")
+            result = re_.empty_case_result(case, "real")
+            result["success"] = True
+            return result
+
+    def reset(case):
+        events.append(f"reset:{case.id}")
+        return {"ok": True, "removed": [], "remaining": ["Main Camera"], "error": None}
+
+    assert re_.run(cases, SpyAgent(), tmp_path / "out", dry_run=False, reset=reset) == 0
+    assert events == ["reset:case-a", "agent:case-a", "reset:case-b", "agent:case-b"]
+    summary = json.loads((tmp_path / "out" / "summary.json").read_text(encoding="utf-8"))
+    assert summary["cases"][0]["scene_reset"]["ok"] is True
+
+
+def test_failed_reset_skips_the_agent(tmp_path):
+    case = tiny_case(tmp_path, "case-r")
+    calls: list[str] = []
+
+    class SpyAgent:
+        def run(self, case, out_dir):
+            calls.append(case.id)
+            return re_.empty_case_result(case, "real")
+
+    def reset(case):
+        return {"ok": False, "removed": [], "remaining": ["Canvas"], "error": "sobra Canvas"}
+
+    assert re_.run([case], SpyAgent(), tmp_path / "out", dry_run=False, reset=reset) == 1
+    assert calls == []
+    summary = json.loads((tmp_path / "out" / "summary.json").read_text(encoding="utf-8"))
+    result = summary["cases"][0]
+    assert result["success"] is False
+    assert any("sobra Canvas" in e for e in result["errors"])
+    assert result["scene_reset"]["ok"] is False
+
+
+def test_bridge_post_talks_the_bridge_protocol():
+    import http.server
+    import threading
+
+    seen: dict = {}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):  # noqa: N802 - nombre fijado por http.server
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            seen.update(body)
+            reply = {"ok": True, "result": {"nodes": [], "editingPrefab": False}}
+            if body["command"] == "x_fail":
+                reply = {"ok": False, "error": "bridge stopped"}
+            data = json.dumps(reply).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *args):  # silencia el log del servidor de prueba
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        base = f"http://127.0.0.1:{server.server_address[1]}"
+        assert re_.bridge_post("get_hierarchy", {"maxDepth": 0}, base) == {"nodes": [], "editingPrefab": False}
+        assert seen == {"command": "get_hierarchy", "params": {"maxDepth": 0}}
+        with pytest.raises(re_.BridgeError, match="bridge stopped"):
+            re_.bridge_post("x_fail", {}, base)
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_bridge_post_without_editor_is_bridge_error():
+    with pytest.raises(re_.BridgeError):
+        re_.bridge_post("ping", {}, "http://127.0.0.1:9", timeout=2)
