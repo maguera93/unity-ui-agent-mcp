@@ -58,7 +58,7 @@ def worst_regions(
 
     A region is a connected group of pixels whose error is at least `threshold` (0..1).
     Each entry has x, y, width, height (pixels, top-left origin), `pixels` (area),
-    `meanError` and `totalError` (sum of the per-pixel error inside the region, 0..pixels).
+    `mean_error` and `total_error` (sum of the per-pixel error inside the region, 0..pixels).
     Returns an empty list when nothing reaches the threshold.
     """
     if count < 1:
@@ -81,11 +81,11 @@ def worst_regions(
                 "width": int(max_col - min_col),
                 "height": int(max_row - min_row),
                 "pixels": int(region.area),
-                "meanError": float(values.mean()),
-                "totalError": float(values.sum()),
+                "mean_error": float(values.mean()),
+                "total_error": float(values.sum()),
             }
         )
-    regions.sort(key=lambda item: item["totalError"], reverse=True)
+    regions.sort(key=lambda item: item["total_error"], reverse=True)
     return regions[:count]
 
 

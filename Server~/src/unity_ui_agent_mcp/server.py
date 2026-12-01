@@ -284,7 +284,7 @@ async def compare_to_target(
 ) -> dict[str, Any]:
     """Capture the UI at the target size and compare it with the mockup.
 
-    Returns ssim (structural similarity, 1 = identical, clamped to 0..1) and pixelDiff
+    Returns ssim (structural similarity, 1 = identical, clamped to 0..1) and pixel_diff
     (mean difference per channel, 0 = identical, 1 = opposite). The mockup is scaled to the
     capture size when they differ. Use it after each change to see how close the UI is.
     """
@@ -296,14 +296,13 @@ async def compare_to_target(
         raise ToolError(str(exc)) from exc
     return {
         "ssim": ssim,
-        "pixelDiff": max(0.0, min(1.0, diff)),
+        "pixel_diff": max(0.0, min(1.0, diff)),
         "width": captured["width"],
         "height": captured["height"],
         "file": captured["file"],
     }
 
 
-# structured_output=False: the result mixes text and an image, which has no JSON schema.
 @server.tool(structured_output=False)
 async def diff_to_target(
     reference_path: Annotated[str, Field(description="Absolute path of the mockup on disk (PNG or JPG), the same image given to set_target_design.")],
@@ -311,7 +310,7 @@ async def diff_to_target(
     """Capture the UI at the target size and show where it differs from the mockup.
 
     Returns the five worst regions as JSON (x, y, width, height in pixels, plus pixels,
-    meanError and totalError, each error 0..1) and a heat map image: black where the UI matches
+    mean_error and total_error, each error 0..1) and a heat map image: black where the UI matches
     the mockup, red to yellow where it differs most. Fix the regions listed first.
     """
     reference, rendered, captured = await _capture_against_mockup(reference_path)
@@ -344,6 +343,9 @@ async def _capture_against_mockup(reference_path: str) -> tuple[bytes, bytes, di
     captured = await _call("capture_game_view", {})
     rendered = base64.b64decode(captured["pngBase64"])
     return align_reference(mockup, rendered), rendered, captured
+
+
+# structured_output=False: the result mixes text and an image, which has no JSON schema.
 @server.tool(structured_output=False)
 async def capture_game_view(
     width: Annotated[int | None, Field(ge=16, le=4096, description="Defaults to the Canvas Scaler reference width.")] = None,
