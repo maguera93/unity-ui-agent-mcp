@@ -3,3 +3,19 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T13:24:35.5562697+01:00
+  by: haiku-sp1-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T13:25:11.9717017+01:00
+  by: haiku-sp1-server
+  type: checkpoint
+  done: ["error_map(reference, rendered): error por pixel en 0..1 (media de canales RGB)", "diff_heatmap(reference, rendered): PNG negro->rojo->amarillo", "Tests de mapa de error, mapa de calor y tamaños distintos; ruff y pytest en verde (41 passed)"]
+  files: [Server~/src/unity_ui_agent_mcp/compare.py, Server~/tests/test_compare.py]
+  commit: fcee03d83944c6e23759c2be5f96f8b336bd2511
+- at: 2026-12-01T13:25:12.016113+01:00
+  by: haiku-sp1-server
+  type: status
+  from: in_progress
+  to: review

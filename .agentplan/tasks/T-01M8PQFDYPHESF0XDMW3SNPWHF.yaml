@@ -2,7 +2,7 @@ id: T-01M8PQFDYPHESF0XDMW3SNPWHF
 key: H2.4.1
 story: S-01M8PQCVV27KZRR7PG4VRHWB9A
 title: Reescalar la captura en C# (max_side)
-status: approved
+status: in_progress
 priority: 1
 depends_on:
   - id: T-01M8PTVWDA6149HE4HYND4PF66

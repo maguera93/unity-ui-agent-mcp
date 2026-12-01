@@ -2,7 +2,7 @@ id: T-01M8PQFDX6ZC2GF3FCR1MYPM42
 key: H2.3.2
 story: S-01M8PQCVSX2EKC8VPNVRQR889R
 title: Detectar las N regiones con más error
-status: approved
+status: in_progress
 priority: 1
 depends_on:
   - id: T-01M8PQFDX6TS7G8ZAB3R4M1JH3

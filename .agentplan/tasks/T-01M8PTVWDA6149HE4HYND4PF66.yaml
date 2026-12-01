@@ -2,7 +2,7 @@ id: T-01M8PTVWDA6149HE4HYND4PF66
 key: H2.1.4
 story: S-01M8PQCVQ43BFV6G8AY66D3M1J
 title: Renderizar la captura a la resolución del objetivo
-status: in_progress
+status: done
 priority: 1
 depends_on:
   - id: T-01M8PQFDTCHAEEC35Q7JT4RWR4
@@ -14,5 +14,15 @@ files_hint: [Editor/Commands/CaptureCommands.cs, "Tests/Editor/**"]
 acceptance:
   - Con un objetivo fijado, capture_game_view devuelve un PNG del mismo ancho y alto que el mockup (test EditMode)
 assignee: haiku-sp1-editor
+result:
+  commit: 7e7bd5ba2e566191acd925e6447da393eb72eb4f
+  notes: "Hecho: capture_game_view toma el tamaño del objetivo (TargetCommands.Current) si no se pasan width/height; width/height explícitos mandan; error accionable si el objetivo supera 4096 px. Tests: 3 nuevos en Tests/Editor/CaptureTargetTests.cs (tamaño del objetivo en el PNG real, explícito gana, límite). EditMode 32/32 en 6000.3.10f1 y 32/32 en 2021.3.28f1. Autocrítica: un objetivo menor de 16 px se recorta al mínimo de captura y no coincide con el mockup; no se prueba Prefab Mode; capturar un objetivo grande sin pasar tamaño consume memoria de RenderTexture. Sin push."
+  usage:
+    duration_min: 10
+    review_min: 6
+    mcp_calls: 2
+    mcp_chars: 88
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T19:18:24.0422215+01:00
+completed_at: 2026-12-01T13:25:45.1021949+01:00

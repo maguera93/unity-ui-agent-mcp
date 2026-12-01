@@ -14,3 +14,17 @@
   done: [capture_game_view usa el tamaño del objetivo por defecto (DefaultResolution) si no hay width/height; error accionable si el objetivo supera 4096, "Tests/Editor/CaptureTargetTests.cs con 3 tests (código escrito, NO ejecutado: Unity parado por orden del orquestador)"]
   next: Esperar aviso del orquestador para ejecutar tests en 6000.3.10f1 y 2021.3.28f1; luego commit y complete_task
   files: [Editor/Commands/CaptureCommands.cs, Tests/Editor/CaptureTargetTests.cs, Tests/Editor/CaptureTargetTests.cs.meta]
+- at: 2026-12-01T13:19:15.497485+01:00
+  by: haiku-sp1-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T13:25:45.1033866+01:00
+  by: opus-sp1-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T13:25:45.1530393+01:00
+  by: opus-sp1-orq
+  type: comment
+  text: "Aprobada: Diff leído. Copia limpia de de91b39: U6 32/32 x3, U2021 32/32, 0 error/warning CS. Cumple el criterio (PNG del tamaño del mockup, test EditMode). XML en side-session-notes/…/SP1-resultados/H2.1.4."
