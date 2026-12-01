@@ -3,3 +3,17 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T16:42:31.2261335+01:00
+  by: haiku-sp2-evals-runner
+  type: checkpoint
+  done: ["Reinicio implementado en Evals~/run_eval.py (reset_scene + bridge_post por HTTP, sin tocar Editor/ ni Server~). El bridge no tiene comando de escena nueva/abrir: se usa get_hierarchy + delete_object. Commit 736baecfcb2fe1d5010b6b6a232d1d93bb7d2399. pytest: 53 passed. Pendiente: complete_task."]
+- at: 2026-12-01T16:42:33.5483618+01:00
+  by: haiku-sp2-evals-runner
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T16:42:36.959886+01:00
+  by: haiku-sp2-evals-runner
+  type: status
+  from: in_progress
+  to: review

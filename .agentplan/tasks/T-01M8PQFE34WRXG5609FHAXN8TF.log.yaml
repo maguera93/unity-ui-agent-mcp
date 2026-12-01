@@ -3,3 +3,31 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T16:39:31.3792937+01:00
+  by: haiku-sp2-evals-runner
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T16:41:21.3522053+01:00
+  by: haiku-sp2-evals-runner
+  type: checkpoint
+  done: ["Evals~/run_eval.py + Evals~/tests/test_run_eval.py + Evals~/.gitignore (runs/). Commit 07b21cbf20f60fb0f1f697679896747462d537ee. pytest Evals~/tests: 45 passed. Dry-run CLI verificado (10 casos, exit 0). Pendiente: complete_task."]
+- at: 2026-12-01T16:41:21.4031215+01:00
+  by: haiku-sp2-evals-runner
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T16:44:05.7145724+01:00
+  by: opus-sp2-orq
+  type: status
+  from: review
+  to: approved
+- at: 2026-12-01T16:44:05.737053+01:00
+  by: opus-sp2-orq
+  type: comment
+  text: |-
+    Rechazada: Verificado sobre copia limpia (git archive 736baec): pytest Evals~/tests 53 passed y --dry-run recorre los 10 casos con exit 0. El protocolo del bridge coincide con unity_client.py. Rechazo por tres defectos que invalidan la ejecución real:
+    1) El agente no ve el mockup. Ninguna tool del MCP devuelve la imagen de referencia (set_target_design devuelve un dict; diff_to_target, un mapa de diferencias; capture_game_view, la captura) y --allowedTools solo permite mcp__unity-ui-agent, así que en -p se deniega Read. Arreglo: --allowedTools "mcp__unity-ui-agent" "Read" y, en build_prompt, un paso 0: «Abre el mockup con Read (ruta absoluta) y descríbete su estructura antes de construir».
+    2) tool_calls sale siempre None: con --output-format json no llega la conversación. Arreglo: usa --output-format stream-json --verbose (en -p, stream-json exige --verbose). Guarda la salida cruda como <id>.claude.jsonl, cuenta los bloques tool_use de los eventos type=assistant (message.content[]) y saca num_turns, usage, result e is_error del último evento type=result. Añade tests con una salida de ejemplo de varias líneas.
+    3) El SSIM y el éxito dependen de lo que declara el propio agente. La regla evals exige una nota medida, sin intervención. Arreglo: al terminar cada caso, el runner mide él mismo. Captura por el bridge (capture_game_view) y calcula el SSIM con la misma función que compare_to_target (align_reference + ssim_score de Server~/src/unity_ui_agent_mcp/compare.py, que usa numpy y skimage). Ejecútalo en el entorno de Server~ con un helper nuevo, Evals~/measure_case.py, lanzado como `uv run --directory Server~ python <ruta>/measure_case.py --mockup ... --port ...`, que imprima JSON. Guarda ssim (medido) y ssim_reported (el del agente); success = ssim medido >= 0.95, sin timeout ni is_error. Tests del helper con dos PNG (idénticos → 1.0) sin Unity, más un test del runner con el medidor simulado.
+    Documenta el formato final (format_version 2) en las notas. H3.2.3 (T-01D6Q9CY) sigue en review: su reinicio por get_hierarchy + delete_object es correcto, la validaré junto con esta.

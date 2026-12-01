@@ -13,5 +13,33 @@ acceptance:
 spec: |-
   Documentar cómo se autentica claude -p y cómo se arranca Unity con el proyecto de evaluación y el bridge. La ejecución real gasta tokens: la lanza el humano.
 assignee: haiku-sp2-evals-runner
+result:
+  commit: 07b21cbf20f60fb0f1f697679896747462d537ee
+  notes: |-
+    HECHO. Ficheros: Evals~/run_eval.py, Evals~/tests/test_run_eval.py, Evals~/.gitignore (runs/). Verificado: pytest Evals~/tests -> 45 passed (incluye validate_cases); python Evals~/run_eval.py --dry-run -> 10 casos, exit 0, summary.json generado.
+
+    FORMATO DE SALIDA (lo necesita report.py): carpeta --out (por defecto Evals~/runs/<UTC>, ignorada) con summary.json y <id>.json por caso. Ademas <id>.claude.json (salida cruda de claude) y <id>.mcp.json en modo real.
+    summary.json = {format_version: 1, dry_run: bool, started_at, finished_at (ISO UTC), similarity_threshold: 0.95, max_rounds: 8, summary: {total, succeeded, failed, not_evaluated, duration_s, tokens_total, tool_calls_total (null si no medido)}, cases: [caso...]}.
+    caso = {id, mode: "real"|"dry-run", dry_run: bool, success: true|false|null (null = no evaluado), ssim: float|null, rounds: int|null, duration_s: float, tool_calls: int|null, tokens: {input, output, cache_read, cache_creation, total}|null, num_turns: int|null, exit_code: int|null, timed_out: bool, errors: [str], agent_result: str|null}.
+    Exit code del runner: 0 si todos success true (o dry-run); 1 si alguno falla; 2 error de uso/entorno.
+
+    COMANDO REAL (lo lanza el humano; consume tokens; Unity abierto con Evals~/UnityProject y el bridge en 6400, sin otro Unity):
+    python Evals~\run_eval.py --out Evals~\runs\real-AAAAMMDD --timeout 900 [--cases case-01-login-movil] [--model <id>]
+    (necesita claude y uv en PATH; o --claude-bin / --uv-bin).
+
+    AUTOCRITICA / RIESGOS:
+    1) tool_calls es null en modo real: --output-format json no trae la lista de tool_use. Para medirlo hay que cambiar a stream-json --verbose (decision para el orquestador; no lo cambio sin pedirlo).
+    2) ssim, rounds y success vienen de la ULTIMA linea JSON que escribe el agente, no del MCP. Si el agente no la deja, success queda en false y se anota error. No es una medida independiente del ssim.
+    3) En dry-run tool_calls=0 y tokens=0 son ficticios: report.py debe fijarse en dry_run / success null.
+    4) La escena no se reinicia todavia: eso es H3.2.3 (T-01D6Q9CY), que va encadenada.
+    5) No se ha ejecutado claude real ni Unity con el runner: coste y estado de Unity. Los tests simulan subprocess.
+    6) Windows: which resuelve claude.cmd; se lanza la ruta resuelta. No probado con claude real.
+    Lo que no cubre: modo real end-to-end, medida de llamadas a tools.
+  usage:
+    duration_min: 2
+    review_min: 3
+    mcp_calls: 2
+    mcp_chars: 94
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:10.4379261+01:00
