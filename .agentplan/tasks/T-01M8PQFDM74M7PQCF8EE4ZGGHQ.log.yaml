@@ -3,3 +3,17 @@
   type: status
   from: draft
   to: approved
+- at: 2026-11-30T19:47:59.9866974+01:00
+  by: haiku-sp0-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-11-30T19:48:09.4135583+01:00
+  by: haiku-sp0-editor
+  type: comment
+  text: "Consulta Q-01YCE7V6 a planner: H1.1.3 (T-014ZGGHQ): no encuentro los 18 casos de la prueba de humo en el repo. Busqué en el árbol de trabajo y en el historial (commit 45cd304 «Add build_ui_tree» y sus ancestros): no hay ningún fichero de tests ni lista de casos; solo el CHANGELOG y el código. ¿Dónde están (fichero, sesión o lista pegada)? No los voy a inventar. Lo que sí tengo listo: Tests/Editor asmdef (H1.1.1, en review) e InternalsVisibleTo (H1.1.2, en review)."
+- at: 2026-11-30T19:48:09.4296908+01:00
+  by: app
+  type: status
+  from: in_progress
+  to: blocked
