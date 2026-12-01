@@ -2,8 +2,21 @@ id: T-01M8PQFDQSFB0W8F1ZEGF4SARY
 key: H1.3.1
 story: S-01M8PQCVM7YF4PQ7BKAY7GM4SM
 title: Crear workflow de Python (pytest y ruff)
-status: approved
+status: done
 priority: 1
+depends_on: [T-01M8PQFDP8RW9VY21DGZ5RX4NF, T-01M8PQFDP8JJ1V1YE2VR4ASB0N]
 tags: [sprint-0]
+files_hint: [.github/workflows/python.yml]
+assignee: haiku-sp0-docs
+result:
+  commit: 0b09dc7
+  notes: ".github/workflows/python.yml: uv sync --locked, ruff check y pytest en Server~, matriz 3.10/3.12. Verificado en copia de claude/sp0-server-2685b5 sin fusionar: ruff ok, 21 passed. Autocrítica: actionlint no disponible; solo YAML validado. No se ejecutó en GitHub Actions. Pendiente en master: el job se ejecutará al hacer push."
+  usage:
+    duration_min: 3
+    review_min: 8
+    mcp_calls: 2
+    mcp_chars: 86
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:10.0730632+01:00
+completed_at: 2026-12-01T08:34:59.63227+01:00

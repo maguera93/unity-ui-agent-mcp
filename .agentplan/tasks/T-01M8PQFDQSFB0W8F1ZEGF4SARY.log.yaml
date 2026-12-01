@@ -3,3 +3,28 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T08:23:25.0762132+01:00
+  by: haiku-sp0-docs
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T08:23:38.9688809+01:00
+  by: haiku-sp0-docs
+  type: checkpoint
+  done: ["Creado .github/workflows/python.yml: uv sync --locked, ruff check y pytest en Server~ con matriz 3.10/3.12", "Verificado en copia local de claude/sp0-server-2685b5 (sin fusionar): uv sync --locked, ruff check (ok) y pytest 21 passed", YAML valido; actionlint no disponible en el entorno]
+  next: Commit del workflow y completar H1.3.1
+  files: [.github/workflows/python.yml]
+- at: 2026-12-01T08:26:31.9656191+01:00
+  by: haiku-sp0-docs
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T08:34:59.6333896+01:00
+  by: opus-sp0-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T08:34:59.6692774+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Aprobada: python.yml revisado: push a master y PR filtrados por Server~/**, permisos de solo lectura, matriz 3.10/3.12, uv sync --locked, ruff y pytest. Depende de que uv.lock y los tests de la rama server lleguen a master. Sin actionlint: se verá en el primer PR."

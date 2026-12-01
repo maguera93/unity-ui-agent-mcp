@@ -1,0 +1,96 @@
+name: Unity Editor tests
+
+# Runs the Editor EditMode tests in a Unity test host project.
+# It needs a Unity license in the UNITY_LICENSE secret. Without it the job is skipped, not failed.
+
+on:
+  push:
+    branches: [master]
+    paths: ["Editor/**", "Tests/**", "TestHost~/**", ".github/workflows/unity.yml"]
+  pull_request:
+    paths: ["Editor/**", "Tests/**", "TestHost~/**", ".github/workflows/unity.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # 'secrets' cannot be read in a job-level 'if', so the check runs in its own job and passes its result on.
+  license-check:
+    name: Check for Unity license
+    runs-on: ubuntu-latest
+    outputs:
+      has_license: ${{ steps.check.outputs.has_license }}
+    steps:
+      - id: check
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -n "$UNITY_LICENSE" ]; then
+            echo "has_license=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_license=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::UNITY_LICENSE is not set; skipping the Unity tests."
+          fi
+
+  editmode-tests:
+    name: EditMode tests (Unity ${{ matrix.unity-version }})
+    needs: license-check
+    if: needs.license-check.outputs.has_license == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        unity-version: ["2021.3.28f1", "6000.3.10f1"]
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      # The checkout goes to 'package' so that the test host can sit next to it in the workspace.
+      # game-ci runs Unity in Docker and only mounts $GITHUB_WORKSPACE, so the host must live there,
+      # and its package dependency must be a relative path that resolves inside the container too.
+      - uses: actions/checkout@v4
+        with:
+          path: package
+
+      # TestHost~ must not live inside the package folder (Unity 6000 gives 12/17 there, D-01EGF616).
+      # Copy the host to $GITHUB_WORKSPACE/unity-host and point the package at ../../package.
+      - name: Prepare test host outside the package
+        shell: bash
+        run: |
+          dest="$GITHUB_WORKSPACE/unity-host"
+          src="$GITHUB_WORKSPACE/package/TestHost~"
+          rm -rf "$dest"
+          mkdir -p "$dest"
+          cp -r "$src/Assets" "$src/Packages" "$src/ProjectSettings" "$dest/"
+          if [ -f "$src/.vsconfig" ]; then cp "$src/.vsconfig" "$dest/"; fi
+          sed -i 's#"file:../.."#"file:../../package"#' "$dest/Packages/manifest.json"
+          grep -q '"file:../../package"' "$dest/Packages/manifest.json"
+
+      - name: Cache Library
+        uses: actions/cache@v4
+        with:
+          path: unity-host/Library
+          key: Library-${{ matrix.unity-version }}-${{ hashFiles('package/TestHost~/Packages/manifest.json', 'package/TestHost~/ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library-${{ matrix.unity-version }}-
+
+      - name: Run EditMode tests
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: unity-host
+          unityVersion: ${{ matrix.unity-version }}
+          testMode: EditMode
+          githubToken: ${{ secrets.GITHUB_TOKEN }}
+          artifactsPath: test-results
+          checkName: Unity EditMode test results
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-editmode-results-${{ matrix.unity-version }}
+          path: test-results

@@ -1,12 +1,26 @@
 id: T-01M8PQFDM74M7PQCF8EE4ZGGHQ
 key: H1.1.3
 story: S-01M8PQCVHBYZNZY1YXB2G1TXJQ
-title: Portar los 18 casos de la prueba de humo
-status: approved
+title: H1.1.3 · Portar los 17 casos de la prueba de humo
+status: done
 priority: 1
 depends_on: [T-01M8PQFDM640VZ6NN2EGGWS5K2, T-01M8PQFDM7WKNYHVJW8NQAB6YV]
 tags: [sprint-0]
+files_hint: ["Tests/Editor/**"]
 acceptance:
-  - Los 18 casos pasan en el Test Runner en 2021.3 y en Unity 6
+  - Los 17 casos pasan en batchmode (-runTests -testPlatform EditMode) con Unity 2021.3.28f1 y con Unity 6000.x sobre TestHost~; se adjuntan los XML de resultados
+spec: |-
+  Portar a Unity Test Framework los 18 casos de la prueba de humo de la sesión en la que se añadió build_ui_tree. Si no encuentras los casos en el repo, pídelos con ask(to=planner) antes de inventarlos.
+assignee: haiku-sp0-editor
+result:
+  commit: 5f4529f
+  notes: "Tests/Editor/UiAgentSmokeTests.cs: 17 casos (el 18.º era «ALL PASSED»), [Test] y [UnityTest] para HTTP. Resultados: 2021.3.28f1 17/17 y 6000.3.10f1 17/17, ambos sobre una copia limpia de TestHost~ (XML en la carpeta scratchpad de la sesión: copy21.xml, copy6_a.xml); 0 avisos CS en 2021. Diferencia con «18»: el 18.º era el agregado, no un test. Causa del 12/17 anterior: no era el paquete ni el port: ejecutar Unity 6 in situ sobre TestHost~ ya convertido a 2021 corrompía el host (upgrade en disco + Library reconstruida); en una copia limpia el prefab se carga bien. Autocrítica: el commit 5f4529f dice 12/17 en su mensaje; el resultado válido es 17/17. Riesgo: quien ejecute Unity 6 sobre TestHost~ debe usar copia, o restaurar el host con git checkout. No cubre InternalsVisibleTo en 6000 (ya lo prueban estos tests)."
+  usage:
+    duration_min: 11
+    review_min: 4
+    mcp_calls: 20
+    mcp_chars: 20746
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:09.960633+01:00
+completed_at: 2026-12-01T08:43:40.9050024+01:00

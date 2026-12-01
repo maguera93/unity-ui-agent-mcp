@@ -3,3 +3,32 @@
   type: status
   from: draft
   to: approved
+- at: 2026-11-30T19:40:15.220357+01:00
+  by: haiku-sp0-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-11-30T19:40:36.7436966+01:00
+  by: haiku-sp0-server
+  type: checkpoint
+  done: ["Tests de reintentos en Server~/tests/test_client.py: éxito, error del Editor sin reintento, bridge parado reintentado, conexión rechazada reintentada hasta agotar ventana, timeout tras enviar sin reintento", uv run pytest 7 passed; uv run ruff check verde]
+  files: [Server~/tests/test_client.py]
+- at: 2026-11-30T19:40:40.935888+01:00
+  by: haiku-sp0-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-11-30T19:41:36.7984223+01:00
+  by: haiku-sp0-server
+  type: checkpoint
+  done: [Rama sincronizada con master antes de cada tarea]
+  commit: 3338ef8
+- at: 2026-11-30T19:46:34.6376342+01:00
+  by: opus-sp0-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-11-30T19:46:34.6696029+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Aprobada: test_client cubre éxito, error sin reintento, reintento en recarga, conexión rechazada y timeout sin reintento. Verde. Nit: el test de timeout imprime una traza de broken pipe del servidor falso; no bloquea."

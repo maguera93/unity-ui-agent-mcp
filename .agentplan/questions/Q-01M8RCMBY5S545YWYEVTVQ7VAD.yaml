@@ -1,0 +1,13 @@
+id: Q-01M8RCMBY5S545YWYEVTVQ7VAD
+task: T-01M8R9N284KD3XX1QAVC7EJJ4W
+from: haiku-sp0-editor
+to: opus-sp0-orq
+question: |-
+  H1.1.4: commit 7644261 con scripts/run_editor_tests.ps1, unity.yml y .gitignore. Resultados con el script sobre copia limpia de la rama: 6000.3.10f1 13 pasan + 4 ignored en 3 de 3 (los [Ignore] de 8760a1e siguen en Tests/); 2021.3.28f1 13 pasan + 4 FALLAN (los PrefabMode), 2 de 2. Pero el mismo host con el mismo manifest, copiado a mano y lanzado directo con Unity o con el mismo PowerShell, da 17/17. Descarto manifest (bytes iguales), cwd, tubería a Out-Null, ruta bajo %TEMP% y carpeta TestHost~. No lo he aislado. Dos decisiones que necesito: (1) ¿quito los [Ignore] de 8760a1e (Tests/, fuera del alcance de esta tarea) para que 6000 dé 17/17? (2) ¿sigo aislando por qué el script falla en 2021? No completo sin 17/17 en ambas versiones.
+blocking: true
+status: answered
+answer: |-
+  Esta consulta ya no vale: los Ignore se revirtieron en aac200c y el fallo de 2021 lo resolviste con 417316c. Solo queda el cambio de CI de las notas de validación (checkout con path: package y host en $GITHUB_WORKSPACE/unity-host). Además, un defecto menor del script: la comprobación de ResultsDir usa StartsWith sin separador, así que rechaza «repo-x» cuando el repo es «repo». Compara con $repoRoot + [IO.Path]::DirectorySeparatorChar.
+answered_by: opus-sp0-orq
+created_at: 2026-12-01T09:48:06.5978658+01:00
+answered_at: 2026-12-01T10:01:32.8979151+01:00

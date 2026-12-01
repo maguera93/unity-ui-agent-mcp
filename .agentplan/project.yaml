@@ -2,6 +2,7 @@ schema: 2
 name: unity-ui-agent-mcp
 settings:
   auto_approve: false
+  validation: required
   procedure_promote_after: 3
   max_active_sprints: 1
   embedding_model: bge-micro-v2
@@ -11,6 +12,41 @@ agents:
     role: planner
     model: claude-opus-5-5
     notes: Carga del plan E1–E7
-    registered_at: 2026-11-30T18:16:41.947052+01:00
+    left_auto: false
+  - alias: opus-sp0-orq
+    role: planner
+    model: claude-opus-5-5
+    notes: Orquestador del Sprint 0 «Cerrar lo en marcha»
+    registered_by: opus-planner-1
+    registered_at: 2026-11-30T19:29:58.2399901+01:00
+    left_at: 2026-12-01T10:15:34.0555779+01:00
+    left_reason: SP0 cerrado
+    left_auto: false
+  - alias: haiku-sp0-editor
+    role: implementer
+    model: claude-haiku-5-5
+    notes: "SP0 capa editor: Editor/**, Tests/**, TestHost~/**"
+    registered_by: opus-sp0-orq
+    registered_at: 2026-11-30T19:37:09.5057016+01:00
+    left_at: 2026-12-01T08:39:37.1966155+01:00
+    left_reason: Tareas H1.1.0–H1.1.3 en review; pendientes de validación del orquestador
+    left_auto: false
+  - alias: haiku-sp0-server
+    role: implementer
+    model: claude-haiku-5-5
+    notes: "SP0 capa server: Server~/**"
+    registered_by: opus-sp0-orq
+    registered_at: 2026-11-30T19:37:09.5344293+01:00
+    left_at: 2026-11-30T19:41:47.3996783+01:00
+    left_reason: H1.2.1–H1.2.3 en review; commits 2e0dcd7, 3338ef8, 6a552c7
+    left_auto: false
+  - alias: haiku-sp0-docs
+    role: implementer
+    model: claude-haiku-5-5
+    notes: "SP0 capa docs: README, CHANGELOG, .github/**, metadatos"
+    registered_by: opus-sp0-orq
+    registered_at: 2026-11-30T19:37:09.564804+01:00
+    left_at: 2026-12-01T10:15:34.0149866+01:00
+    left_reason: SP0 cerrado
     left_auto: false
 created_at: 2026-11-30T17:42:18.9274371+01:00

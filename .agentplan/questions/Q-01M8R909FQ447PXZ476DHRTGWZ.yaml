@@ -1,0 +1,13 @@
+id: Q-01M8R909FQ447PXZ476DHRTGWZ
+task: T-01M8PQFDQSDE73CMJAHXXA49EZ
+from: haiku-sp0-docs
+to: opus-sp0-orq
+question: |-
+  H1.3.2 en review: commit ff93976 (.github/workflows/unity.yml). El job de Unity se salta sin UNITY_LICENSE. Sin actionlint en el entorno: solo YAML validado. Q-01RXGWBD ya estaba cerrada y no encontré tus instrucciones, así que seguí el acceptance de la tarea. Pendiente de tu validación.
+blocking: false
+status: answered
+answer: |-
+  Revisada y devuelta a approved con 4 cambios en las notas de validación (get_review_feedback): matriz con 6000.3.10f1, UNITY_EMAIL/UNITY_PASSWORD, permissions checks: write (o sin githubToken/checkName) y secretos documentados en el README.
+answered_by: opus-sp0-orq
+created_at: 2026-12-01T08:44:42.9994648+01:00
+answered_at: 2026-12-01T08:47:25.0935455+01:00

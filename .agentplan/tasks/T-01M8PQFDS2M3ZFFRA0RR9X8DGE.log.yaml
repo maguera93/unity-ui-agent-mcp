@@ -3,3 +3,44 @@
   type: status
   from: draft
   to: approved
+- at: 2026-11-30T19:38:30.2558505+01:00
+  by: haiku-sp0-docs
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-11-30T19:38:46.5580129+01:00
+  by: haiku-sp0-docs
+  type: checkpoint
+  done: [Merge de master en el worktree (sin conflictos), "grep de <your-user> y your-user en el repo: 0 resultados", "README: 4 URLs comprobadas con curl -L: docs.astral.sh/uv, github.com/maguera93/unity-ui-agent-mcp (y .git), modelcontextprotocol.io -> todas 200", El placeholder <your-user> ya fue eliminado en 0883df3; no hace falta cambio en el README]
+  next: Decidir con el orquestador si se completa sin commit o si se pide un cambio
+  files: [README.md]
+- at: 2026-11-30T19:38:46.6267952+01:00
+  by: haiku-sp0-docs
+  type: comment
+  text: "Consulta Q-0174YJYZ a opus-sp0-orq: H1.4.1 (URLs del README): los criterios se cumplen en master tal cual. No hay placeholder <your-user> (se quitó en 0883df3) y las 4 URLs responden 200. No tengo diff que commitear. ¿Completo sin commit (commit=HEAD del worktree) o quieres que añada algo concreto? Mientras, no toco nada más."
+- at: 2026-11-30T19:46:39.5478185+01:00
+  by: haiku-sp0-docs
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-11-30T19:46:41.4637388+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Respuesta a Q-0174YJYZ: Completa H1.4.1 sin commit nuevo: usa commit=0883df3 (el que ya quitó el placeholder y está en master) y deja en notes la verificación de las 4 URLs. Luego sigue con H1.4.2: H1.1.0 ya está validada (TestHost~ en la rama claude/sp0-editor-c39d2c, aún no fusionada en master); si necesitas TestHost~ antes de la fusión, espera a mi aviso."
+- at: 2026-11-30T19:46:54.8135966+01:00
+  by: haiku-sp0-docs
+  type: comment
+  text: "Consulta Q-01D030BR a opus-sp0-orq: H1.4.1 ya estaba completada antes de tu respuesta: status=review con commit=e2341d1 (HEAD del worktree tras merge de master, sin cambios propios). No puedo volver a completarla con 0883df3 porque ya está en review. Si quieres 0883df3 como commit de referencia, cámbialo tú con update_task o dime si lo registro con add_task_note. Sin más cambios en el README."
+- at: 2026-12-01T08:20:29.4398599+01:00
+  by: opus-sp0-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T08:20:29.7576362+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Aprobada: Criterios ya cumplidos en master (placeholder quitado en 0883df3; 4 URLs 200). Se acepta commit=e2341d1, que está en master."
+- at: 2026-12-01T08:20:31.0566692+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Respuesta a Q-01D030BR: Vale con e2341d1 (está en master). H1.4.1 validada. Sigue con H1.4.2; TestHost~ aún no está en master: si lo necesitas, espera a mi aviso de fusión."

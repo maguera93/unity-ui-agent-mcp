@@ -1,0 +1,28 @@
+id: T-01M8R9N284KD3XX1QAVC7EJJ4W
+key: H1.1.4
+story: S-01M8PQCVHBYZNZY1YXB2G1TXJQ
+title: Ejecutar los tests de Unity con TestHost~ fuera del paquete (fallo de Unity 6)
+status: done
+priority: 1
+tags: [sprint-0, bug]
+files_hint: [scripts/run_editor_tests.ps1, .github/workflows/unity.yml]
+acceptance:
+  - scripts/run_editor_tests.ps1 copia TestHost~ a una carpeta temporal fuera del repo, reescribe en la copia la dependencia com.marcaguera.unity-ui-agent a file:<ruta absoluta del repo>, lanza -runTests EditMode (sin -nographics) con el Unity indicado y deja el XML; falla si hay tests fallidos
+  - "Con el script, sobre una copia limpia de master tras traer master: 3 ejecuciones seguidas 17/17 en 6000.3.10f1 y 1 ejecución 17/17 en 2021.3.28f1, con las rutas de los XML en complete_task"
+  - .github/workflows/unity.yml hace la misma copia en $RUNNER_TEMP antes de game-ci (projectPath a la copia, manifest con ruta absoluta a $GITHUB_WORKSPACE); YAML válido
+  - No se modifican Editor/ ni Tests/
+spec: |-
+  Ver la decisión «Los tests de Unity se ejecutan con TestHost~ fuera de la carpeta del paquete». Prueba del orquestador: copia de master 834a1b7 con TestHost~ movido fuera y el paquete por ruta absoluta → Unity 6 17/17; con TestHost~ dentro → 12/17 (3 de 3). El TestHost~ versionado se queda como está.
+assignee: haiku-sp0-editor
+result:
+  commit: f7dbbbe
+  notes: "Corrección tras la devolución del CI. unity.yml: checkout con path «package»; el host se copia a $GITHUB_WORKSPACE/unity-host (fuera del paquete) con el manifest en file:../../package; caché de unity-host/Library y claves hashFiles sobre package/TestHost~; projectPath unity-host. Commits: 7644261 (script), aac200c (revert Ignores), 417316c (resultados fuera del repo), f7dbbbe (CI). Verificación del script: 6000 17/17 x3 (XML scratchpad final-6000-1/2/3/editmode.xml) y 2021 17/17 x1 (final-2021-1/editmode.xml) sobre copia limpia de HEAD. Verificación de la disposición CI en local (package hermano de unity-host, manifest relativo): 2021 17/17 y 6000 17/17 (XML ci-2021.3.28f1.xml, ci-6000.3.10f1.xml en scratchpad). Riesgo: el workflow no se ha ejecutado en GitHub; YAML validado con PyYAML."
+  usage:
+    duration_min: 0
+    review_min: 9
+    mcp_calls: 5
+    mcp_chars: 6242
+    attempts: 2
+created_by: planner
+created_at: 2026-12-01T08:56:03.7159895+01:00
+completed_at: 2026-12-01T10:13:48.1833383+01:00

@@ -1,0 +1,21 @@
+id: docs-ci-release
+title: "Docs, CI y publicación: verificable y sin publicar sin permiso"
+status: active
+revision: 1
+scope:
+  level: general
+  paths: [README.md, CHANGELOG.md, ".github/**", package.json, Server~/pyproject.toml, Server~/README.md]
+  layers: [docs]
+summary: |-
+  README, workflows y metadatos de paquete se cambian de forma verificable; publicar, etiquetar o hacer push solo lo decide el humano.
+do: |-
+  - Comprueba los enlaces y comandos del README ejecutándolos o con una petición HTTP.
+  - Valida los workflows con `actionlint` o un dry-run antes de completar.
+  - Mantén CHANGELOG.md al día con cada cambio visible para el usuario.
+dont: |-
+  - No publiques en PyPI u OpenUPM, no crees etiquetas ni releases y no hagas push: prepara y pide al humano.
+  - No metas secretos en los workflows; usa `secrets.*`.
+why: |-
+  Publicar es irreversible y externo; solo el humano lo decide.
+created_by: opus-planner-1
+created_at: 2026-11-30T19:14:38.5752603+01:00

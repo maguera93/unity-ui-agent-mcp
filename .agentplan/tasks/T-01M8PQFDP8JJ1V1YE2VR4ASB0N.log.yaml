@@ -3,3 +3,27 @@
   type: status
   from: draft
   to: approved
+- at: 2026-11-30T19:40:43.4054053+01:00
+  by: haiku-sp0-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-11-30T19:41:32.586205+01:00
+  by: haiku-sp0-server
+  type: checkpoint
+  done: ["Server~/tests/test_tools.py: 14 tests de herramientas con el bridge falso (mapeo snake→camel, omisión de opciones no dadas, False/0 conservados, árbol UiNode anidado, PNG de capture_game_view, errores → ToolError, validación de UiNode)", uv run pytest 21 passed; uv run ruff check verde]
+  files: [Server~/tests/test_tools.py]
+- at: 2026-11-30T19:41:36.7554634+01:00
+  by: haiku-sp0-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-11-30T19:46:34.7177254+01:00
+  by: opus-sp0-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-11-30T19:46:34.7576142+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Aprobada: test_tools cubre mapeo snake→camel, omisión de opciones, false/0 conservados, build_ui_tree anidado, captura y errores. Verde. Riesgo anotado: mapeo duplicado UiNode/_ui_params, sin contraste con el bridge C# real."

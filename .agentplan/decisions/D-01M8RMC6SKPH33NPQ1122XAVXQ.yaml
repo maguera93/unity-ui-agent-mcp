@@ -1,0 +1,12 @@
+id: D-01M8RMC6SKPH33NPQ1122XAVXQ
+title: Una rama por sprint y una PR a master al cerrarlo
+status: active
+tags: [proceso, git, sprints]
+context: |-
+  En SP0 todo se fusionó directamente en master local (50 commits sin push ni revisión en GitHub). El humano quiere revisar cada sprint como una unidad.
+decision: |-
+  Cada sprint trabaja en la rama `sprint/spN`, creada desde master al arrancar el sprint. Las ramas de los implementadores se fusionan en `sprint/spN` (no en master) y el plan (.agentplan/) se commitea también ahí. Al cerrar el sprint, el orquestador principal hace push de la rama y abre una PR a master con una descripción simplificada en inglés. El merge de la PR lo hace el humano. Además, el orquestador principal mantiene la página de wiki `readme-final` con lo que aporta cada sprint, para redactar el README final del proyecto.
+consequences: |-
+  master solo cambia por PR. El checkout principal está en la rama del sprint activo y projectPath sigue siendo el checkout principal. Si un sprint arranca antes de fusionar la PR del anterior, su rama sale de la rama del sprint anterior. SP0 se movió a `sprint/sp0` a posteriori y master volvió a origin/master.
+created_by: planner
+created_at: 2026-12-01T12:03:27.7953677+01:00

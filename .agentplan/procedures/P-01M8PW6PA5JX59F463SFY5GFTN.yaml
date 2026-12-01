@@ -1,0 +1,22 @@
+id: P-01M8PW6PA5JX59F463SFY5GFTN
+kind: server-tests-fake-bridge
+title: Tests del servidor Python con el bridge HTTP falso
+status: verified
+tags: [server, tests]
+steps:
+  - Instalar uv (pip install uv si no está) y en Server~/ ejecutar uv sync
+  - Usar la fixture fake_bridge de tests/conftest.py (puerto efímero en 127.0.0.1) y respond_with(handler) para programar la respuesta
+  - Para errores del Editor, lanzar FakeBridgeError dentro del handler
+  - Para tools, monkeypatch de server.unity con el UnityClient de la fixture y llamar a la función directamente con asyncio.run
+  - Para reintentos, bajar uc.RETRY_INTERVAL y uc.RETRY_SECONDS con monkeypatch; para timeouts, bajar uc.REQUEST_TIMEOUT
+  - Verificar con uv run pytest y uv run ruff check en Server~/
+files: [Server~/tests/conftest.py, Server~/tests/test_client.py, Server~/tests/test_tools.py, Server~/pyproject.toml]
+pitfalls:
+  - "uv no viene instalado en el entorno Windows: instalar con pip"
+  - "pytest-asyncio no está en el proyecto: usar asyncio.run en tests síncronos"
+  - tests/ necesita __init__.py para importar desde .conftest
+  - Las tools se llaman directamente porque @server.tool() devuelve la función original
+uses: 1
+source_tasks: [T-01M8PQFDP8JJ1V1YE2VR4ASB0N]
+last_commit: 6a552c7
+updated_at: 2026-11-30T19:41:47.0027155+01:00

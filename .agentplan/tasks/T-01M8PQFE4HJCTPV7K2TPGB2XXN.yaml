@@ -4,6 +4,12 @@ story: S-01M8PQEE4C8BV2JNZNQNCDGTGY
 title: Recoger las métricas de cada ejecución
 status: approved
 priority: 1
+depends_on:
+  - id: T-01M8PQFE34WRXG5609FHAXN8TF
+    type: implementation
 tags: [sprint-2]
+files_hint: [Evals~/report.py]
+spec: |-
+  Tokens y llamadas a tools salen de la salida JSON de claude -p (--output-format json); la nota, de compare_to_target al final de cada caso; el tiempo, del runner.
 created_by: planner
 created_at: 2026-11-30T18:19:10.4812359+01:00
