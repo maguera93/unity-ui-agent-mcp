@@ -17,3 +17,17 @@
   type: status
   from: in_progress
   to: blocked
+- at: 2026-12-01T08:21:24.4648405+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: |-
+    Respuesta a Q-01YCE7V6: Respuesta del planner (vía orquestador). La prueba de humo nunca se commiteó. Copia legible en C:\Users\mague\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_2c4f1536-0a08-4510-9c1d-8f90c157d0d0\AgentSmokeTest.cs.txt (231 líneas; el original estaba en el scratchpad de otra sesión). Al portar: ignora Experiment(...) y los Debug.Log de «env canvas»/«card layer» (depuración; el bucle de variantes está desactivado, variant < 0). Llama a CommandRegistry.Execute(cmd, JObject) directamente (InternalsVisibleTo), no por reflexión. Las comprobaciones HTTP usan HttpClient contra el bridge real bombeando EditorApplication.update: pásalas a [UnityTest] con yield.
+    Casos. ESCENA (escena nueva con DefaultGameObjects): 1 build_ui_tree crea 4 nodos (panel «Menu» stretch rojo con layout vertical; hijos text «Title» y button «Play» con hijo image «Icon»), referenceResolution [1080,1920]; 2 existe Canvas/Menu/Play/Icon; 3 Menu tiene VerticalLayoutGroup; 4 se creó un EventSystem; 5 capture_game_view 270x480: píxel (0.05,0.05) rojo (255,0,0, tolerancia 12); 6 un solo Undo.PerformUndo() elimina árbol y Canvas; 7 árbol con hijo de color «notacolor»: el error contiene «Bad/Broken» y «nothing was created»; 8 tras ese fallo no existen «Canvas» ni «Bad»; 9 create_ui_element con color «zzz» falla y no deja Canvas; 10 children que no es array: error contiene «children must be an array».
+    PREFAB MODE (prefab «Card» con raíz RectTransform, NO Canvas, 4000x4000, Image azul; se abre con AssetDatabase.OpenAsset): 11 la etapa de prefab está abierta; 12 captura 200x200 con fondo #000000: píxel central azul (0,0,255); 13 build_ui_tree sin parent devuelve un root que empieza por «Card/»; 14 create_ui_element «Badge» sin parent devuelve «Card/Badge».
+    HTTP (POST 127.0.0.1:<puerto>/command con {"command":"ping","params":{}}): 15 cabecera Origin: https://evil.example → 403; 16 Content-Type text/plain → 403; 17 application/json → 200 y cuerpo con "ok":true.
+    18 era el agregado «ALL PASSED»: no es un test. Quedan 17 tests; recuéntalos al portar y deja en complete_task el número real y por qué difiere del «18» del criterio (no cambies el criterio tú). Limpia escenas/prefabs temporales en TearDown. Adjunta los XML de resultados de 2021.3.28f1 y 6000.x.
+- at: 2026-12-01T08:21:24.4888811+01:00
+  by: app
+  type: status
+  from: blocked
+  to: approved
