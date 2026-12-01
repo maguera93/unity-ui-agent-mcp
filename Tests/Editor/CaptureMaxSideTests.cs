@@ -9,7 +9,7 @@ using UnityEngine;
 namespace MarcAguera.UnityUiAgent.Tests
 {
     /// <summary>
-    /// EditMode tests for capture_game_view's max_side: the longest side is scaled down to the limit,
+    /// EditMode tests for capture_game_view's maxSide: the longest side is scaled down to the limit,
     /// captures already within it are unchanged, and a limit below 16 px is rejected.
     /// </summary>
     [TestFixture]
@@ -43,7 +43,7 @@ namespace MarcAguera.UnityUiAgent.Tests
             {
                 ["width"] = 400,
                 ["height"] = 200,
-                ["max_side"] = 100,
+                ["maxSide"] = 100,
             });
 
             Assert.AreEqual(100, (int)result["width"]);
@@ -60,7 +60,7 @@ namespace MarcAguera.UnityUiAgent.Tests
             {
                 ["width"] = 64,
                 ["height"] = 32,
-                ["max_side"] = 100,
+                ["maxSide"] = 100,
             });
 
             Assert.AreEqual(64, (int)result["width"]);
@@ -73,7 +73,7 @@ namespace MarcAguera.UnityUiAgent.Tests
         {
             SetTarget(400, 200);
 
-            var result = CommandRegistry.Execute("capture_game_view", new JObject { ["max_side"] = 100 });
+            var result = CommandRegistry.Execute("capture_game_view", new JObject { ["maxSide"] = 100 });
 
             Assert.AreEqual(100, (int)result["width"]);
             Assert.AreEqual(50, (int)result["height"]);
@@ -85,10 +85,10 @@ namespace MarcAguera.UnityUiAgent.Tests
         {
             var error = Assert.Throws<ArgumentException>(() => CommandRegistry.Execute("capture_game_view", new JObject
             {
-                ["max_side"] = 8,
+                ["maxSide"] = 8,
             }));
 
-            StringAssert.Contains("max_side must be at least 16 pixels", error.Message);
+            StringAssert.Contains("maxSide must be at least 16 pixels", error.Message);
         }
 
         void SetTarget(int width, int height)

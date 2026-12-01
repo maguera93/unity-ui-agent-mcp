@@ -38,7 +38,7 @@ namespace MarcAguera.UnityUiAgent
                 ? JsonParams.Color(JsonParams.String(p, "background"))
                 : new Color(0.19f, 0.19f, 0.19f, 1f);
 
-            // max_side: scale the capture down so its longest side is at most this many pixels.
+            // maxSide: scale the capture down so its longest side is at most this many pixels.
             // The UI is laid out by its CanvasScaler, so rendering at the smaller size keeps the
             // same proportions. Captures already within the limit are not changed.
             var (width, height) = ApplyMaxSide(p, sourceWidth, sourceHeight);
@@ -63,15 +63,15 @@ namespace MarcAguera.UnityUiAgent
 
         static (int width, int height) ApplyMaxSide(JObject p, int width, int height)
         {
-            if (!JsonParams.Has(p, "max_side"))
+            if (!JsonParams.Has(p, "maxSide"))
             {
                 return (width, height);
             }
 
-            var maxSide = JsonParams.Int(p, "max_side", 0);
+            var maxSide = JsonParams.Int(p, "maxSide", 0);
             if (maxSide < 16)
             {
-                throw new ArgumentException($"max_side must be at least 16 pixels, got {maxSide}.");
+                throw new ArgumentException($"maxSide must be at least 16 pixels, got {maxSide}.");
             }
 
             var longest = Mathf.Max(width, height);
