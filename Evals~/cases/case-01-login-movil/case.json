@@ -1,0 +1,16 @@
+{
+  "id": "case-01-login-movil",
+  "mockup": "mockup.png",
+  "resolution": {
+    "width": 1080,
+    "height": 1920
+  },
+  "device": "movil-vertical",
+  "screen": "login",
+  "notes": "Pantalla de inicio de sesion con logo, dos campos y boton primario. Rejilla de referencia vertical.",
+  "origin": {
+    "type": "generado",
+    "source": "Evals~/cases/generate_mockups.py"
+  },
+  "license": "propia del repositorio"
+}

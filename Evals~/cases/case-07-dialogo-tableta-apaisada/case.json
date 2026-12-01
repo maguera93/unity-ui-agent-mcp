@@ -1,0 +1,16 @@
+{
+  "id": "case-07-dialogo-tableta-apaisada",
+  "mockup": "mockup.png",
+  "resolution": {
+    "width": 2048,
+    "height": 1536
+  },
+  "device": "tableta-apaisada",
+  "screen": "dialog",
+  "notes": "Dialogo de personaje sobre escena, con nombre del hablante, texto y dos opciones.",
+  "origin": {
+    "type": "generado",
+    "source": "Evals~/cases/generate_mockups.py"
+  },
+  "license": "propia del repositorio"
+}

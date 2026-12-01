@@ -1,0 +1,16 @@
+{
+  "id": "case-05-tienda-movil",
+  "mockup": "mockup.png",
+  "resolution": {
+    "width": 1080,
+    "height": 1920
+  },
+  "device": "movil-vertical",
+  "screen": "shop",
+  "notes": "Tienda en rejilla de 2 columnas con precios y barra inferior de oro. Solo 4 de 6 articulos caben (defecto conocido, ver notas del commit).",
+  "origin": {
+    "type": "generado",
+    "source": "Evals~/cases/generate_mockups.py"
+  },
+  "license": "propia del repositorio"
+}
