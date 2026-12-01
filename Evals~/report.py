@@ -80,7 +80,7 @@ def case_row(case: dict[str, Any], threshold: float) -> dict[str, Any]:
         "success_runner": case.get("success"),
         "ssim": ssim,
         "ssim_reported": _num(case.get("ssim_reported")),
-        "passed": (ssim >= threshold) if (evaluated and ssim is not None) else None,
+        "passed": None,  # se fija abajo, solo para casos evaluados
         "rounds": _num(case.get("rounds")),
         "duration_s": _num(case.get("duration_s")),
         "tool_calls": _num(case.get("tool_calls")),
@@ -97,10 +97,18 @@ def case_row(case: dict[str, Any], threshold: float) -> dict[str, Any]:
         for key in ("duration_s", "tool_calls", "tokens_total", "tokens_input", "tokens_output", "num_turns"):
             row[key] = None
         row["status"] = "no evaluado"
-    elif row["passed"] is None:
-        row["status"] = "sin SSIM"
     else:
-        row["status"] = "ok" if row["passed"] else "bajo umbral"
+        # Mismo criterio que run_eval.py: exito = SSIM >= umbral, sin timeout y con exit_code 0.
+        row["passed"] = bool(ssim is not None and ssim >= threshold
+                             and not row["timed_out"] and row["exit_code"] == 0)
+        if row["timed_out"]:
+            row["status"] = "timeout"
+        elif row["exit_code"] != 0:
+            row["status"] = "error de salida"
+        elif ssim is None:
+            row["status"] = "sin SSIM"
+        else:
+            row["status"] = "ok" if row["passed"] else "bajo umbral"
     return row
 
 
@@ -120,7 +128,8 @@ def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Agregados sobre los casos evaluados."""
     ev = [r for r in rows if r["evaluated"]]
     with_ssim = [r for r in ev if r["ssim"] is not None]
-    passed = [r for r in with_ssim if r["passed"]]
+    # El denominador es todo caso evaluado: un caso sin SSIM cuenta como fallo, no desaparece.
+    passed = [r for r in ev if r["passed"]]
 
     def col(key: str, source: list[dict[str, Any]]) -> list[float]:
         return [r[key] for r in source if r[key] is not None]
@@ -130,8 +139,8 @@ def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "cases_evaluated": len(ev),
         "cases_not_evaluated": len(rows) - len(ev),
         "cases_passed": len(passed),
-        "cases_failed": len(with_ssim) - len(passed),
-        "success_rate": round(len(passed) / len(with_ssim), 6) if with_ssim else None,
+        "cases_failed": len(ev) - len(passed),
+        "success_rate": round(len(passed) / len(ev), 6) if ev else None,
         "ssim": _stats(col("ssim", with_ssim)),
         "ssim_reported": _stats(col("ssim_reported", ev)),
         "rounds": _stats(col("rounds", ev)),
@@ -296,8 +305,9 @@ def to_markdown(report: dict[str, Any]) -> str:
         lines.append("Ningun caso evaluado: no hay metricas que agregar.")
     else:
         rate = agg["success_rate"]
-        lines.append(f"- Exito: {agg['cases_passed']}/{agg['cases_passed'] + agg['cases_failed']} con SSIM "
-                     f"(tasa {_fmt(rate * 100 if rate is not None else None, 1)} %)")
+        lines.append(f"- Exito: {agg['cases_passed']}/{agg['cases_evaluated']} casos evaluados "
+                     f"(tasa {_fmt(rate * 100 if rate is not None else None, 1)} %; "
+                     f"los casos sin SSIM o con timeout cuentan como fallo)")
         lines.append("")
         lines.append("| Metrica | Media | Minimo | Maximo | Total | Casos |")
         lines.append("|---|---:|---:|---:|---:|---:|")

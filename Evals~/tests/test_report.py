@@ -143,7 +143,40 @@ def test_threshold_pass_and_fail():
 def test_success_without_ssim_is_flagged():
     row = rp.case_row(make_case("x", ssim=None), 0.95)
     assert row["status"] == "sin SSIM"
-    assert row["passed"] is None
+    assert row["passed"] is False  # evaluado sin SSIM = fallo
+
+
+def test_evaluated_case_without_ssim_counts_as_failure_in_rate():
+    # Si el agente cae en casos sin SSIM, la tasa no debe subir.
+    cases = [make_case("ok", ssim=0.96)]
+    cases += [make_case(f"caida-{i}", ssim=None, success=False, exit_code=1, timed_out=False)
+              for i in range(3)]
+    agg = rp.build_report(make_summary(cases))["aggregate"]
+    assert agg["cases_evaluated"] == 4
+    assert agg["cases_passed"] == 1
+    assert agg["cases_failed"] == 3
+    assert agg["success_rate"] == 0.25
+
+
+def test_only_unevaluated_cases_give_no_rate():
+    agg = rp.build_report(make_summary([dry_case("d1"), dry_case("d2")], dry_run=True))["aggregate"]
+    assert agg["success_rate"] is None
+    assert agg["cases_failed"] == 0
+
+
+def test_timeout_with_high_ssim_does_not_pass():
+    row = rp.case_row(make_case("t", ssim=0.96, success=False, timed_out=True), 0.95)
+    assert row["passed"] is False
+    assert row["status"] == "timeout"
+    agg = rp.build_report(make_summary([make_case("t", ssim=0.96, success=False, timed_out=True)]))["aggregate"]
+    assert agg["cases_passed"] == 0
+    assert agg["success_rate"] == 0.0
+
+
+def test_nonzero_exit_with_high_ssim_does_not_pass():
+    row = rp.case_row(make_case("e", ssim=0.97, success=False, exit_code=2), 0.95)
+    assert row["passed"] is False
+    assert row["status"] == "error de salida"
 
 
 def test_missing_tokens_are_none_not_zero():
