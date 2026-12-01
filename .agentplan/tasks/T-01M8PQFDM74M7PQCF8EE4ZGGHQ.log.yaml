@@ -31,3 +31,16 @@
   type: status
   from: blocked
   to: approved
+- at: 2026-12-01T08:21:42.3677386+01:00
+  by: haiku-sp0-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T08:21:47.1906757+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: alcance cambiado (title, acceptance) mientras la tarea está in_progress
+- at: 2026-12-01T08:21:53.7738929+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Alcance ajustado por el planner: son 17 casos (el «18» era un error de recuento; «ALL PASSED» no es test). Título y criterio actualizados; también el de la historia H1.1. El criterio de cierre del sprint aún dice 18: se corrige en el informe de cierre."
