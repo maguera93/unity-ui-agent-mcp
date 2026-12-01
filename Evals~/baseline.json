@@ -1,0 +1,100 @@
+{
+  "baseline_version": 1,
+  "provisional": true,
+  "threshold": 0.95,
+  "source": {
+    "format_version": 2,
+    "dry_run": true,
+    "started_at": "2026-12-01T15:50:19+00:00"
+  },
+  "cases": {
+    "case-01-login-movil": {
+      "ssim": null,
+      "rounds": null,
+      "duration_s": null,
+      "tool_calls": null,
+      "tokens_total": null,
+      "passed": null
+    },
+    "case-02-ajustes-escritorio": {
+      "ssim": null,
+      "rounds": null,
+      "duration_s": null,
+      "tool_calls": null,
+      "tokens_total": null,
+      "passed": null
+    },
+    "case-03-inventario-tableta": {
+      "ssim": null,
+      "rounds": null,
+      "duration_s": null,
+      "tool_calls": null,
+      "tokens_total": null,
+      "passed": null
+    },
+    "case-04-hud-escritorio": {
+      "ssim": null,
+      "rounds": null,
+      "duration_s": null,
+      "tool_calls": null,
+      "tokens_total": null,
+      "passed": null
+    },
+    "case-05-tienda-movil": {
+      "ssim": null,
+      "rounds": null,
+      "duration_s": null,
+      "tool_calls": null,
+      "tokens_total": null,
+      "passed": null
+    },
+    "case-06-menu-principal-escritorio": {
+      "ssim": null,
+      "rounds": null,
+      "duration_s": null,
+      "tool_calls": null,
+      "tokens_total": null,
+      "passed": null
+    },
+    "case-07-dialogo-tableta-apaisada": {
+      "ssim": null,
+      "rounds": null,
+      "duration_s": null,
+      "tool_calls": null,
+      "tokens_total": null,
+      "passed": null
+    },
+    "case-08-mensajes-movil-compacto": {
+      "ssim": null,
+      "rounds": null,
+      "duration_s": null,
+      "tool_calls": null,
+      "tokens_total": null,
+      "passed": null
+    },
+    "case-09-perfil-movil-alto": {
+      "ssim": null,
+      "rounds": null,
+      "duration_s": null,
+      "tool_calls": null,
+      "tokens_total": null,
+      "passed": null
+    },
+    "case-10-pausa-hd": {
+      "ssim": null,
+      "rounds": null,
+      "duration_s": null,
+      "tool_calls": null,
+      "tokens_total": null,
+      "passed": null
+    }
+  },
+  "aggregate": {
+    "success_rate": null,
+    "ssim_mean": null,
+    "rounds_mean": null,
+    "duration_s_mean": null,
+    "tool_calls_mean": null,
+    "tokens_total_mean": null
+  }
+}
