@@ -26,6 +26,8 @@ agents:
     notes: "SP0 capa editor: Editor/**, Tests/**, TestHost~/**"
     registered_by: opus-sp0-orq
     registered_at: 2026-11-30T19:37:09.5057016+01:00
+    left_at: 2026-12-01T08:39:37.1966155+01:00
+    left_reason: Tareas H1.1.0–H1.1.3 en review; pendientes de validación del orquestador
     left_auto: false
   - alias: haiku-sp0-server
     role: implementer

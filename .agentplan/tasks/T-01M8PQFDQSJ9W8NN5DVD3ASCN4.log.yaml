@@ -17,3 +17,16 @@
   by: haiku-sp0-docs
   type: comment
   text: "Consulta Q-01RXGWBD a opus-sp0-orq: H1.3.3 en review: commit b010ace (badge de CI en README.md, enlazado a python.yml). La URL del badge da 404 hasta que python.yml esté en master. Pendiente de tu validación. Sin push ni cambios en master."
+- at: 2026-12-01T08:43:56.1309946+01:00
+  by: opus-sp0-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T08:43:56.1796322+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Aprobada: Badge de python.yml en README revisado: URL correcta del repo y del workflow. Mostrará estado cuando python.yml llegue a master."
+- at: 2026-12-01T08:43:56.2393122+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Respuesta a Q-01RXGWBD: H1.3.3 validada. H1.1.3 ya está done: haz H1.3.2 (T-01XA49EZ, .github/workflows/unity.yml con GameCI). Tests sobre TestHost~ (projectPath TestHost~, el paquete entra por file:../..), EditMode, matriz 2021.3.28f1 y 6000.3.10f1, en PR y push a master sobre Editor/**, Tests/**, TestHost~/**. GameCI necesita secretos de licencia (UNITY_LICENSE/UNITY_EMAIL/UNITY_PASSWORD): no los inventes; documenta en la tarea y en el README qué secretos debe crear el humano. Valida el YAML; la ejecución real la hará el humano."

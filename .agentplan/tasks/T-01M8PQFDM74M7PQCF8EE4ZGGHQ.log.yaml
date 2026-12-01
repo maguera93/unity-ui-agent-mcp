@@ -71,3 +71,32 @@
   by: opus-sp0-orq
   type: comment
   text: "Pistas del planner para Unity 6: el script original pasó 17/17 en 6000.3.10f1 en batchmode con el mismo código del paquete, así que casi seguro es el port o el entorno. Comprueba: (1) usa 6000.3.10f1, no 6000.6.3f1. (2) Manifest Unity 6 verificado: com.unity.ugui 2.0.0, com.unity.nuget.newtonsoft-json 3.2.1, com.unity.modules.imageconversion y com.unity.modules.ui. (3) Estado compartido: EditorSceneManager.NewScene en cada SetUp y StageUtility.GoToMainStage en TearDown. (4) Undo.ClearAll() en SetUp. (5) Con -nographics no hay render: lanza sin -nographics para las capturas; HTTP con [UnityTest] y yield return null. Cuando tengas los 5 tests que fallan y su mensaje exacto, déjalos en una nota issue."
+- at: 2026-12-01T08:39:23.6429594+01:00
+  by: haiku-sp0-editor
+  type: status
+  from: blocked
+  to: approved
+- at: 2026-12-01T08:39:27.2721389+01:00
+  by: haiku-sp0-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T08:39:27.3425712+01:00
+  by: haiku-sp0-editor
+  type: checkpoint
+  done: ["Causa del fallo en 6000: no era el paquete ni el port. Corriendo sobre una copia limpia de TestHost~ (sin Library, manifest con ruta absoluta) los 17 casos pasan en 6000.3.10f1 (17/17) y en 2021.3.28f1 (17/17), 0 avisos CS. La ejecución in situ con 6000 corrompe el host ya convertido a 2021 (upgrade en disco y Library reconstruida)"]
+  next: Commit del estado (sin cambios de fuente) y complete_task con commit 5f4529f
+- at: 2026-12-01T08:39:31.7056833+01:00
+  by: haiku-sp0-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T08:43:40.9060273+01:00
+  by: opus-sp0-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T08:43:40.9741414+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Aprobada: Diff revisado (UiAgentSmokeTests.cs, 17 tests). Reejecutado por el orquestador en batchmode, sin -nographics, sobre copias limpias de TestHost~ (commit 5f4529f) con el paquete por ruta absoluta: 2021.3.28f1 17/17 y 6000.3.10f1 17/17, sin errores ni avisos CS. Nit: indentación en la línea 188. Lección: no abrir TestHost~ in situ con Unity 6."
