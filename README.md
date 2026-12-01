@@ -46,7 +46,7 @@ flowchart LR
 | `delete_object` | Delete a GameObject (undoable). |
 | `set_target_design` | Set the mockup the UI must match (absolute PNG or JPG path). The Canvas Scalers adopt its resolution. |
 | `capture_game_view` | Render the UI to a PNG and return it to the agent as an image. Optional `max_side` shrinks the longer side; `region` crops `[x, y, width, height]`. |
-| `compare_to_target` | Capture the UI and compare it with the mockup: `ssim` (1 = identical) and `pixelDiff` (0 = identical). |
+| `compare_to_target` | Capture the UI and compare it with the mockup: `ssim` (1 = identical) and `pixel_diff` (0 = identical). |
 | `diff_to_target` | Capture the UI and return the five regions with the most error plus a heat map (black = match, yellow = largest difference). |
 | `read_console` | Recent Console messages, including compiler errors. |
 
@@ -92,7 +92,7 @@ Give the agent a mockup and it reproduces the screen, checking itself until the 
 
 1. `set_target_design` with the **absolute** path of the mockup (PNG or JPG). The Canvas Scalers adopt its resolution, and every later capture renders at that size.
 2. Build the screen with `build_ui_tree`, using `get_hierarchy` to see what exists.
-3. `compare_to_target` with the same path. It stops when `ssim` reaches **0.95**, or after **8** correction rounds without reaching it, and then the agent reports the result instead of looping.
+3. `compare_to_target` with the same path. The agent stops when `ssim` reaches **0.95**, or after **8** correction rounds without reaching it; then it reports the result instead of looping.
 4. `diff_to_target` lists the five worst regions and a heat map. The agent fixes the first region with `update_ui_element` and compares again. `capture_game_view` with `max_side` and `region` checks one part of a large screen.
 5. `read_console` after each round, to catch errors.
 
