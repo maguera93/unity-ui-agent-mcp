@@ -1,5 +1,7 @@
 # Unity UI Agent (MCP)
 
+[![Python server](https://github.com/maguera93/unity-ui-agent-mcp/actions/workflows/python.yml/badge.svg)](https://github.com/maguera93/unity-ui-agent-mcp/actions/workflows/python.yml)
+
 Let AI agents such as **Claude Code** build, inspect and visually check **uGUI** layouts inside the Unity Editor, through the [Model Context Protocol](https://modelcontextprotocol.io).
 
 The goal is a design-to-UI loop: the agent reads a mockup, builds the layout with real Unity components, renders it, compares the render with the design and fixes the differences until they match.
