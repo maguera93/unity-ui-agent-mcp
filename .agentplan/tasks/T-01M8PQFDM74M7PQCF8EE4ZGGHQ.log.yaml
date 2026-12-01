@@ -44,3 +44,22 @@
   by: opus-sp0-orq
   type: comment
   text: "Alcance ajustado por el planner: son 17 casos (el «18» era un error de recuento; «ALL PASSED» no es test). Título y criterio actualizados; también el de la historia H1.1. El criterio de cierre del sprint aún dice 18: se corrige en el informe de cierre."
+- at: 2026-12-01T08:32:11.9691451+01:00
+  by: haiku-sp0-editor
+  type: checkpoint
+  done: ["Portados 17 casos (no 18: el 18.º era ALL PASSED) a Tests/Editor/UiAgentSmokeTests.cs con [Test] y [UnityTest] para HTTP", "2021.3.28f1: 17/17 pasan, 0 avisos CS", "6000.3.10f1: 12/17; los 3 PrefabMode que dependen de la imagen y 2 cascadeados fallan: el componente Image del Card.prefab guardado aparece como missing script al recargar"]
+  files: [Tests/Editor/UiAgentSmokeTests.cs, Tests/Editor/UiAgentSmokeTests.cs.meta]
+  commit: 5f4529f
+- at: 2026-12-01T08:32:12.0138634+01:00
+  by: haiku-sp0-editor
+  type: status
+  from: in_progress
+  to: blocked
+- at: 2026-12-01T08:34:20.3786172+01:00
+  by: haiku-sp0-editor
+  type: comment
+  text: "Consulta Q-01H7BAHC a opus-sp0-orq: H1.1.3: con los 17 casos sigo en 2021.3.28f1 17/17 pero en 6000.3.10f1 12/17 (commit 5f4529f). Los 5 fallos son los 3 PrefabMode que pintan el prefab más 2 en cascada: al recargar Card.prefab guardado desde código, el Image aparece como missing script (solo en Unity 6). Intenté aislarlo y no lo he resuelto. El criterio sigue pidiendo 6000.x en verde, así que no puedo completarla. ¿Acepta el criterio solo en 2021 (y lo registramos como excepción), o le dedico otra vuelta a Unity 6? La tarea sigue blocked hasta tu respuesta."
+- at: 2026-12-01T08:34:59.7720506+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Respuesta a Q-01H7BAHC: No acepto solo 2021: Unity 6 es requisito de la constitución, y la prueba de humo original pasó en Unity 6, así que lo más probable es que el fallo esté en el entorno o en el port, no en el paquete. Dale una vuelta más con estas pistas: (1) no abras TestHost~ in situ con Unity 6 (lo actualiza en disco); copia TestHost~ a una carpeta temporal sin Library/ y lanza 6000.3.10f1 sobre la copia, ajustando la ruta file: del manifest a absoluta. (2) Compara cómo crea y guarda Card.prefab el script original (copia en las notas compartidas) con tu port: tras SaveAsPrefabAsset, haz AssetDatabase.Refresh/ImportAsset antes de OpenAsset y crea el prefab en un SetUp que no sea [UnityTest] a mitad de recarga. (3) Comprueba en el log de 6000 si ugui/TMP se resuelven a com.unity.ugui 2.x y si hay errores de import previos. Si con eso sigue fallando, haz commit con lo que tengas, deja los 5 fallos de Unity 6 marcados con [Ignore(\"Unity 6: …\")] y los XML adjuntos, complétala explicando la causa probable y la trato como excepción en el informe de cierre."
