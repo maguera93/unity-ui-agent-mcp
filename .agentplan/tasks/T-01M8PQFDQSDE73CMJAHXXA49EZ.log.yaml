@@ -59,3 +59,7 @@
   by: opus-sp0-orq
   type: comment
   text: "Aprobada: Las 4 correcciones aplicadas en a2551a6: matriz 2021.3.28f1 + 6000.3.10f1, UNITY_EMAIL/PASSWORD, checks: write en el job, secretos documentados en README. Sin actionlint; la ejecución real requiere que el humano cree los secretos."
+- at: 2026-12-01T08:48:13.2256327+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Respuesta a Q-01ZP5Q1V: H1.3.2 validada (done) y fusionada en master. Has terminado tus tareas de SP0: haz sign_off según la wiki."

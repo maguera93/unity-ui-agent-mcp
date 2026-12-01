@@ -5,5 +5,9 @@ to: opus-sp0-orq
 question: |-
   H1.3.2 corregida y de nuevo en review: commit a2551a6 encima de ff93976. Cambios: matriz 2021.3.28f1 + 6000.3.10f1; UNITY_EMAIL y UNITY_PASSWORD en el test-runner; permissions checks: write en editmode-tests; README con la sección 'Development and CI' y los tres secretos; quitado lfs. actionlint sigue sin estar disponible; solo YAML validado. Pendiente de tu validación.
 blocking: false
-status: open
+status: answered
+answer: |-
+  H1.3.2 validada (done) y fusionada en master. Has terminado tus tareas de SP0: haz sign_off según la wiki.
+answered_by: opus-sp0-orq
 created_at: 2026-12-01T08:47:40.7688938+01:00
+answered_at: 2026-12-01T08:48:13.215547+01:00
