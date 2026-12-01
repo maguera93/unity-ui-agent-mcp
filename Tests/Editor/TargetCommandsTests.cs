@@ -3,7 +3,9 @@ using System.IO;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace MarcAguera.UnityUiAgent.Tests
 {
@@ -125,6 +127,75 @@ namespace MarcAguera.UnityUiAgent.Tests
         public void SetTargetDesign_IsRegisteredInCommandRegistry()
         {
             CollectionAssert.Contains(new System.Collections.Generic.List<string>(CommandRegistry.Names), "set_target_design");
+        }
+
+        [Test]
+        public void SetTargetDesign_FitsRootCanvasScalerToTargetResolution()
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var canvas = CreateCanvas("Canvas", true);
+            var png = WritePng("mockup.png", 64, 32);
+
+            var result = Exec("set_target_design", new JObject { ["path"] = png });
+
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            Assert.AreEqual(CanvasScaler.ScaleMode.ScaleWithScreenSize, scaler.uiScaleMode);
+            Assert.AreEqual(new Vector2(64, 32), scaler.referenceResolution);
+            Assert.AreEqual(1, (int)result["canvasesAdjusted"]);
+        }
+
+        [Test]
+        public void SetTargetDesign_AddsCanvasScalerWhenMissing()
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var canvas = CreateCanvas("Canvas", false);
+            var png = WritePng("mockup.png", 10, 12);
+
+            Exec("set_target_design", new JObject { ["path"] = png });
+
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            Assert.IsNotNull(scaler, "a CanvasScaler is added to the root canvas");
+            Assert.AreEqual(new Vector2(10, 12), scaler.referenceResolution);
+        }
+
+        [Test]
+        public void SetTargetDesign_CanvasChangeIsUndoable()
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var canvas = CreateCanvas("Canvas", true);
+            var png = WritePng("mockup.png", 64, 32);
+
+            Exec("set_target_design", new JObject { ["path"] = png });
+            Assert.AreEqual(new Vector2(64, 32), canvas.GetComponent<CanvasScaler>().referenceResolution);
+
+            Undo.PerformUndo();
+
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            Assert.AreEqual(CanvasScaler.ScaleMode.ConstantPixelSize, scaler.uiScaleMode, "Ctrl+Z restores the scaler mode");
+        }
+
+        [Test]
+        public void SetTargetDesign_WithoutCanvas_AdjustsZeroCanvases()
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var png = WritePng("mockup.png", 64, 32);
+
+            var result = Exec("set_target_design", new JObject { ["path"] = png });
+
+            Assert.AreEqual(0, (int)result["canvasesAdjusted"]);
+        }
+
+        static Canvas CreateCanvas(string name, bool withScaler)
+        {
+            var go = new GameObject(name, typeof(Canvas));
+            go.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+            if (withScaler)
+            {
+                var scaler = go.AddComponent<CanvasScaler>();
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+            }
+
+            return go.GetComponent<Canvas>();
         }
 
         string WritePng(string name, int width, int height)

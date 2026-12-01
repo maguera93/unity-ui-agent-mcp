@@ -3,6 +3,7 @@ using System.IO;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace MarcAguera.UnityUiAgent
 {
@@ -42,9 +43,47 @@ namespace MarcAguera.UnityUiAgent
 
             var size = ReadSize(fullPath);
             var target = new TargetDesign(fullPath, size.x, size.y);
+            var adjusted = FitCanvasScalers(target);
             EditorPrefs.SetString(StorageKey, target.ToJson().ToString(Newtonsoft.Json.Formatting.None));
 
-            return target.ToJson();
+            var result = target.ToJson();
+            result.Add("canvasesAdjusted", adjusted);
+            return result;
+        }
+
+        /// <summary>
+        /// Sets every root Canvas of the open scene (or Prefab Mode stage) to Scale With Screen Size
+        /// with the target resolution as reference, so the UI is laid out at the mockup's size.
+        /// Canvases without a CanvasScaler get one. Each change is recorded for Undo.
+        /// </summary>
+        static int FitCanvasScalers(TargetDesign target)
+        {
+            var canvases = SceneQuery.FindRootCanvases();
+            if (canvases.Count == 0)
+            {
+                return 0;
+            }
+
+            Undo.SetCurrentGroupName("set_target_design: fit canvas scalers");
+            var reference = new Vector2(target.Width, target.Height);
+
+            foreach (var canvas in canvases)
+            {
+                var scaler = canvas.GetComponent<CanvasScaler>();
+                if (scaler == null)
+                {
+                    scaler = Undo.AddComponent<CanvasScaler>(canvas.gameObject);
+                }
+                else
+                {
+                    Undo.RecordObject(scaler, "set_target_design: fit canvas scaler");
+                }
+
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = reference;
+            }
+
+            return canvases.Count;
         }
 
         /// <summary>The stored target design of this project, or null if none was set (or the stored value is unreadable).</summary>
