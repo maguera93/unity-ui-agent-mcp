@@ -3,3 +3,14 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T08:21:00.3314693+01:00
+  by: haiku-sp0-docs
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T08:21:17.5083613+01:00
+  by: haiku-sp0-docs
+  type: checkpoint
+  done: [Merge de master en el worktree, "Creado scripts/check_install.ps1: lee la URL git del README, crea proyecto limpio en batchmode, anade el paquete al manifest y compila"]
+  next: Ejecutar el script con Unity 2021.3.28f1 y revisar logs
+  files: [scripts/check_install.ps1]

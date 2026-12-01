@@ -3,3 +3,28 @@
   type: status
   from: draft
   to: approved
+- at: 2026-11-30T19:47:32.8829023+01:00
+  by: haiku-sp0-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-11-30T19:47:56.9318081+01:00
+  by: haiku-sp0-editor
+  type: checkpoint
+  done: [Añadido Editor/AssemblyInfo.cs con InternalsVisibleTo("MarcAguera.UnityUiAgent.Tests.Editor") + .meta, "Compila en 2021.3.28f1 batchmode: exit 0, 0 avisos CS; commit 5c9702a"]
+  files: [Editor/AssemblyInfo.cs, Editor/AssemblyInfo.cs.meta]
+  commit: 5c9702a
+- at: 2026-11-30T19:47:56.9831956+01:00
+  by: haiku-sp0-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T08:20:28.1985301+01:00
+  by: opus-sp0-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T08:20:29.0554573+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Aprobada: Editor/AssemblyInfo.cs con InternalsVisibleTo al nombre exacto del asmdef de tests. Correcto."
