@@ -25,6 +25,13 @@ namespace MarcAguera.UnityUiAgent
         public static JToken CaptureGameView(JObject p)
         {
             var defaultSize = DefaultResolution();
+            var target = TargetCommands.Current();
+            var usesTarget = target != null && !JsonParams.Has(p, "width") && !JsonParams.Has(p, "height");
+            if (usesTarget && (target.Width > MaxSide || target.Height > MaxSide))
+            {
+                throw new ArgumentException($"The target design is {target.Width}x{target.Height}, larger than the {MaxSide}px capture limit. Pass 'width' and 'height' to capture a smaller size.");
+            }
+
             var width = Mathf.Clamp(JsonParams.Int(p, "width", (int)defaultSize.x), 16, MaxSide);
             var height = Mathf.Clamp(JsonParams.Int(p, "height", (int)defaultSize.y), 16, MaxSide);
             var background = JsonParams.Has(p, "background")
@@ -49,6 +56,14 @@ namespace MarcAguera.UnityUiAgent
 
         static Vector2 DefaultResolution()
         {
+            // With a target design set (set_target_design), capture at the mockup's size so the
+            // result can be compared pixel by pixel with it.
+            var target = TargetCommands.Current();
+            if (target != null)
+            {
+                return new Vector2(target.Width, target.Height);
+            }
+
             var canvas = SceneQuery.FindRootCanvases().FirstOrDefault();
             var scaler = canvas != null ? canvas.GetComponent<CanvasScaler>() : null;
 
