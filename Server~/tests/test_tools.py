@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import json
 from typing import Any
 
 import pydantic
@@ -262,6 +263,50 @@ def test_compare_to_target_reports_a_too_small_capture_as_tool_error(fake_bridge
 
     with pytest.raises(ToolError, match="5x5px.*7x7"):
         asyncio.run(server.compare_to_target(reference_path=str(tmp_path / "mockup.png")))
+
+
+def test_diff_to_target_returns_regions_and_heatmap(fake_bridge: FakeBridge, tmp_path) -> None:
+    _fixed_png(tmp_path / "mockup.png", (40, 80, 120))
+    other = _fixed_png(tmp_path / "other.png", (250, 10, 10))
+    fake_bridge.respond_with(
+        lambda command, params: {
+            "width": 32, "height": 24, "file": "Temp/UiAgent/capture.png",
+            "pngBase64": base64.b64encode(other).decode("ascii"),
+        }
+    )
+
+    result = asyncio.run(server.diff_to_target(reference_path=str(tmp_path / "mockup.png")))
+
+    assert _sent(fake_bridge) == ("capture_game_view", {})
+    summary = json.loads(result[0])
+    assert summary["width"] == 32 and summary["height"] == 24
+    assert len(summary["regions"]) == 1
+    assert summary["regions"][0]["pixels"] == 32 * 24
+    assert isinstance(result[1], Image)
+    assert result[1].data[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_result_keys_are_snake_case_in_comparison_tools(fake_bridge: FakeBridge, tmp_path) -> None:
+    _fixed_png(tmp_path / "mockup.png", (40, 80, 120))
+    other = _fixed_png(tmp_path / "other.png", (250, 10, 10))
+    fake_bridge.respond_with(
+        lambda command, params: {
+            "width": 32, "height": 24, "file": "Temp/UiAgent/capture.png",
+            "pngBase64": base64.b64encode(other).decode("ascii"),
+        }
+    )
+    reference = str(tmp_path / "mockup.png")
+
+    compared = asyncio.run(server.compare_to_target(reference_path=reference))
+    diffed = asyncio.run(server.diff_to_target(reference_path=reference))
+    summary = json.loads(diffed[0])
+
+    assert set(compared) == {"ssim", "pixel_diff", "width", "height", "file"}
+    assert set(summary) == {"width", "height", "file", "regions"}
+    region_keys = set(summary["regions"][0])
+    assert region_keys == {"x", "y", "width", "height", "pixels", "mean_error", "total_error"}
+    for key in set(compared) | region_keys | set(summary):
+        assert key == key.lower(), f"result key '{key}' should be snake_case"
 
 
 def test_compare_to_target_reports_an_unreadable_mockup(fake_bridge: FakeBridge, tmp_path) -> None:

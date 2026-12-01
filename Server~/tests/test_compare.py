@@ -90,8 +90,8 @@ def test_worst_regions_orders_by_total_error_and_limits_count() -> None:
     assert [r["pixels"] for r in regions] == [64, 30]
     first = regions[0]
     assert (first["x"], first["y"], first["width"], first["height"]) == (2, 2, 8, 8)
-    assert first["meanError"] == pytest.approx(1.0)
-    assert first["totalError"] == pytest.approx(64.0)
+    assert first["mean_error"] == pytest.approx(1.0)
+    assert first["total_error"] == pytest.approx(64.0)
     assert len(worst_regions(_png(reference), _png(rendered), count=1, threshold=0.1)) == 1
 
 
