@@ -41,11 +41,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        unity-version: ["2021.3.28f1"]
+        unity-version: ["2021.3.28f1", "6000.3.10f1"]
+    permissions:
+      contents: read
+      checks: write
     steps:
       - uses: actions/checkout@v4
-        with:
-          lfs: true
 
       - name: Cache Library
         uses: actions/cache@v4
@@ -58,6 +59,8 @@ jobs:
         uses: game-ci/unity-test-runner@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           projectPath: TestHost~
           unityVersion: ${{ matrix.unity-version }}

@@ -115,6 +115,21 @@ Editor/
 Server~/                     Python MCP server (ignored by Unity)
 ```
 
+## Development and CI
+
+Two GitHub Actions workflows run on pushes and pull requests:
+
+- **Python server** (`.github/workflows/python.yml`): `ruff` and `pytest` in `Server~/`, on Python 3.10 and 3.12. It needs no secrets.
+- **Unity Editor tests** (`.github/workflows/unity.yml`): EditMode tests in `TestHost~/`, on Unity 2021.3 and Unity 6. It needs these repository secrets, which the repository owner creates in **Settings > Secrets and variables > Actions**:
+
+| Secret | Value |
+| --- | --- |
+| `UNITY_LICENSE` | The license file contents for the Unity activation. |
+| `UNITY_EMAIL` | The email of the Unity account that owns the license. |
+| `UNITY_PASSWORD` | The password of that Unity account. |
+
+Without `UNITY_LICENSE` the Unity job is skipped and the rest of the workflow still passes. Never write these values in the workflow files; the workflows read them only through `secrets.*`.
+
 ## License
 
 MIT © Marc Agüera Garcia
