@@ -14,5 +14,14 @@ acceptance:
 spec: |-
   Ver la decisión «Los tests de Unity se ejecutan con TestHost~ fuera de la carpeta del paquete». Prueba del orquestador: copia de master 834a1b7 con TestHost~ movido fuera y el paquete por ruta absoluta → Unity 6 17/17; con TestHost~ dentro → 12/17 (3 de 3). El TestHost~ versionado se queda como está.
 assignee: haiku-sp0-editor
+result:
+  commit: 417316c
+  notes: "Script scripts/run_editor_tests.ps1 + paso «Prepare test host outside the package» en .github/workflows/unity.yml (copia en RUNNER_TEMP, manifest con ruta absoluta a GITHUB_WORKSPACE, caché y projectPath sobre la copia). Revertido 8760a1e (Ignores) con aac200c. Resultados con el script sobre git archive de HEAD (copia limpia, Library vacía, sin -nographics): 6000.3.10f1 17/17 en 3 ejecuciones (XML: scratchpad final-6000-1/editmode.xml, final-6000-2/editmode.xml, final-6000-3/editmode.xml) y 2021.3.28f1 17/17 (XML: final-2021-1/editmode.xml). Causa del 4-fallos en 2021 con el script: los resultados estaban dentro del paquete (test-results/); ahora el script rechaza ResultsDir dentro del repo y escribe por defecto en temp. Historial: 7644261 (script), aac200c (revert Ignores), 417316c (resultados fuera del repo); el criterio pedía «un commit», son tres por el historial. Riesgos: workflow no ejecutado en GitHub (solo YAML validado con PyYAML; actionlint no disponible); el paso sed depende del formato exacto de la línea file:../.. en manifest.json."
+  usage:
+    duration_min: 0
+    review_min: 1
+    mcp_calls: 1
+    mcp_chars: 58
+    attempts: 1
 created_by: planner
 created_at: 2026-12-01T08:56:03.7159895+01:00
