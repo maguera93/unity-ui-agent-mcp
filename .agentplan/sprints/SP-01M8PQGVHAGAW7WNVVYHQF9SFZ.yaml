@@ -1,13 +1,38 @@
 id: SP-01M8PQGVHAGAW7WNVVYHQF9SFZ
 key: SP1
 title: Sprint 1 · Imagen → UI
-status: active
+status: closed
 goal: |-
   Historias E2 (H2.1–H2.5): mockup objetivo, puntuación, mapa de diferencias, capturas ligeras y bucle con parada. Tareas con tag sprint-1.
 exit:
   - El agente fija un mockup, obtiene una puntuación 0–1 y un mapa de diferencias
   - El bucle para por umbral o por N iteraciones
 tasks: [T-01M8PQFDTCHAEEC35Q7JT4RWR4, T-01M8PQFDTCB7KQSWV8DX7FCPER, T-01M8PTVWDA6149HE4HYND4PF66, T-01M8PQFDTCFKDMWBSY0MJRGWZN, T-01M8PQFDVT88S4PFS4D12SKF1G, T-01M8PQFDVT0T3R9SH52ZVGCR0D, T-01M8PTVWEGC99567HR4R2C7WF2, T-01M8PQFDX6TS7G8ZAB3R4M1JH3, T-01M8PQFDX6ZC2GF3FCR1MYPM42, T-01M8PQFDX6G1DWVXBS8NRFA7WJ, T-01M8PQFDYPHESF0XDMW3SNPWHF, T-01M8PQFDYPPV5FXJHZAPYMT74W, T-01M8PTVWGDWBQPTS8QK0BTN45V, T-01M8PQFE04VB2WXSYJS3KC9N4R, T-01M8PQFE049V8BBYWN5JMHRWWN]
+report: |-
+  Sprint SP1 · Sprint 1 · Imagen → UI cerrado.
+  objetivo: Historias E2 (H2.1–H2.5): mockup objetivo, puntuación, mapa de diferencias, capturas ligeras y bucle con parada. Tareas con tag sprint-1.
+  criterios de cierre:
+    - El agente fija un mockup, obtiene una puntuación 0–1 y un mapa de diferencias
+    - El bucle para por umbral o por N iteraciones
+  hecho (15):
+    - T-01T4RWR4 · H2.1.2 · done · haiku-sp1-editor
+    - T-017FCPER · H2.1.3 · done · haiku-sp1-editor
+    - T-01D4PF66 · H2.1.4 · done · haiku-sp1-editor
+    - T-01JRGWZN · H2.1.1 · done · haiku-sp1-server
+    - T-012SKF1G · H2.2.1 · done · haiku-sp1-server
+    - T-01VGCR0D · H2.2.2 · done · haiku-sp1-server
+    - T-012C7WF2 · H2.2.3 · done · haiku-sp1-server
+    - T-014M1JH3 · H2.3.1 · done · haiku-sp1-server
+    - T-01MYPM42 · H2.3.2 · done · haiku-sp1-server
+    - T-01RFA7WJ · H2.3.3 · done · haiku-sp1-server
+    - T-01SNPWHF · H2.4.1 · done · haiku-sp1-editor
+    - T-01YMT74W · H2.4.2 · done · haiku-sp1-editor
+    - T-01BTN45V · H2.4.3 · done · haiku-sp1-server
+    - T-01KC9N4R · H2.5.1 · done · haiku-sp1-server
+    - T-01MHRWWN · H2.5.2 · done · haiku-sp1-server
+  arrastrado (0):
 created_by: opus-planner-1
 created_at: 2026-11-30T18:19:56.9704423+01:00
 started_at: 2026-12-01T12:15:51.5181225+01:00
+closed_at: 2026-12-01T14:10:00.467588+01:00
+closed_by: user
