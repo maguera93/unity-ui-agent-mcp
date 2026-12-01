@@ -383,6 +383,17 @@ def test_capture_game_view_accepts_region_as_object(fake_bridge: FakeBridge) -> 
     )
 
 
+def test_instructions_describe_the_loop_with_threshold_and_max_iterations() -> None:
+    text = server.INSTRUCTIONS
+
+    for step in ("set_target_design", "build", "compare_to_target", "diff_to_target", "update_ui_element"):
+        assert step in text
+    assert f"ssim >= {server.SIMILARITY_THRESHOLD}" in text
+    assert f"{server.MAX_ITERATIONS} correction rounds" in text
+    assert server.SIMILARITY_THRESHOLD == 0.95
+    assert server.MAX_ITERATIONS == 8
+
+
 def test_region_box_rejects_empty_or_negative_rectangles() -> None:
     with pytest.raises(pydantic.ValidationError):
         server.RegionBox(x=0, y=0, width=0, height=10)

@@ -19,19 +19,29 @@ from . import __version__
 from .compare import align_reference, diff_heatmap, pixel_diff, ssim_unit, worst_regions
 from .unity_client import UnityClient, UnityError
 
-INSTRUCTIONS = """\
+# Stop criteria of the design loop. The agent reads them in INSTRUCTIONS.
+SIMILARITY_THRESHOLD = 0.95  # compare_to_target ssim, 0..1; 1 = identical
+MAX_ITERATIONS = 8  # capture-and-fix rounds before the agent stops and reports to the user
+
+INSTRUCTIONS = f"""\
 Tools to build and inspect Unity UI (uGUI) in the open Unity Editor.
 
-Recommended loop when implementing a design:
-1. unity_status to confirm the Editor is connected.
-2. get_hierarchy to see what already exists (paths, RectTransforms, colours, texts).
-3. Build the layout with build_ui_tree: one call with the whole screen as a tree (containers
-   with anchor presets, then their content as children). Use create_ui_element for single
-   additions. Prefer anchor presets and layout groups over hard-coded absolute positions so the
-   UI adapts to different screen sizes.
-4. capture_game_view and compare the image with the target design.
-5. Fix differences with update_ui_element and capture again until it matches.
-6. read_console to check for errors.
+Design loop: fix the target, build, compare, correct. Repeat until the UI resembles the mockup.
+1. Fix the target: set_target_design with the absolute path of the mockup. The Canvas Scalers
+   adopt the mockup's resolution, and every later capture uses that size.
+2. Build: unity_status to confirm the Editor is connected, get_hierarchy to see what already
+   exists, then build_ui_tree with the whole screen as one tree (containers with anchor presets,
+   then their content). Use create_ui_element for single additions. Prefer anchor presets and
+   layout groups over absolute positions so the UI adapts to other screen sizes.
+3. Compare: compare_to_target with the same mockup path. It returns ssim (1 = identical) and
+   pixel_diff (0 = identical).
+   Stop when ssim >= {SIMILARITY_THRESHOLD} (the UI resembles the mockup), or when you have
+   made {MAX_ITERATIONS} correction rounds without reaching it. In the second case, stop and
+   report the last ssim and what is still different; do not keep trying.
+4. Correct: diff_to_target lists the five regions with the most error and a heat map. Fix the
+   first region with update_ui_element, then go back to step 3. Use capture_game_view with
+   max_side and region to look at one part of a large screen without the whole image.
+5. read_console after each round to catch compiler and runtime errors.
 
 Coordinates follow Unity's RectTransform: anchoredPosition is relative to the anchors and the
 pivot, sizes are in reference-resolution pixels of the Canvas Scaler, and +y points up.
