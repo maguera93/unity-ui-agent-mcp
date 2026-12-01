@@ -17,6 +17,7 @@ from unity_ui_agent_mcp.compare import (
     pixel_diff,
     ssim_score,
     ssim_unit,
+    worst_regions,
 )
 
 
@@ -76,6 +77,32 @@ def test_diff_heatmap_is_black_for_identical_and_bright_for_different() -> None:
 
     assert same.max() == 0
     assert different.max() > 200
+
+
+def test_worst_regions_orders_by_total_error_and_limits_count() -> None:
+    reference = np.zeros((40, 60, 3), dtype=np.uint8)
+    rendered = reference.copy()
+    rendered[2:10, 2:10] = 255            # 8x8 block, full error (64 px)
+    rendered[20:23, 30:40] = 128          # 3x10 block, half error (30 px)
+
+    regions = worst_regions(_png(reference), _png(rendered), count=5, threshold=0.1)
+
+    assert [r["pixels"] for r in regions] == [64, 30]
+    first = regions[0]
+    assert (first["x"], first["y"], first["width"], first["height"]) == (2, 2, 8, 8)
+    assert first["meanError"] == pytest.approx(1.0)
+    assert first["totalError"] == pytest.approx(64.0)
+    assert len(worst_regions(_png(reference), _png(rendered), count=1, threshold=0.1)) == 1
+
+
+def test_worst_regions_is_empty_for_identical_and_rejects_bad_arguments() -> None:
+    image = _png(_gradient())
+
+    assert worst_regions(image, image) == []
+    with pytest.raises(ValueError, match="count"):
+        worst_regions(image, image, count=0)
+    with pytest.raises(ValueError, match="threshold"):
+        worst_regions(image, image, threshold=1.5)
 
 
 def test_heatmap_rejects_size_mismatch() -> None:

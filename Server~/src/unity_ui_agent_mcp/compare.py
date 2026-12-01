@@ -9,6 +9,7 @@ import io
 
 import numpy as np
 from PIL import Image
+from skimage import measure
 from skimage.metrics import structural_similarity
 
 
@@ -48,6 +49,44 @@ def error_map(reference: bytes, rendered: bytes) -> np.ndarray:
         )
     difference = np.abs(expected.astype(np.int16) - actual.astype(np.int16))
     return difference.mean(axis=2) / 255.0
+
+
+def worst_regions(
+    reference: bytes, rendered: bytes, count: int = 5, threshold: float = 0.1
+) -> list[dict[str, float | int]]:
+    """The `count` regions with the most total error, largest first.
+
+    A region is a connected group of pixels whose error is at least `threshold` (0..1).
+    Each entry has x, y, width, height (pixels, top-left origin), `pixels` (area),
+    `meanError` and `totalError` (sum of the per-pixel error inside the region, 0..pixels).
+    Returns an empty list when nothing reaches the threshold.
+    """
+    if count < 1:
+        raise ValueError("count must be at least 1.")
+    if not 0.0 <= threshold <= 1.0:
+        raise ValueError("threshold must be between 0 and 1.")
+
+    error = error_map(reference, rendered)
+    mask = error >= threshold
+    labels = measure.label(mask, connectivity=2)
+
+    regions: list[dict[str, float | int]] = []
+    for region in measure.regionprops(labels, intensity_image=error):
+        min_row, min_col, max_row, max_col = region.bbox
+        values = region.image_intensity[region.image]
+        regions.append(
+            {
+                "x": int(min_col),
+                "y": int(min_row),
+                "width": int(max_col - min_col),
+                "height": int(max_row - min_row),
+                "pixels": int(region.area),
+                "meanError": float(values.mean()),
+                "totalError": float(values.sum()),
+            }
+        )
+    regions.sort(key=lambda item: item["totalError"], reverse=True)
+    return regions[:count]
 
 
 def diff_heatmap(reference: bytes, rendered: bytes) -> bytes:
