@@ -1,0 +1,16 @@
+{
+  "id": "case-08-mensajes-movil-compacto",
+  "mockup": "mockup.png",
+  "resolution": {
+    "width": 750,
+    "height": 1334
+  },
+  "device": "movil-compacto",
+  "screen": "messages",
+  "notes": "Lista de mensajes con avatares, nombres, hora y separadores. Resolucion pequena para probar texto y escala.",
+  "origin": {
+    "type": "generado",
+    "source": "Evals~/cases/generate_mockups.py"
+  },
+  "license": "propia del repositorio"
+}

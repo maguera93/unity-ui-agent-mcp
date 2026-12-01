@@ -1,0 +1,16 @@
+{
+  "id": "case-09-perfil-movil-alto",
+  "mockup": "mockup.png",
+  "resolution": {
+    "width": 1170,
+    "height": 2532
+  },
+  "device": "movil-alto",
+  "screen": "profile",
+  "notes": "Perfil con avatar grande, tres estadisticas, rejilla de logros y barra de pestanas.",
+  "origin": {
+    "type": "generado",
+    "source": "Evals~/cases/generate_mockups.py"
+  },
+  "license": "propia del repositorio"
+}

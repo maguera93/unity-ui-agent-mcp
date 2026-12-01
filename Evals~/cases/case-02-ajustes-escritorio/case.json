@@ -1,0 +1,16 @@
+{
+  "id": "case-02-ajustes-escritorio",
+  "mockup": "mockup.png",
+  "resolution": {
+    "width": 1920,
+    "height": 1080
+  },
+  "device": "escritorio",
+  "screen": "settings",
+  "notes": "Ajustes con menu lateral, deslizadores y interruptores. Prueba alineacion de filas y controles.",
+  "origin": {
+    "type": "generado",
+    "source": "Evals~/cases/generate_mockups.py"
+  },
+  "license": "propia del repositorio"
+}

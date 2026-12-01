@@ -1,0 +1,16 @@
+{
+  "id": "case-04-hud-escritorio",
+  "mockup": "mockup.png",
+  "resolution": {
+    "width": 1920,
+    "height": 1080
+  },
+  "device": "escritorio",
+  "screen": "hud",
+  "notes": "HUD de juego: barras de vida y energia, puntuacion, minimapa y botones de habilidad.",
+  "origin": {
+    "type": "generado",
+    "source": "Evals~/cases/generate_mockups.py"
+  },
+  "license": "propia del repositorio"
+}

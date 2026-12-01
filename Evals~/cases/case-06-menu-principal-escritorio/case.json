@@ -1,0 +1,16 @@
+{
+  "id": "case-06-menu-principal-escritorio",
+  "mockup": "mockup.png",
+  "resolution": {
+    "width": 1920,
+    "height": 1080
+  },
+  "device": "escritorio",
+  "screen": "main_menu",
+  "notes": "Menu principal centrado con titulo y cuatro botones verticales.",
+  "origin": {
+    "type": "generado",
+    "source": "Evals~/cases/generate_mockups.py"
+  },
+  "license": "propia del repositorio"
+}
