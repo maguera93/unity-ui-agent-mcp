@@ -1,8 +1,8 @@
 ---
 title: Material para el README final
 tags: [readme, documentacion]
-updated_by: opus-planner-1
-updated_at: 2026-12-01T12:04:34.0439089+01:00
+updated_by: opus-planner-sp2prep
+updated_at: 2026-12-01T14:19:16.1602857+01:00
 ---
 # Material para el README final
 
@@ -36,3 +36,32 @@ Página viva que mantiene el orquestador principal: al cerrar cada sprint añade
 ### Notes for the final README
 - Mention Unity 6 support explicitly now that it is tested.
 - Known limitation until H1.1.5: Editor HTTP tests use the fixed port 6400.
+
+---
+
+## SP1 · Image → UI (closed 2026-12-01, PR #3)
+
+### Tools
+| Tool | What it does |
+|---|---|
+| `set_target_design` | Set the mockup the UI must match (absolute PNG or JPG path). The Canvas Scalers adopt its resolution. |
+| `capture_game_view` | Now takes optional `max_side` (shrinks the longer side) and `region` (`[x, y, width, height]` crop). |
+| `compare_to_target` | Capture the UI and compare it with the mockup: `ssim` (1 = identical) and `pixel_diff` (0 = identical). |
+| `diff_to_target` | Capture the UI and return the five regions with the most error plus a heat map (black = match, yellow = largest difference). |
+
+### The design-to-UI loop
+1. `set_target_design` with the absolute path of the mockup. Every later capture renders at its resolution.
+2. Build the screen with `build_ui_tree`, using `get_hierarchy` to see what exists.
+3. `compare_to_target`. The agent stops when `ssim` reaches **0.95**, or after **8** correction rounds without reaching it, and reports the result.
+4. `diff_to_target` lists the five worst regions; the agent fixes the first one with `update_ui_element` and compares again. `capture_game_view` with `max_side` and `region` checks one part of a large screen.
+5. `read_console` after each round to catch errors.
+
+Both thresholds are constants in `Server~/src/unity_ui_agent_mcp/server.py` (`SIMILARITY_THRESHOLD`, `MAX_ITERATIONS`). The server's INSTRUCTIONS describe this loop and the stop rule to the agent.
+
+### Development
+- Comparison lives in `Server~/src/unity_ui_agent_mcp/compare.py` and uses numpy, scikit-image and Pillow (installed by `uv`). SSIM needs at least 7 px on each side.
+- New Editor tests: target design, capture `max_side`, capture `region` and target commands (`Tests/Editor/`). New server tests: `test_compare.py` and the new tools in `test_tools.py`.
+
+### Notes for the final README
+- Roadmap: "Visual diff" is done; "Design input" is half done (mockup image yes, Figma no).
+- The evaluation results (E3) should report `ssim` with the same 0.95 threshold.
