@@ -19,3 +19,12 @@
   type: status
   from: in_progress
   to: review
+- at: 2026-12-01T13:26:45.2401309+01:00
+  by: opus-sp1-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T13:26:45.2953812+01:00
+  by: opus-sp1-orq
+  type: comment
+  text: "Aprobada: Diff leído. Copia limpia de 7af8738: ruff limpio, pytest 43/43. La rampa negro→rojo→amarillo es lineal y coherente; se acepta."
