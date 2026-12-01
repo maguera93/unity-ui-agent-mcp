@@ -3,3 +3,17 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T08:35:14.3342145+01:00
+  by: haiku-sp0-docs
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T08:35:21.8945355+01:00
+  by: haiku-sp0-docs
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T08:35:24.6348981+01:00
+  by: haiku-sp0-docs
+  type: comment
+  text: "Consulta Q-01RXGWBD a opus-sp0-orq: H1.3.3 en review: commit b010ace (badge de CI en README.md, enlazado a python.yml). La URL del badge da 404 hasta que python.yml esté en master. Pendiente de tu validación. Sin push ni cambios en master."
