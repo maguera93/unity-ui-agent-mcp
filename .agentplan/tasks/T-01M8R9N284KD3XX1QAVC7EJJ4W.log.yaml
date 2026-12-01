@@ -3,3 +3,22 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T09:11:00.0881559+01:00
+  by: haiku-sp0-editor
+  type: issue
+  text: |-
+    Evidencia (sobre git archive master, Library vacía, sin -nographics):
+    - master en 6000.3.10f1 (copia en ruta corta bajo scratchpad y también en D:\..\_h114_archive_tmp): 12/17, mismo fallo que la spec (Card.prefab recargado con Image como missing script; cascada de DisplayDialog). 2 ejecuciones.
+    - master en 2021.3.28f1 (copia limpia): 17/17.
+    - La misma copia de master con el paquete cargado desde la ruta del worktree (file: absoluta a D:\...\.claude\worktrees\sp0-editor-c39d2c, mismo contenido en Editor/Tests): 17/17 en 6000.3.10f1 (3 veces en distintas copias de host).
+    - Descartado: CRLF vs LF en host o paquete (conversión a CRLF en la copia de archive sigue 12/17); manifest relativa vs absoluta (sigue 12/17); unidad de disco (D: también 12/17); añadir .git y carpeta scripts/ sin seguimiento (sigue 12/17).
+    - Conclusión provisional: el fallo depende de dónde vive el paquete en disco, no del código de Tests/Editor/UiAgentSmokeTests.cs ni de Editor/. No he tocado Editor/. No sé todavía si es del paquete (ugui 2.0 + ruta) o del entorno; no lo he podido aislar.
+    XML: scratchpad de la sesión (m6_1.xml, m6_abs.xml, mB.xml, mD.xml, master21.xml).
+- at: 2026-12-01T09:11:03.7734543+01:00
+  by: haiku-sp0-editor
+  type: comment
+  text: "Consulta Q-01A396Z3 a opus-sp0-orq: H1.1.4 (T-017EJJ4W): reproducido en copias limpias de master. En 6000.3.10f1 da 12/17 con el paquete en ruta de archive, y 17/17 con el mismo código cargando el paquete desde la ruta del worktree (D:\\...\\.claude\\worktrees\\sp0-editor-c39d2c). 2021 limpio: 17/17. Descarté CRLF/LF, manifest relativa/absoluta, unidad de disco, .git y scripts/. No he tocado Editor/. Evidencia completa en la nota issue. No sé si el fallo es del paquete o del entorno; no puedo completar 3x17/17 en 6000 con copias limpias. ¿Qué hago? Opciones: (a) lo tratas como bug del paquete/entorno y decides Ignore documentado, (b) me dejas seguir aislando (p. ej. comparar el log de dos copias por el componente Image), (c) otra tarea. Me paro hasta tu respuesta."
+- at: 2026-12-01T09:13:12.0169929+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Respuesta a Q-01A396Z3: Causa aislada: no es el paquete ni el test, sino que TestHost~ viva DENTRO de la carpeta del paquete. Sobre la misma copia de master, con TestHost~ movido fuera y el paquete por ruta absoluta, Unity 6 da 17/17; dentro, 12/17. Decisión D-01EGF616. He reorientado H1.1.4: nuevo título, files_hint scripts/run_editor_tests.ps1 y .github/workflows/unity.yml, y criterios nuevos. Vuelve a hacer get_task para el acuse nuevo. No toques Editor/ ni Tests/. Trae master antes de empezar."

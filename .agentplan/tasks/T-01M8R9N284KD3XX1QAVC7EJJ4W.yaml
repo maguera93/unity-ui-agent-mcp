@@ -1,17 +1,18 @@
 id: T-01M8R9N284KD3XX1QAVC7EJJ4W
 key: H1.1.4
 story: S-01M8PQCVHBYZNZY1YXB2G1TXJQ
-title: Arreglar los 5 tests de Prefab Mode y Undo que fallan en Unity 6
+title: Ejecutar los tests de Unity con TestHost~ fuera del paquete (fallo de Unity 6)
 status: approved
 priority: 1
 tags: [sprint-0, bug]
-files_hint: [Tests/Editor/UiAgentSmokeTests.cs]
+files_hint: [scripts/run_editor_tests.ps1, .github/workflows/unity.yml]
 acceptance:
-  - 17/17 en batchmode con Unity 2021.3.28f1 y 6000.3.10f1 sobre una copia limpia de master (git archive), tres ejecuciones seguidas en Unity 6
-  - Se adjuntan los XML de resultados
-  - Ningún test termina con [Ignore] salvo un bug del paquete documentado y aceptado por el humano
+  - scripts/run_editor_tests.ps1 copia TestHost~ a una carpeta temporal fuera del repo, reescribe en la copia la dependencia com.marcaguera.unity-ui-agent a file:<ruta absoluta del repo>, lanza -runTests EditMode (sin -nographics) con el Unity indicado y deja el XML; falla si hay tests fallidos
+  - "Con el script, sobre una copia limpia de master tras traer master: 3 ejecuciones seguidas 17/17 en 6000.3.10f1 y 1 ejecución 17/17 en 2021.3.28f1, con las rutas de los XML en complete_task"
+  - .github/workflows/unity.yml hace la misma copia en $RUNNER_TEMP antes de game-ci (projectPath a la copia, manifest con ruta absoluta a $GITHUB_WORKSPACE); YAML válido
+  - No se modifican Editor/ ni Tests/
 spec: |-
-  En master (834a1b7), sobre copias limpias de TestHost~ (Library vacía), Unity 6000.3.10f1 da 12/17 en 3 de 3 ejecuciones, con el paquete por ruta relativa y también por ruta absoluta; Unity 2021.3.28f1 da 17/17. Fallan PrefabMode_StageIsOpen, PrefabMode_CaptureShowsBluePrefab, PrefabMode_BuildTree_DefaultParentIsPrefabRoot, PrefabMode_CreateElement_GoesUnderPrefabRoot y Undo_OnceRemovesTreeAndCanvas. Primer error, en el TearDown de PrefabMode_BuildTree_DefaultParentIsPrefabRoot: «Error while saving Prefab: 'Assets/Card.prefab'. You are trying to save a Prefab with a missing script» (GameObject 'Card'). Los demás fallan en cascada por «DisplayDialog: Prefab Has Been Modified… should not be called in batch mode». Una ejecución anterior sobre la rama del editor dio 17/17 en Unity 6 y no se ha vuelto a reproducir. La prueba de humo original pasó en 6000.3.10f1. Sospechas: el Image de Card queda como missing script en Unity 6 (ugui 2.0 frente al 1.0.0 del manifest de TestHost~), o falta guardar/cerrar la etapa de prefab sin diálogo en el TearDown (por ejemplo, salir de la etapa sin guardar o con autosave desactivado). Decidir si es del test o del paquete; si es del paquete, record_decision y otra tarea C#.
+  Ver la decisión «Los tests de Unity se ejecutan con TestHost~ fuera de la carpeta del paquete». Prueba del orquestador: copia de master 834a1b7 con TestHost~ movido fuera y el paquete por ruta absoluta → Unity 6 17/17; con TestHost~ dentro → 12/17 (3 de 3). El TestHost~ versionado se queda como está.
 assignee: haiku-sp0-editor
 created_by: planner
 created_at: 2026-12-01T08:56:03.7159895+01:00
