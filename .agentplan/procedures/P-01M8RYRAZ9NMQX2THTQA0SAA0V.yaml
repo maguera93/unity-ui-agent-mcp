@@ -1,0 +1,19 @@
+id: P-01M8RYRAZ9NMQX2THTQA0SAA0V
+kind: evals-casos-fixtures
+title: "Casos de evaluación: mockups PNG reproducibles, ficha y validador"
+status: verified
+tags: [evals, pillow, pytest]
+steps:
+  - Crear Evals~/cases/<id>/ con mockup.png y case.json (id = nombre de carpeta, resolution, notes, origin, license).
+  - Generar los PNG con un script PIL determinista (Evals~/cases/generate_mockups.py), sin azar y con fuente de Pillow.
+  - Comprobar reproducibilidad comparando SHA-256 de dos ejecuciones.
+  - Validar con python Evals~/validate_cases.py (exit 1 ante error) y pytest Evals~/tests.
+files: [Evals~/cases/generate_mockups.py, Evals~/validate_cases.py, Evals~/tests/test_validate_cases.py]
+pitfalls:
+  - "La fuente por defecto de Pillow no tiene glifos no ASCII: los acentos salen como cuadros. Usar etiquetas ASCII o una fuente vendida con licencia."
+  - "uv no estaba en PATH en este entorno: documentar el comando uv run --with pillow y probar con python directo."
+  - "Un caso ya fijado no se cambia: se anade otro (regla evals)."
+uses: 1
+source_tasks: [T-01M8PQFE1JD0X6Y57XFJD9G12M]
+last_commit: b8fa5ef
+updated_at: 2026-12-01T15:04:51.0792425+01:00
