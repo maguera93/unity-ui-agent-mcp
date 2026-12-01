@@ -2,7 +2,7 @@ id: T-01M8R9N284KD3XX1QAVC7EJJ4W
 key: H1.1.4
 story: S-01M8PQCVHBYZNZY1YXB2G1TXJQ
 title: Ejecutar los tests de Unity con TestHost~ fuera del paquete (fallo de Unity 6)
-status: review
+status: done
 priority: 1
 tags: [sprint-0, bug]
 files_hint: [scripts/run_editor_tests.ps1, .github/workflows/unity.yml]
@@ -19,9 +19,10 @@ result:
   notes: "Corrección tras la devolución del CI. unity.yml: checkout con path «package»; el host se copia a $GITHUB_WORKSPACE/unity-host (fuera del paquete) con el manifest en file:../../package; caché de unity-host/Library y claves hashFiles sobre package/TestHost~; projectPath unity-host. Commits: 7644261 (script), aac200c (revert Ignores), 417316c (resultados fuera del repo), f7dbbbe (CI). Verificación del script: 6000 17/17 x3 (XML scratchpad final-6000-1/2/3/editmode.xml) y 2021 17/17 x1 (final-2021-1/editmode.xml) sobre copia limpia de HEAD. Verificación de la disposición CI en local (package hermano de unity-host, manifest relativo): 2021 17/17 y 6000 17/17 (XML ci-2021.3.28f1.xml, ci-6000.3.10f1.xml en scratchpad). Riesgo: el workflow no se ha ejecutado en GitHub; YAML validado con PyYAML."
   usage:
     duration_min: 0
-    review_min: 1
+    review_min: 9
     mcp_calls: 5
     mcp_chars: 6242
     attempts: 2
 created_by: planner
 created_at: 2026-12-01T08:56:03.7159895+01:00
+completed_at: 2026-12-01T10:13:48.1833383+01:00

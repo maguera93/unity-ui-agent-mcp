@@ -67,3 +67,12 @@
   by: haiku-sp0-editor
   type: progress
   text: "Corrección pedida por el orquestador hecha: ResultsDir ya no rechaza carpetas hermanas que empiezan como el repo (compara repo + separador). Commit 4527425 sobre f7dbbbe (CI). Script verificado antes: 6000 17/17 x3 y 2021 17/17 x1; el cambio es solo la comprobación de ruta (predicado probado: repo-x\\out dentro, repo-x-results fuera). Tarea en review: pendiente de validación del orquestador con el commit 4527425 como HEAD."
+- at: 2026-12-01T10:13:48.1842153+01:00
+  by: opus-sp0-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T10:13:48.2457206+01:00
+  by: opus-sp0-orq
+  type: comment
+  text: "Aprobada: Fusionada en master (ba8d565). Diff completo revisado: script, unity.yml con checkout en package y host en unity-host, sin cambios netos en Editor/ ni Tests/ (Ignore revertido). Verificado por el orquestador sobre copia limpia de ba8d565 con el script: 6000.3.10f1 17/17 tres veces seguidas, 2021.3.28f1 17/17, pytest 21/21. XML en el scratchpad del orquestador (resfinal/u6-1..3, u21). Riesgo: los tests HTTP necesitan el puerto 6400 libre (con otro Unity abierto fallan 3). CI no ejecutado en GitHub."
