@@ -202,6 +202,16 @@ def test_delete_object_sends_the_path(fake_bridge: FakeBridge) -> None:
     assert _sent(fake_bridge) == ("delete_object", {"path": "Canvas/Old"})
 
 
+def test_set_target_design_sends_the_path_and_returns_the_result(fake_bridge: FakeBridge) -> None:
+    reply = {"path": "Assets/Design/menu.png", "width": 1920, "height": 1080, "canvasesAdjusted": 2}
+    fake_bridge.respond_with(lambda command, params: reply)
+
+    result = asyncio.run(server.set_target_design(path="Assets/Design/menu.png"))
+
+    assert result == reply
+    assert _sent(fake_bridge) == ("set_target_design", {"path": "Assets/Design/menu.png"})
+
+
 def test_capture_game_view_returns_summary_and_png(fake_bridge: FakeBridge) -> None:
     png = b"\x89PNG\r\n\x1a\nfake"
     fake_bridge.respond_with(

@@ -264,6 +264,17 @@ async def delete_object(
     return await _call("delete_object", {"path": path})
 
 
+@server.tool()
+async def set_target_design(
+    path: Annotated[str, Field(description="Path of the mockup image to reproduce (PNG or JPG), e.g. 'Assets/Design/menu.png'.")],
+) -> dict[str, Any]:
+    """Set the mockup the UI must match and its resolution. The Canvas Scalers are fitted to that size.
+
+    Returns the stored path, width, height and how many canvases were adjusted.
+    """
+    return await _call("set_target_design", {"path": path})
+
+
 # structured_output=False: the result mixes text and an image, which has no JSON schema.
 @server.tool(structured_output=False)
 async def capture_game_view(
