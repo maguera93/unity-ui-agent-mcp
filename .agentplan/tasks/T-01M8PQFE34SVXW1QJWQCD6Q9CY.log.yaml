@@ -17,3 +17,12 @@
   type: status
   from: in_progress
   to: review
+- at: 2026-12-01T16:47:55.2958821+01:00
+  by: opus-sp2-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T16:47:55.3613379+01:00
+  by: opus-sp2-orq
+  type: comment
+  text: "Aprobada: Validado junto con H3.2.2 sobre copia limpia (112840c, que incluye 736baec): tests de reset_scene en verde (65 passed). Diff leído: antes de cada caso borra por el bridge las raíces distintas de «Main Camera» (get_hierarchy maxDepth=0 + delete_object), comprueba que la escena queda solo con la cámara, se niega si hay Prefab Mode o la jerarquía está truncada, y no ejecuta el caso si el reinicio falla. El protocolo y los campos (path, editingPrefab, truncated) coinciden con HierarchyCommands.cs. No toca Editor/ ni Server~/. Riesgo: sin probar contra Unity real; lo valida la primera ejecución real."

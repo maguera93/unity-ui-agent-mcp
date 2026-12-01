@@ -31,3 +31,26 @@
     2) tool_calls sale siempre None: con --output-format json no llega la conversación. Arreglo: usa --output-format stream-json --verbose (en -p, stream-json exige --verbose). Guarda la salida cruda como <id>.claude.jsonl, cuenta los bloques tool_use de los eventos type=assistant (message.content[]) y saca num_turns, usage, result e is_error del último evento type=result. Añade tests con una salida de ejemplo de varias líneas.
     3) El SSIM y el éxito dependen de lo que declara el propio agente. La regla evals exige una nota medida, sin intervención. Arreglo: al terminar cada caso, el runner mide él mismo. Captura por el bridge (capture_game_view) y calcula el SSIM con la misma función que compare_to_target (align_reference + ssim_score de Server~/src/unity_ui_agent_mcp/compare.py, que usa numpy y skimage). Ejecútalo en el entorno de Server~ con un helper nuevo, Evals~/measure_case.py, lanzado como `uv run --directory Server~ python <ruta>/measure_case.py --mockup ... --port ...`, que imprima JSON. Guarda ssim (medido) y ssim_reported (el del agente); success = ssim medido >= 0.95, sin timeout ni is_error. Tests del helper con dos PNG (idénticos → 1.0) sin Unity, más un test del runner con el medidor simulado.
     Documenta el formato final (format_version 2) en las notas. H3.2.3 (T-01D6Q9CY) sigue en review: su reinicio por get_hierarchy + delete_object es correcto, la validaré junto con esta.
+- at: 2026-12-01T16:47:02.1392043+01:00
+  by: haiku-sp2-evals-runner
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T16:47:02.1803102+01:00
+  by: haiku-sp2-evals-runner
+  type: checkpoint
+  done: ["Correcciones del rechazo aplicadas: Read permitido + paso 0 en el prompt; stream-json --verbose con conteo de tool_use; medidor Evals~/measure_case.py (SSIM con compare.py) lanzado con uv run; success = ssim medido >= 0.95. Commit 112840cb78d0a77e584a96b8862f7883cdd9fd90. pytest Evals~/tests: 65 passed. Pendiente: complete_task."]
+- at: 2026-12-01T16:47:02.2383617+01:00
+  by: haiku-sp2-evals-runner
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T16:47:55.1844617+01:00
+  by: opus-sp2-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T16:47:55.2502539+01:00
+  by: opus-sp2-orq
+  type: comment
+  text: "Aprobada: Validado sobre copia limpia (git archive 112840c): pytest Evals~/tests 65 passed, sin skips; --dry-run recorre los 10 casos con exit 0. measure_case.py --from-png da 1.0 con imágenes idénticas y 0.67 con mockups distintos. Usa align_reference + ssim_unit + pixel_diff, igual que compare_to_target (server.py:301-304). Diff leído: Read permitido y paso 0 en el prompt; stream-json --verbose con tool_calls y tool_calls_by_name deduplicados por id; success = SSIM medido >= 0.95, sin timeout ni is_error y con exit 0; format_version 2. Riesgo: el modo real (claude -p + uv + Unity) no se ha ejecutado; lo valida la primera ejecución real del humano."
