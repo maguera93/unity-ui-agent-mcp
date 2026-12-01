@@ -135,23 +135,23 @@ def settings(d, W, H, k):
     x0 = side + int(80 * k)
     rows = [("Volumen general", 0.8), ("Musica", 0.55), ("Efectos", 0.7), ("Voces", 0.4)]
     for i, (lab, v) in enumerate(rows):
-        y = h + int(90 * k) + i * int(170 * k)
+        y = h + int(60 * k) + i * int(120 * k)
         d.text((x0, y), lab, font=font(40 * k), fill=C["fg"])
         tx0, tx1 = x0, W - int(120 * k)
-        ty = y + int(90 * k)
+        ty = y + int(70 * k)
         d.rounded_rectangle([tx0, ty, tx1, ty + int(14 * k)], radius=int(7 * k), fill=C["line"])
         kx = tx0 + (tx1 - tx0) * v
         r = int(24 * k)
         d.ellipse([kx - r, ty + int(7 * k) - r, kx + r, ty + int(7 * k) + r], fill=C["accent"])
-    ty = h + int(90 * k) + 4 * int(170 * k)
+    ty = h + int(60 * k) + 4 * int(120 * k)
     for i, (lab, on) in enumerate([("Vibracion", True), ("Subtitulos", False), ("Pantalla completa", True)]):
-        y = ty + i * int(120 * k)
+        y = ty + i * int(90 * k)
         d.text((x0, y), lab, font=font(40 * k), fill=C["fg"])
         bx = W - int(260 * k)
         rr(d, [bx, y, bx + int(120 * k), y + int(60 * k)], int(30 * k), C["good"] if on else C["line"])
         kx = bx + int(90 * k) if on else bx + int(30 * k)
         d.ellipse([kx - int(24 * k), y + int(6 * k), kx + int(24 * k), y + int(54 * k)], fill=C["fg"])
-    button(d, [W - int(360 * k), H - int(120 * k), W - int(60 * k), H - int(40 * k)], "Aplicar",
+    button(d, [W - int(360 * k), H - int(100 * k), W - int(60 * k), H - int(40 * k)], "Aplicar",
            font(40 * k), C["accent"], C["fg"], int(20 * k))
 
 
