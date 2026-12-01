@@ -6,7 +6,7 @@ Let AI agents such as **Claude Code** build, inspect and visually check **uGUI**
 
 The goal is a design-to-UI loop: the agent reads a mockup, builds the layout with real Unity components, renders it, compares the render with the design and fixes the differences until they match.
 
-> **Status:** early prototype (v0.1). The tools for the core loop (inspect → build → capture → fix) are in place; design comparison and the evaluation suite are on the roadmap below.
+> **Status:** early prototype (v0.1). The tools for the design loop (mockup → build → compare → fix) are in place; the evaluation suite and Figma input are on the roadmap below.
 
 <!-- Add a GIF here: Claude Code building a main menu from a mockup. -->
 
@@ -44,7 +44,10 @@ flowchart LR
 | `build_ui_tree` | Create a whole screen in one call: a tree of elements with the same properties as `create_ui_element` plus `children`. Up to 500 elements, one Undo step, all-or-nothing. |
 | `update_ui_element` | Change any of the above, rename, re-parent, reorder or enable/disable. |
 | `delete_object` | Delete a GameObject (undoable). |
-| `capture_game_view` | Render the UI to a PNG and return it to the agent as an image. |
+| `set_target_design` | Set the mockup the UI must match (absolute PNG or JPG path). The Canvas Scalers adopt its resolution. |
+| `capture_game_view` | Render the UI to a PNG and return it to the agent as an image. Optional `max_side` shrinks the longer side; `region` crops `[x, y, width, height]`. |
+| `compare_to_target` | Capture the UI and compare it with the mockup: `ssim` (1 = identical) and `pixelDiff` (0 = identical). |
+| `diff_to_target` | Capture the UI and return the five regions with the most error plus a heat map (black = match, yellow = largest difference). |
 | `read_console` | Recent Console messages, including compiler errors. |
 
 Anchor presets: `center`, `top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right`, `stretch`, `stretch-top`, `stretch-bottom`, `stretch-left`, `stretch-right`, `stretch-horizontal`, `stretch-vertical`.
@@ -83,6 +86,18 @@ If you changed the port in the Unity window, add `-e UNITY_UI_AGENT_PORT=<port>`
 
 **Tip:** in Unity, set **Preferences > General > Interaction Mode** to *No Throttling*, so commands run quickly while the Editor is in the background.
 
+## Design loop
+
+Give the agent a mockup and it reproduces the screen, checking itself until the UI resembles the design:
+
+1. `set_target_design` with the **absolute** path of the mockup (PNG or JPG). The Canvas Scalers adopt its resolution, and every later capture renders at that size.
+2. Build the screen with `build_ui_tree`, using `get_hierarchy` to see what exists.
+3. `compare_to_target` with the same path. It stops when `ssim` reaches **0.95**, or after **8** correction rounds without reaching it, and then the agent reports the result instead of looping.
+4. `diff_to_target` lists the five worst regions and a heat map. The agent fixes the first region with `update_ui_element` and compares again. `capture_game_view` with `max_side` and `region` checks one part of a large screen.
+5. `read_console` after each round, to catch errors.
+
+Both thresholds are constants in `Server~/src/unity_ui_agent_mcp/server.py` (`SIMILARITY_THRESHOLD`, `MAX_ITERATIONS`). Comparison uses numpy, scikit-image and Pillow, which `uv` installs with the server. The mockup and the render must have at least 7 px on each side for SSIM.
+
 ## Example prompt
 
 ```
@@ -95,7 +110,7 @@ right and fix anything that doesn't.
 ## Roadmap
 
 - [ ] **Design input:** read a Figma frame or a mockup image as the target.
-- [ ] **Visual diff:** score each capture against the target (pixel and structural similarity) so the agent knows when to stop.
+- [x] **Visual diff:** score each capture against the target (pixel and structural similarity) so the agent knows when to stop.
 - [ ] **Evaluation suite:** about 10 reference designs with recorded scores, time and tool calls per run, to measure each change to prompts and tools.
 - [ ] TextMeshPro support.
 - [ ] Save the result as a prefab.
@@ -113,6 +128,7 @@ Editor/
   UiAgentWindow.cs           Window > UI Agent (MCP)
   Commands/                  Hierarchy, UI, capture and console commands
 Server~/                     Python MCP server (ignored by Unity)
+  src/unity_ui_agent_mcp/    server.py (tools), compare.py (SSIM and heat map)
 ```
 
 ## Development and CI
