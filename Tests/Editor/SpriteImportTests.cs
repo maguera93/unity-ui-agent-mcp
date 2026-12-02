@@ -98,6 +98,21 @@ namespace MarcAguera.UnityUiAgent.Tests
         }
 
         [Test]
+        public void ImportSprite_ImportsAPngWrittenToDiskButNotYetImported()
+        {
+            const string fresh = Folder + "/fresh.png";
+            var texture = new Texture2D(8, 8, TextureFormat.RGBA32, false);
+            File.WriteAllBytes(FullPath(fresh), texture.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(texture);
+            Assert.IsNull(AssetImporter.GetAtPath(fresh), "precondition: the PNG is on disk and has no importer yet");
+
+            var result = Exec("import_sprite", new JObject { ["path"] = fresh });
+
+            Assert.AreEqual(fresh, (string)result["sprite"]);
+            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Sprite>(fresh), "the command imported the new PNG as a Sprite");
+        }
+
+        [Test]
         public void ImportSprite_RejectsNonPngAndPathsOutsideAssets()
         {
             StringAssert.Contains("Unsupported image", ExecError("import_sprite", new JObject { ["path"] = "Assets/UiAgentSpriteTests/panel.jpg" }) ?? "");

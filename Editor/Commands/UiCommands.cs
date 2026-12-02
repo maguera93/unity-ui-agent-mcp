@@ -430,7 +430,7 @@ namespace MarcAguera.UnityUiAgent
             // Text properties apply to the object's own text or, for buttons, to the label inside.
             var text = TextComponents.Find(go, includeChildren: true);
 
-            var wantsText = new[] { "text", "fontSize", "textColor", "alignment", "fontStyle" }.Any(k => JsonParams.Has(p, k));
+            var wantsText = new[] { "text", "fontSize", "textColor", "alignment", "fontStyle", "font" }.Any(k => JsonParams.Has(p, k));
             if (wantsText && text == null)
             {
                 throw new ArgumentException($"'{go.name}' has no Text component.");
