@@ -1,8 +1,8 @@
 ---
 title: Material para el README final
 tags: [readme, documentacion]
-updated_by: opus-planner-sp2prep
-updated_at: 2026-12-01T17:01:53.8559488+01:00
+updated_by: opus-main-sp3prep
+updated_at: 2026-12-02T17:50:51.3493066+01:00
 ---
 # Material para el README final
 
@@ -84,11 +84,43 @@ Both thresholds are constants in `Server~/src/unity_ui_agent_mcp/server.py` (`SI
 3. `python Evals~/report.py <folder> --baseline Evals~/baseline.json --md <folder>/report.md`.
 
 ### Notes for the final README
-- `baseline.json` is **provisional** (from a dry run, all values null). The "Evaluation results" section needs the first real run and a real baseline.
-- Roadmap: "Evaluation suite" becomes done once the real baseline is committed.
+- The real baseline (`baseline.json`) was committed after SP2: **8/10 cases pass**; case-03 and case-09 fail.
+- Roadmap: "Evaluation suite" is done.
 
 ### Left for the human (Spanish)
-1. **Primera ejecución real** con `claude -p` (gasta tokens; tope de SP2: 60 % semanal). Empezar por un caso. El modo real (claude + uv + Unity + bridge) no se ha ejecutado nunca.
-2. **`uv` no está en el PATH** de esta máquina: instalarlo o pasar `--uv-bin <ruta>`.
-3. **Línea base real:** `report.py <carpeta> --write-baseline Evals~/baseline.json` y commit en la rama del sprint («evals: línea base real»).
-4. **`scripts/` sin `.meta`:** al abrir `Evals~/UnityProject`, Unity crea `scripts.meta` y `*.ps1.meta` sin seguimiento en el repo. Falta una tarea para renombrar la carpeta a `scripts~` o versionar los `.meta`.
+1. **`scripts/` sin `.meta`:** al abrir `Evals~/UnityProject`, Unity crea `scripts.meta` y `*.ps1.meta` sin seguimiento en el repo. Falta una tarea para renombrar la carpeta a `scripts~` o versionar los `.meta`.
+
+---
+
+## SP3 · Visual fidelity (closed 2026-12-02, PR #5)
+
+### Tools
+| Tool | What it does |
+|---|---|
+| `import_font` | Import a font file and create a TextMeshPro Font Asset with a dynamic atlas. |
+| `import_sprite` | Import a PNG as a Sprite, optionally with 9-slice borders. Works on a file that was just written to disk. |
+| `crop_from_target` | Crop a region of the target mockup, save it under `Assets/` and import it as a Sprite, so the UI can reuse the mockup's own artwork. |
+
+The create, update and build tools (`create_ui_element`, `update_ui_element`, `build_ui_tree`) now take:
+- `text_engine` (`tmp` or `legacy`) and `font` for text. TextMeshPro is used when it is installed and falls back to legacy `Text` when it is not.
+- `corner_radius` for rounded corners (a rounded-rect sprite shipped with the package plus `pixelsPerUnitMultiplier`).
+- `outline` and `shadow` effects.
+- `preserve_aspect` for images.
+
+### How it works
+- **No hard dependency on TextMeshPro.** The package detects it with asmdef `versionDefines` (symbol `UI_AGENT_TMP`) and reaches it through reflection, so it compiles in projects without TMP.
+- **Undo:** created objects are registered in Undo right after creation, so a creation that fails partway leaves nothing behind.
+
+### Development and testing
+- 81 EditMode tests pass on Unity 6 (6000.3) and 2021.3; an SSIM test checks `corner_radius` against a committed reference image.
+- 85 server tests (`uv run pytest` in `Server~/`).
+
+### Notes for the final README
+- Roadmap: "TextMeshPro", "9-slice sprites" and "Reuse artwork from the mockup" are done.
+- Known limitations: TMP is used through reflection (an API removed in a future TMP version would fail at run time, not at compile time); `corner_radius` loads its sprite from a path that includes the package name.
+- The "Evaluation results" section needs a real run after SP3 to show whether these tools improve on the SP2 baseline (8/10).
+
+### Left for the human (Spanish)
+1. **Evaluación real tras el SP3** contra `Evals~/baseline.json` (unos 800k tokens por caso): sin ella no está confirmado que no haya regresiones de fidelidad.
+2. Revisar en la PR #5: TMP por reflexión (`enableWordWrapping` obsoleto en Unity 6), la ruta del PNG de `corner_radius` y la escritura a disco de `crop_from_target`.
+3. Sigue pendiente lo de `scripts/` sin `.meta` (SP2).

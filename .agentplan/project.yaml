@@ -113,6 +113,8 @@ agents:
     notes: Orquestador del SP3 (Fidelidad visual)
     registered_by: opus-main-sp3prep
     registered_at: 2026-12-02T10:19:13.5245388+01:00
+    left_at: 2026-12-02T17:50:59.1595158+01:00
+    left_reason: "SP3 cerrado: 12/12 validadas; PR #5 abierta"
     left_auto: false
   - alias: haiku-sp3-editor
     role: implementer
