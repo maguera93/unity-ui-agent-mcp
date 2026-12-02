@@ -53,6 +53,10 @@ namespace MarcAguera.UnityUiAgent
                 return result;
             }
 
+            // Without TMP Essential Resources, TextMeshPro would open its modal importer window.
+            // Checked before anything is deleted, so a retry finds the project as it was.
+            TmpReflection.RequireEssentials();
+
             var assetPath = path.Substring(0, path.LastIndexOf('/') + 1) + Path.GetFileNameWithoutExtension(path) + " SDF.asset";
             if (AssetDatabase.LoadAssetAtPath<ScriptableObject>(assetPath) != null)
             {
@@ -64,8 +68,6 @@ namespace MarcAguera.UnityUiAgent
                 AssetDatabase.DeleteAsset(assetPath);
             }
 
-            // Without TMP Essential Resources, TextMeshPro would open its modal importer window.
-            TmpReflection.EnsureEssentials();
             CreateTmpFontAsset(fontAssetType, font, assetPath);
             result["tmpFontAsset"] = assetPath;
             return result;

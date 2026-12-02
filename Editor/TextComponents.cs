@@ -251,11 +251,11 @@ namespace MarcAguera.UnityUiAgent
             // Check before AddComponent so a failed call leaves no half-built object behind.
             // A project without TMP Essential Resources gets them imported silently here: otherwise
             // TextMeshPro opens its modal importer window, which blocks an agent until someone closes it.
-            TmpReflection.EnsureEssentials();
+            TmpReflection.RequireEssentials();
             var font = TmpReflection.DefaultFont();
             if (font == null)
             {
-                throw new ArgumentException("textEngine 'tmp' needs TextMeshPro's default font, which is missing and could not be imported. Open Window > TextMeshPro > Import TMP Essential Resources, or use textEngine 'legacy'.");
+                throw new ArgumentException("textEngine 'tmp' needs TextMeshPro's default font, which is missing. Open Window > TextMeshPro > Import TMP Essential Resources, or use textEngine 'legacy'.");
             }
 
             var text = TmpReflection.AddUgui(go);
@@ -307,6 +307,7 @@ namespace MarcAguera.UnityUiAgent
         };
 
         static bool _resolved;
+        static bool _importStarted;
         static Type _text, _ugui, _settings, _alignment, _overflow, _fontStyles, _fontAsset;
 
         public static bool Installed
@@ -362,25 +363,47 @@ namespace MarcAguera.UnityUiAgent
         }
 
         /// <summary>
-        /// Imports TMP Essential Resources without any dialog when TextMeshPro is installed but they are
-        /// missing. Returns whether they are present afterwards.
+        /// Returns true when TMP Essential Resources are present. When TextMeshPro is installed but they
+        /// are missing, starts importing them without any dialog and returns false: Unity runs the
+        /// package import on a later Editor update, so the caller must try again.
         /// </summary>
         public static bool EnsureEssentials()
         {
-            if (!Installed || EssentialsPresent())
+            if (EssentialsPresent())
             {
-                return EssentialsPresent();
+                _importStarted = false;
+                return true;
             }
 
-            var import = ImportResourcesMethod();
-            if (import == null)
+            if (!Installed || _importStarted)
             {
                 return false;
             }
 
-            import.Invoke(null, new object[] { true, false, false });
-            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-            return EssentialsPresent();
+            var import = ImportResourcesMethod();
+            if (import != null)
+            {
+                import.Invoke(null, new object[] { true, false, false });
+                _importStarted = true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Like <see cref="EnsureEssentials"/>, but throws an error the agent can act on when the
+        /// essentials are not there yet.
+        /// </summary>
+        public static void RequireEssentials()
+        {
+            if (EnsureEssentials())
+            {
+                return;
+            }
+
+            throw new ArgumentException(_importStarted
+                ? "TextMeshPro's TMP Essential Resources were missing and are being imported now, without any dialog. Retry this call in a few seconds, or use textEngine 'legacy'."
+                : "TextMeshPro's TMP Essential Resources are missing and could not be imported automatically. Open Window > TextMeshPro > Import TMP Essential Resources, or use textEngine 'legacy'.");
         }
 
         /// <summary>
