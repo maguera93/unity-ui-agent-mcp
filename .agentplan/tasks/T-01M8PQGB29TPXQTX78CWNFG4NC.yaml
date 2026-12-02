@@ -2,7 +2,7 @@ id: T-01M8PQGB29TPXQTX78CWNFG4NC
 key: H5.5.1
 story: S-01M8PQEEGTNDEPYDTNZN0NKE5R
 title: Implementar la captura en varias resoluciones
-status: approved
+status: in_progress
 priority: 1
 depends_on: [T-01M8PQFDYPHESF0XDMW3SNPWHF]
 tags: [sprint-4]
