@@ -30,6 +30,25 @@ namespace MarcAguera.UnityUiAgent.Tests
         }
 
         [Test]
+        public void SetInt_FractionalValue_IsRejectedNotTruncated()
+        {
+            var before = GameObject.Find("Canvas/Title").GetComponent<Text>().fontSize;
+
+            var error = ExecError("set_component_property", @"{""path"": ""Canvas/Title"", ""component"": ""Text"", ""property"": ""m_FontData.m_FontSize"", ""value"": 3.7}");
+
+            StringAssert.Contains("expects an integer", error);
+            Assert.AreEqual(before, GameObject.Find("Canvas/Title").GetComponent<Text>().fontSize, "the font size is unchanged");
+        }
+
+        [Test]
+        public void SetInt_OutOfIntRange_IsRejected()
+        {
+            var error = ExecError("set_component_property", @"{""path"": ""Canvas/Title"", ""component"": ""Text"", ""property"": ""m_FontData.m_FontSize"", ""value"": 3000000000}");
+
+            StringAssert.Contains("expects an integer", error);
+        }
+
+        [Test]
         public void SetBool_ChangesToggleIsOn()
         {
             Exec("set_component_property", @"{""path"": ""Canvas/Sound"", ""component"": ""Toggle"", ""property"": ""m_IsOn"", ""value"": true}");

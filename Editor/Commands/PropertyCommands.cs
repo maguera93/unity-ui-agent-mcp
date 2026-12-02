@@ -75,8 +75,14 @@ namespace MarcAguera.UnityUiAgent
             switch (property.propertyType)
             {
                 case SerializedPropertyType.Integer:
-                    var integer = RequireNumber(value, where, "an integer");
-                    return () => property.intValue = (int)integer;
+                    // Only whole JSON integers inside the int range: 3.7 must not be truncated to 3.
+                    if (value.Type != JTokenType.Integer || (long)value < int.MinValue || (long)value > int.MaxValue)
+                    {
+                        throw TypeError(where, "an integer", value);
+                    }
+
+                    var integer = (int)value;
+                    return () => property.intValue = integer;
 
                 case SerializedPropertyType.Float:
                     var number = RequireNumber(value, where, "a number");
