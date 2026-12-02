@@ -1000,7 +1000,8 @@ namespace MarcAguera.UnityUiAgent
         /// <summary>
         /// Adds or replaces the layout on a GameObject. "type": "vertical", "horizontal", "grid" or "none" (default vertical).
         /// Common keys: "spacing" (0 or more), "padding": [left, right, top, bottom] (exactly four numbers),
-        /// "sizeFit": "none" | "horizontal" | "vertical" | "both" (grows the object with its children; only changed when given).
+        /// "sizeFit": "none" | "horizontal" | "vertical" | "both" (grows the object with its children; only changed when given,
+        /// and ignored on a ScrollRect's Content, whose fitter follows the scroll axes).
         /// Vertical and horizontal also take childAlignment, childForceExpand* and childControl*.
         /// Grid takes "cellSize": [width, height] (positive) and "columns" (1 or more, a fixed column count), plus childAlignment.
         /// </summary>
@@ -1037,7 +1038,9 @@ namespace MarcAguera.UnityUiAgent
                 Undo.DestroyObjectImmediate(existing);
             }
 
-            if (JsonParams.Has(layout, "sizeFit"))
+            // A ScrollRect's Content keeps the ContentSizeFitter that its scroll axes need (set by ApplyScrollRect),
+            // so sizeFit never removes or replaces it.
+            if (JsonParams.Has(layout, "sizeFit") && !IsScrollContent(go))
             {
                 foreach (var fitter in go.GetComponents<ContentSizeFitter>())
                 {
@@ -1075,6 +1078,15 @@ namespace MarcAguera.UnityUiAgent
             {
                 group.padding = padding;
             }
+        }
+
+        static bool IsScrollContent(GameObject go)
+        {
+            var scrollObject = go.transform.parent != null && go.transform.parent.parent != null
+                ? go.transform.parent.parent.gameObject
+                : null;
+            var scroll = scrollObject != null ? scrollObject.GetComponent<ScrollRect>() : null;
+            return scroll != null && scroll.content == go.transform;
         }
 
         static (bool horizontal, bool vertical) ParseSizeFit(JObject layout)

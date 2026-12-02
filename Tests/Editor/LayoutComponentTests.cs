@@ -53,6 +53,22 @@ namespace MarcAguera.UnityUiAgent.Tests
         }
 
         [Test]
+        public void SizeFitNone_OnScrollRect_KeepsContentGrowing()
+        {
+            Exec("create_ui_element", @"{""type"": ""scrollrect"", ""name"": ""List"", ""layout"": {""type"": ""vertical"", ""sizeFit"": ""none""}}");
+            Exec("build_ui_tree", @"{""root"": {""type"": ""scrollrect"", ""name"": ""Rows"", ""layout"": {""type"": ""vertical"", ""sizeFit"": ""both""}, ""children"": [{""type"": ""text"", ""name"": ""Row""}]}}");
+
+            var content = GameObject.Find("Canvas/List/Viewport/Content");
+            var fitter = content.GetComponent<ContentSizeFitter>();
+            Assert.IsNotNull(fitter, "the scroll's ContentSizeFitter survives sizeFit none");
+            Assert.AreEqual(ContentSizeFitter.FitMode.PreferredSize, fitter.verticalFit, "content still grows with its rows");
+
+            var rowsFitter = GameObject.Find("Canvas/Rows/Viewport/Content").GetComponent<ContentSizeFitter>();
+            Assert.AreEqual(ContentSizeFitter.FitMode.PreferredSize, rowsFitter.verticalFit, "sizeFit both does not replace the scroll fitter on Content");
+            Assert.AreEqual(ContentSizeFitter.FitMode.Unconstrained, rowsFitter.horizontalFit, "vertical-only scroll keeps horizontal unconstrained");
+        }
+
+        [Test]
         public void Padding_MustBeFourNumbers()
         {
             var error = ExecError("create_ui_element", @"{""type"": ""panel"", ""layout"": {""padding"": [10, 10]}}");
