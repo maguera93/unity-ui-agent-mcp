@@ -2,7 +2,7 @@ id: T-01M8PQGAY21T3RXGZYFWB8G88Q
 key: H5.2.2
 story: S-01M8PQEECG7HFXSTM0A41QM4HB
 title: Escribir tests de los componentes de layout
-status: in_progress
+status: done
 priority: 1
 depends_on: [T-01M8PQGAY2C4E7FJ0DBJW516ZA]
 tags: [sprint-4]
@@ -16,5 +16,15 @@ acceptance:
 spec: |-
   Ampliada por opus-sp4-orq: la historia H5.2 pide GridLayoutGroup, ContentSizeFitter, LayoutElement, AspectRatioFitter y RectMask2D, y H5.2.1 solo trajo grid y sizeFit. Esta tarea añade los tres que faltan como claves por elemento (no dentro de layout), validados antes de cambiar nada y con Undo.AddComponent / Undo.DestroyObjectImmediate. También corrige un caso de ApplyLayout: un layout que solo trae sizeFit no debe reemplazar el grupo por uno vertical. H5.2.3 (server) depende de esta tarea.
 assignee: haiku-sp4-editor
+result:
+  commit: 146df61515ad3521fa603146cb516069276f6583
+  notes: "Arreglo de los dos ajustes de ApplyLayout, en 146df61 (encima de 1d4f4df; el rechazo se refería a la versión anterior). (1) Sin type y sin grupo no se añade ningún grupo: sizeFit aplica solo; las claves de grupo fallan con «needs a layout group». (2) Sin type y con grupo, childAlignment, childForceExpand*, childControl*, cellSize y columns se aplican al grupo existente; si no encajan con su tipo, error antes de cambiar nada. cellSize y columns validados antes de cambiar nada. Tests nuevos: 6 (LayoutComponentTests). Autocrítica: no ejecutado en Unity; la validación se hace sobre el código y la ejecución en 2021.3 y 6000 queda para tu aviso."
+  usage:
+    duration_min: 18
+    review_min: 9
+    mcp_calls: 6
+    mcp_chars: 232
+    attempts: 2
 created_by: planner
 created_at: 2026-11-30T18:19:39.9712876+01:00
+completed_at: 2026-12-02T22:43:17.2201288+01:00

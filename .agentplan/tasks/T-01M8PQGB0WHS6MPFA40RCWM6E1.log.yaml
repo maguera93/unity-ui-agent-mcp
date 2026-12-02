@@ -3,3 +3,17 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T22:37:06.6122132+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T22:37:45.6237357+01:00
+  by: haiku-sp4-editor
+  type: checkpoint
+  done: ["SaveCommands.cs: save_as_prefab y save_scene con validaciones antes de escribir", Registro en CommandRegistry, "SaveCommandsTests.cs: 11 tests (prefab, escena, overwrite, rutas)", commit 8f33ccc]
+- at: 2026-12-02T22:37:51.8530216+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: in_progress
+  to: review

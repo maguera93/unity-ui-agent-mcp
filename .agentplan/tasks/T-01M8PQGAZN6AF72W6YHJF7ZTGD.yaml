@@ -2,7 +2,7 @@ id: T-01M8PQGAZN6AF72W6YHJF7ZTGD
 key: H5.3.2
 story: S-01M8PQEEDW3SZ2CC5FR03W61MX
 title: Redactar mensajes de error claros
-status: in_progress
+status: done
 priority: 1
 depends_on: [T-01M8PQGAZN43R51V62SF944HZE]
 tags: [sprint-4]
@@ -13,5 +13,15 @@ acceptance:
   - Cubre también ObjectReference (ruta de asset en Assets/ cargada con AssetDatabase y comprobada contra el tipo del campo, o null para vaciarlo), Vector4, Rect ([x, y, width, height]), Vector2Int y Vector3Int; cualquier otro tipo da un error que lista los soportados
   - Tests EditMode de cada tipo y de cada error, sin dejar paso de Undo al fallar; en verde en 2021.3 y Unity 6
 assignee: haiku-sp4-editor
+result:
+  commit: 1d4f4df3858df429780b7b90e38a3c8e0eb94ebd
+  notes: "Puntos de error de set_component_property: tipo esperado, componentes y propiedades disponibles, nombres válidos de enum, lista de tipos soportados. Integer: solo JSON integer dentro del rango de int (3.7 y 3000000000 se rechazan; tests). ObjectReference: ruta bajo Assets/, cargada y comprobada contra el tipo del campo (Sprite), null vacía; rutas fuera de Assets, assets inexistentes, tipos incorrectos y valores no texto se rechazan antes de cambiar nada (tests). Vector4, Rect, Vector2Int, Vector3Int con su test y su error de longitud. Undo: cada escritura es un paso propio (Undo.IncrementCurrentGroup); el rechazo no deja paso. Los tests usan campos integrados (RectMask2D, Camera, Tilemap, Image, Dropdown), no una clase propia. Commit 1d4f4df. EditMode 152/152 en 2021.3.28f1 y 6000.3.10f1. Autocrítica: RectMask2D recorta a 0 los softness negativos, así que el test usa valores positivos; el dato de «Vector2Int» con negativos no lo cubre el test."
+  usage:
+    duration_min: 23
+    review_min: 10
+    mcp_calls: 6
+    mcp_chars: 810
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:40.0224119+01:00
+completed_at: 2026-12-02T22:43:17.0981963+01:00
