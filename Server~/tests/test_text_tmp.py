@@ -94,3 +94,39 @@ def test_import_font_can_skip_tmp_asset_and_replace(fake_bridge: FakeBridge) -> 
         "import_font",
         {"path": "Assets/Fonts/Inter.otf", "tmpFontAsset": False, "replace": True},
     )
+
+
+def test_create_ui_element_sends_the_font_path(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Title"})
+
+    asyncio.run(server.create_ui_element(type="text", text="Hola", font="Assets/Fonts/Inter SDF.asset"))
+
+    _, params = _sent(fake_bridge)
+    assert params["font"] == "Assets/Fonts/Inter SDF.asset"
+
+
+def test_update_ui_element_sends_the_font_path(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Title"})
+
+    asyncio.run(server.update_ui_element(path="Canvas/Title", font="Assets/Fonts/Inter.ttf"))
+
+    assert _sent(fake_bridge) == ("update_ui_element", {"path": "Canvas/Title", "font": "Assets/Fonts/Inter.ttf"})
+
+
+def test_build_ui_tree_sends_font_on_nodes(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"paths": []})
+    root = server.UiNode.model_validate({"type": "panel", "children": [{"type": "text", "text": "Hola", "font": "Assets/Fonts/Inter.ttf"}]})
+
+    asyncio.run(server.build_ui_tree(root=root))
+
+    _, params = _sent(fake_bridge)
+    assert params["root"]["children"][0]["font"] == "Assets/Fonts/Inter.ttf"
+
+
+def test_font_is_left_out_when_unset(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Title"})
+
+    asyncio.run(server.create_ui_element(type="text", text="Hola"))
+
+    _, params = _sent(fake_bridge)
+    assert "font" not in params
