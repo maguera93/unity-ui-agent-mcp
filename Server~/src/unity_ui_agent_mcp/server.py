@@ -62,6 +62,22 @@ Vec2 = Annotated[list[float], Field(min_length=2, max_length=2, description="[x,
 Vec4 = Annotated[list[float], Field(min_length=4, max_length=4, description="[left, bottom, right, top]")]
 
 
+class EffectOptions(BaseModel):
+    """Options of an outline or shadow: the bridge gets them in camelCase."""
+
+    model_config = ConfigDict(
+        alias_generator=AliasGenerator(serialization_alias=to_camel),
+        extra="forbid",
+    )
+
+    color: str | None = Field(default=None, description="#RRGGBB or #RRGGBBAA. Default black.")
+    distance: Vec2 | None = Field(default=None, description="[x, y] offset in pixels. Shadow default [1, -1].")
+    use_graphic_alpha: bool | None = Field(default=None, description="Use the graphic's alpha for the effect. Default true.")
+
+
+Effect = EffectOptions | Literal[False]
+
+
 class UiNode(BaseModel):
     """One element of a build_ui_tree spec: the create_ui_element properties plus children."""
 
@@ -90,6 +106,10 @@ class UiNode(BaseModel):
     font_style: str | None = None
     text_engine: TextEngine | None = Field(default=None, description="Only when creating a text element: tmp (TextMeshPro), legacy (uGUI Text) or auto (TMP if installed). Default auto.")
     font: str | None = Field(default=None, description="Text font: a .ttf/.otf in Assets/ for legacy Text, or the '<name> SDF.asset' made by import_font for tmp.")
+    corner_radius: int | None = Field(default=None, ge=0, description="Rounded corners in pixels for panel, image or button. Not together with sprite.")
+    outline: Effect | None = Field(default=None, description='Outline {"color": "#000000", "distance": [2, -2]}, or false to remove it.')
+    shadow: Effect | None = Field(default=None, description='Shadow {"color": "#00000080", "distance": [2, -2]}, or false to remove it.')
+    preserve_aspect: bool | None = Field(default=None, description="Keep the sprite's proportions when the rect has another shape (images only).")
     layout: dict[str, Any] | None = Field(default=None, description='e.g. {"type": "vertical", "spacing": 24, "padding": [40, 40, 40, 40], "childAlignment": "upper-center"}.')
     children: list[UiNode] = Field(default_factory=list)
 
@@ -132,6 +152,10 @@ def _ui_params(
     layout: dict[str, Any] | None = None,
     text_engine: str | None = None,
     font: str | None = None,
+    corner_radius: int | None = None,
+    outline: EffectOptions | Literal[False] | None = None,
+    shadow: EffectOptions | Literal[False] | None = None,
+    preserve_aspect: bool | None = None,
 ) -> dict[str, Any]:
     """Map snake_case tool arguments to the camelCase names used by the Unity bridge."""
     values = {
@@ -153,8 +177,19 @@ def _ui_params(
         "layout": layout,
         "textEngine": text_engine,
         "font": font,
+        "cornerRadius": corner_radius,
+        "outline": _effect_params(outline),
+        "shadow": _effect_params(shadow),
+        "preserveAspect": preserve_aspect,
     }
     return {key: value for key, value in values.items() if value is not None}
+
+
+def _effect_params(effect: EffectOptions | Literal[False] | None) -> dict[str, Any] | bool | None:
+    """An outline/shadow object in camelCase, or False to remove it, or None when unset."""
+    if isinstance(effect, EffectOptions):
+        return effect.model_dump(by_alias=True, exclude_none=True)
+    return effect
 
 
 @server.tool()
@@ -200,6 +235,10 @@ async def create_ui_element(
     reference_resolution: Annotated[Vec2 | None, Field(description="Canvas Scaler reference resolution if a Canvas has to be created. Default [1080, 1920].")] = None,
     text_engine: Annotated[TextEngine | None, Field(description="Text elements only, at creation: tmp (TextMeshPro), legacy (uGUI Text) or auto (TMP if installed). Default auto.")] = None,
     font: Annotated[str | None, Field(description="Text only. A .ttf/.otf in Assets/ for legacy Text, or the '<name> SDF.asset' made by import_font for tmp.")] = None,
+    corner_radius: Annotated[int | None, Field(ge=0, description="Rounded corners in pixels for panel, image or button. Not together with sprite.")] = None,
+    outline: Annotated[EffectOptions | Literal[False] | None, Field(description='Outline {"color": "#000000", "distance": [2, -2]}, or false to remove it.')] = None,
+    shadow: Annotated[EffectOptions | Literal[False] | None, Field(description='Shadow {"color": "#00000080", "distance": [2, -2]}, or false to remove it.')] = None,
+    preserve_aspect: Annotated[bool | None, Field(description="Keep the sprite's proportions when the rect has another shape (images only).")] = None,
 ) -> dict[str, Any]:
     """Create a uGUI element (panel, image, text, button or empty container) and return its path and RectTransform.
 
@@ -215,6 +254,7 @@ async def create_ui_element(
             offset_min=offset_min, offset_max=offset_max, color=color, sprite=sprite,
             text=text, font_size=font_size, text_color=text_color, alignment=alignment,
             font_style=font_style, layout=layout, text_engine=text_engine, font=font,
+            corner_radius=corner_radius, outline=outline, shadow=shadow, preserve_aspect=preserve_aspect,
         )
     )
     return await _call("create_ui_element", params)
@@ -264,6 +304,10 @@ async def update_ui_element(
     font_style: str | None = None,
     layout: Annotated[dict[str, Any] | None, Field(description='Add or replace a layout group; {"type": "none"} removes it.')] = None,
     font: Annotated[str | None, Field(description="Text only. A .ttf/.otf in Assets/ for legacy Text, or the '<name> SDF.asset' made by import_font for tmp.")] = None,
+    corner_radius: Annotated[int | None, Field(ge=0, description="Rounded corners in pixels for panel, image or button. Not together with sprite.")] = None,
+    outline: Annotated[EffectOptions | Literal[False] | None, Field(description='Outline {"color": "#000000", "distance": [2, -2]}, or false to remove it.')] = None,
+    shadow: Annotated[EffectOptions | Literal[False] | None, Field(description='Shadow {"color": "#00000080", "distance": [2, -2]}, or false to remove it.')] = None,
+    preserve_aspect: Annotated[bool | None, Field(description="Keep the sprite's proportions when the rect has another shape (images only).")] = None,
 ) -> dict[str, Any]:
     """Change an existing element: RectTransform, colour, sprite, text, layout group, name, parent or active state."""
     params = {
@@ -281,6 +325,7 @@ async def update_ui_element(
             offset_min=offset_min, offset_max=offset_max, color=color, sprite=sprite,
             text=text, font_size=font_size, text_color=text_color, alignment=alignment,
             font_style=font_style, layout=layout, font=font,
+            corner_radius=corner_radius, outline=outline, shadow=shadow, preserve_aspect=preserve_aspect,
         )
     )
     return await _call("update_ui_element", params)
