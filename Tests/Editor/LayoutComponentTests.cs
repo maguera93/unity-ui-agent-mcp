@@ -1,6 +1,7 @@
 using System;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
@@ -98,6 +99,113 @@ namespace MarcAguera.UnityUiAgent.Tests
             var error = ExecError("create_ui_element", @"{""type"": ""panel"", ""layout"": {""type"": ""flow""}}");
 
             StringAssert.Contains("grid", error);
+        }
+
+        [Test]
+        public void LayoutElement_SetsValuesAndRemovesWithFalse()
+        {
+            Exec("create_ui_element", @"{""type"": ""panel"", ""name"": ""Cell"", ""layoutElement"": {""minWidth"": 100, ""flexibleWidth"": 1, ""ignoreLayout"": false}}");
+
+            var element = GameObject.Find("Canvas/Cell").GetComponent<LayoutElement>();
+            Assert.AreEqual(100f, element.minWidth);
+            Assert.AreEqual(1f, element.flexibleWidth);
+
+            Exec("update_ui_element", @"{""path"": ""Canvas/Cell"", ""layoutElement"": false}");
+            Assert.IsNull(GameObject.Find("Canvas/Cell").GetComponent<LayoutElement>(), "false removes it");
+        }
+
+        [Test]
+        public void LayoutElement_UnknownKeyOrNegativeValue_ChangesNothing()
+        {
+            var unknown = ExecError("create_ui_element", @"{""type"": ""panel"", ""name"": ""Cell"", ""layoutElement"": {""width"": 10}}");
+            StringAssert.Contains("Unknown layoutElement key 'width'", unknown);
+            Assert.IsNull(GameObject.Find("Canvas/Cell"), "a rejected create leaves nothing behind");
+
+            var negative = ExecError("create_ui_element", @"{""type"": ""panel"", ""name"": ""Cell"", ""layoutElement"": {""minHeight"": -5}}");
+            StringAssert.Contains("layoutElement.minHeight must be a number of 0 or more", negative);
+        }
+
+        [Test]
+        public void LayoutElement_IsRemovedByUndo()
+        {
+            Exec("create_ui_element", @"{""type"": ""panel"", ""name"": ""Cell""}");
+            Exec("update_ui_element", @"{""path"": ""Canvas/Cell"", ""layoutElement"": {""minWidth"": 10}}");
+            Assert.IsNotNull(GameObject.Find("Canvas/Cell").GetComponent<LayoutElement>());
+
+            Undo.PerformUndo();
+
+            Assert.IsNull(GameObject.Find("Canvas/Cell").GetComponent<LayoutElement>(), "undo removes the added component");
+        }
+
+        [Test]
+        public void AspectRatioFitter_SetsModeAndRatio()
+        {
+            Exec("create_ui_element", @"{""type"": ""image"", ""name"": ""Photo"", ""aspectRatioFitter"": {""mode"": ""envelope-parent"", ""ratio"": 1.5}}");
+
+            var fitter = GameObject.Find("Canvas/Photo").GetComponent<AspectRatioFitter>();
+            Assert.AreEqual(AspectRatioFitter.AspectMode.EnvelopeParent, fitter.aspectMode);
+            Assert.AreEqual(1.5f, fitter.aspectRatio, 0.0001f);
+
+            Exec("update_ui_element", @"{""path"": ""Canvas/Photo"", ""aspectRatioFitter"": false}");
+            Assert.IsNull(GameObject.Find("Canvas/Photo").GetComponent<AspectRatioFitter>(), "false removes it");
+        }
+
+        [Test]
+        public void AspectRatioFitter_InvalidModeOrRatio_IsRejected()
+        {
+            var mode = ExecError("create_ui_element", @"{""type"": ""image"", ""aspectRatioFitter"": {""mode"": ""stretch""}}");
+            StringAssert.Contains("Unknown aspectRatioFitter mode 'stretch'", mode);
+
+            var ratio = ExecError("create_ui_element", @"{""type"": ""image"", ""aspectRatioFitter"": {""mode"": ""fit-in-parent"", ""ratio"": 0}}");
+            StringAssert.Contains("ratio must be a number above 0", ratio);
+        }
+
+        [Test]
+        public void RectMask2D_AddsAndRemovesWithUndo()
+        {
+            Exec("create_ui_element", @"{""type"": ""panel"", ""name"": ""Window""}");
+
+            Exec("update_ui_element", @"{""path"": ""Canvas/Window"", ""rectMask2D"": true}");
+            Assert.IsNotNull(GameObject.Find("Canvas/Window").GetComponent<RectMask2D>());
+
+            Exec("update_ui_element", @"{""path"": ""Canvas/Window"", ""rectMask2D"": false}");
+            Assert.IsNull(GameObject.Find("Canvas/Window").GetComponent<RectMask2D>());
+
+            Undo.PerformUndo();
+            Assert.IsNotNull(GameObject.Find("Canvas/Window").GetComponent<RectMask2D>(), "undo brings the mask back");
+        }
+
+        [Test]
+        public void RectMask2D_NotABoolean_IsRejected()
+        {
+            var error = ExecError("create_ui_element", @"{""type"": ""panel"", ""rectMask2D"": ""yes""}");
+
+            StringAssert.Contains("rectMask2D must be true", error);
+        }
+
+        [Test]
+        public void LayoutWithOnlySizeFit_KeepsExistingHorizontalGroup()
+        {
+            Exec("create_ui_element", @"{""type"": ""panel"", ""name"": ""Row"", ""layout"": {""type"": ""horizontal""}}");
+
+            Exec("update_ui_element", @"{""path"": ""Canvas/Row"", ""layout"": {""sizeFit"": ""both""}}");
+
+            var row = GameObject.Find("Canvas/Row");
+            Assert.IsNotNull(row.GetComponent<HorizontalLayoutGroup>(), "the horizontal group stays");
+            Assert.IsNull(row.GetComponent<VerticalLayoutGroup>(), "no vertical group replaces it");
+            Assert.IsNotNull(row.GetComponent<ContentSizeFitter>(), "sizeFit still applies");
+        }
+
+        [Test]
+        public void BuildTree_AcceptsLayoutComponentsPerNode()
+        {
+            Exec("build_ui_tree", @"{""root"": {""type"": ""panel"", ""name"": ""Bar"", ""layout"": {""type"": ""horizontal""}, ""children"": [
+                {""type"": ""image"", ""name"": ""Icon"", ""layoutElement"": {""preferredWidth"": 40}, ""aspectRatioFitter"": {""mode"": ""width-controls-height"", ""ratio"": 1}},
+                {""type"": ""panel"", ""name"": ""Clip"", ""rectMask2D"": true}]}}");
+
+            Assert.AreEqual(40f, GameObject.Find("Canvas/Bar/Icon").GetComponent<LayoutElement>().preferredWidth);
+            Assert.IsNotNull(GameObject.Find("Canvas/Bar/Icon").GetComponent<AspectRatioFitter>());
+            Assert.IsNotNull(GameObject.Find("Canvas/Bar/Clip").GetComponent<RectMask2D>());
         }
 
         static JToken Exec(string command, string json)

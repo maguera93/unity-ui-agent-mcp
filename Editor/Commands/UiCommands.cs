@@ -694,6 +694,7 @@ namespace MarcAguera.UnityUiAgent
             }
 
             ApplyControl(go, p);
+            ApplyLayoutComponents(go, p);
 
             if (JsonParams.Has(p, "layout"))
             {
@@ -1033,27 +1034,35 @@ namespace MarcAguera.UnityUiAgent
 
             var sizeFit = ParseSizeFit(layout);
 
+            // A layout without "type" (for example only sizeFit) keeps the group that is already there.
+            var existingGroups = go.GetComponents<LayoutGroup>();
+            if (!JsonParams.Has(layout, "type") && existingGroups.Length > 0)
+            {
+                foreach (var existing in existingGroups)
+                {
+                    Undo.RecordObject(existing, "UI Agent: update layout");
+                    if (padding != null)
+                    {
+                        existing.padding = padding;
+                    }
+
+                    if (JsonParams.Has(layout, "spacing"))
+                    {
+                        if (existing is HorizontalOrVerticalLayoutGroup linear) linear.spacing = spacing;
+                        else if (existing is GridLayoutGroup grid) grid.spacing = new Vector2(spacing, spacing);
+                    }
+                }
+
+                ApplySizeFit(go, layout, sizeFit);
+                return;
+            }
+
             foreach (var existing in go.GetComponents<LayoutGroup>())
             {
                 Undo.DestroyObjectImmediate(existing);
             }
 
-            // A ScrollRect's Content keeps the ContentSizeFitter that its scroll axes need (set by ApplyScrollRect),
-            // so sizeFit never removes or replaces it.
-            if (JsonParams.Has(layout, "sizeFit") && !IsScrollContent(go))
-            {
-                foreach (var fitter in go.GetComponents<ContentSizeFitter>())
-                {
-                    Undo.DestroyObjectImmediate(fitter);
-                }
-
-                if (sizeFit.horizontal || sizeFit.vertical)
-                {
-                    var added = Undo.AddComponent<ContentSizeFitter>(go);
-                    added.horizontalFit = sizeFit.horizontal ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
-                    added.verticalFit = sizeFit.vertical ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
-                }
-            }
+            ApplySizeFit(go, layout, sizeFit);
 
             if (type == "none")
             {
@@ -1077,6 +1086,207 @@ namespace MarcAguera.UnityUiAgent
             if (padding != null)
             {
                 group.padding = padding;
+            }
+        }
+
+        /// <summary>
+        /// Per-element layout components, each validated before anything changes and removed with false:
+        /// "layoutElement": {minWidth, minHeight, preferredWidth, preferredHeight, flexibleWidth, flexibleHeight, ignoreLayout};
+        /// "aspectRatioFitter": {mode: none | width-controls-height | height-controls-width | fit-in-parent | envelope-parent, ratio > 0};
+        /// "rectMask2D": true | false.
+        /// </summary>
+        static void ApplyLayoutComponents(GameObject go, JObject p)
+        {
+            ApplyLayoutElement(go, p);
+            ApplyAspectRatioFitter(go, p);
+            ApplyRectMask2D(go, p);
+        }
+
+        static readonly string[] LayoutElementSizeKeys = { "minWidth", "minHeight", "preferredWidth", "preferredHeight", "flexibleWidth", "flexibleHeight" };
+
+        static void ApplyLayoutElement(GameObject go, JObject p)
+        {
+            if (!JsonParams.Has(p, "layoutElement"))
+            {
+                return;
+            }
+
+            if (p["layoutElement"].Type == JTokenType.Boolean && !(bool)p["layoutElement"])
+            {
+                foreach (var existing in go.GetComponents<LayoutElement>())
+                {
+                    Undo.DestroyObjectImmediate(existing);
+                }
+
+                return;
+            }
+
+            if (!(p["layoutElement"] is JObject options))
+            {
+                throw new ArgumentException("layoutElement must be an object such as {\"minWidth\": 100, \"flexibleWidth\": 1}, or false to remove it.");
+            }
+
+            // Validate every key first, so a bad value changes nothing.
+            var allowed = LayoutElementSizeKeys.Concat(new[] { "ignoreLayout" }).ToArray();
+            foreach (var property in options.Properties())
+            {
+                if (!allowed.Contains(property.Name))
+                {
+                    throw new ArgumentException($"Unknown layoutElement key '{property.Name}'. Use one of: {string.Join(", ", allowed)}.");
+                }
+
+                if (property.Name == "ignoreLayout")
+                {
+                    if (property.Value.Type != JTokenType.Boolean)
+                    {
+                        throw new ArgumentException("layoutElement.ignoreLayout must be true or false.");
+                    }
+                }
+                else if (!(property.Value.Type == JTokenType.Integer || property.Value.Type == JTokenType.Float) || (float)property.Value < 0f)
+                {
+                    throw new ArgumentException($"layoutElement.{property.Name} must be a number of 0 or more, got {property.Value}.");
+                }
+            }
+
+            var element = go.GetComponent<LayoutElement>();
+            if (element == null)
+            {
+                element = Undo.AddComponent<LayoutElement>(go);
+            }
+            else
+            {
+                Undo.RecordObject(element, $"UI Agent: layoutElement {go.name}");
+            }
+
+            foreach (var property in options.Properties())
+            {
+                switch (property.Name)
+                {
+                    case "minWidth": element.minWidth = (float)property.Value; break;
+                    case "minHeight": element.minHeight = (float)property.Value; break;
+                    case "preferredWidth": element.preferredWidth = (float)property.Value; break;
+                    case "preferredHeight": element.preferredHeight = (float)property.Value; break;
+                    case "flexibleWidth": element.flexibleWidth = (float)property.Value; break;
+                    case "flexibleHeight": element.flexibleHeight = (float)property.Value; break;
+                    case "ignoreLayout": element.ignoreLayout = (bool)property.Value; break;
+                }
+            }
+        }
+
+        static void ApplyAspectRatioFitter(GameObject go, JObject p)
+        {
+            if (!JsonParams.Has(p, "aspectRatioFitter"))
+            {
+                return;
+            }
+
+            if (p["aspectRatioFitter"].Type == JTokenType.Boolean && !(bool)p["aspectRatioFitter"])
+            {
+                foreach (var existing in go.GetComponents<AspectRatioFitter>())
+                {
+                    Undo.DestroyObjectImmediate(existing);
+                }
+
+                return;
+            }
+
+            if (!(p["aspectRatioFitter"] is JObject options))
+            {
+                throw new ArgumentException("aspectRatioFitter must be an object such as {\"mode\": \"envelope-parent\", \"ratio\": 1.5}, or false to remove it.");
+            }
+
+            var modes = new Dictionary<string, AspectRatioFitter.AspectMode>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["none"] = AspectRatioFitter.AspectMode.None,
+                ["width-controls-height"] = AspectRatioFitter.AspectMode.WidthControlsHeight,
+                ["height-controls-width"] = AspectRatioFitter.AspectMode.HeightControlsWidth,
+                ["fit-in-parent"] = AspectRatioFitter.AspectMode.FitInParent,
+                ["envelope-parent"] = AspectRatioFitter.AspectMode.EnvelopeParent,
+            };
+
+            // Validate before changing anything.
+            var modeName = JsonParams.String(options, "mode", "none");
+            if (!modes.TryGetValue(modeName, out var mode))
+            {
+                throw new ArgumentException($"Unknown aspectRatioFitter mode '{modeName}'. Use one of: {string.Join(", ", modes.Keys)}.");
+            }
+
+            if (JsonParams.Has(options, "ratio"))
+            {
+                var ratio = options["ratio"];
+                if ((ratio.Type != JTokenType.Integer && ratio.Type != JTokenType.Float) || (float)ratio <= 0f)
+                {
+                    throw new ArgumentException($"aspectRatioFitter.ratio must be a number above 0, got {ratio}.");
+                }
+            }
+
+            var fitter = go.GetComponent<AspectRatioFitter>();
+            if (fitter == null)
+            {
+                fitter = Undo.AddComponent<AspectRatioFitter>(go);
+            }
+            else
+            {
+                Undo.RecordObject(fitter, $"UI Agent: aspectRatioFitter {go.name}");
+            }
+
+            fitter.aspectMode = mode;
+            if (JsonParams.Has(options, "ratio"))
+            {
+                fitter.aspectRatio = JsonParams.Float(options, "ratio", 1f);
+            }
+        }
+
+        static void ApplyRectMask2D(GameObject go, JObject p)
+        {
+            if (!JsonParams.Has(p, "rectMask2D"))
+            {
+                return;
+            }
+
+            if (p["rectMask2D"].Type != JTokenType.Boolean)
+            {
+                throw new ArgumentException("rectMask2D must be true (add the mask) or false (remove it).");
+            }
+
+            var masks = go.GetComponents<RectMask2D>();
+            if ((bool)p["rectMask2D"])
+            {
+                if (masks.Length == 0)
+                {
+                    Undo.AddComponent<RectMask2D>(go);
+                }
+            }
+            else
+            {
+                foreach (var mask in masks)
+                {
+                    Undo.DestroyObjectImmediate(mask);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Replaces the ContentSizeFitter when "sizeFit" is given. A ScrollRect's Content keeps the fitter that its
+        /// scroll axes need (set by ApplyScrollRect), so sizeFit never removes or replaces it there.
+        /// </summary>
+        static void ApplySizeFit(GameObject go, JObject layout, (bool horizontal, bool vertical) sizeFit)
+        {
+            if (!JsonParams.Has(layout, "sizeFit") || IsScrollContent(go))
+            {
+                return;
+            }
+
+            foreach (var fitter in go.GetComponents<ContentSizeFitter>())
+            {
+                Undo.DestroyObjectImmediate(fitter);
+            }
+
+            if (sizeFit.horizontal || sizeFit.vertical)
+            {
+                var added = Undo.AddComponent<ContentSizeFitter>(go);
+                added.horizontalFit = sizeFit.horizontal ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
+                added.verticalFit = sizeFit.vertical ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
             }
         }
 
