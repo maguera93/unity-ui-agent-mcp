@@ -57,6 +57,7 @@ AnchorPreset = Literal[
     "stretch-horizontal", "stretch-vertical",
 ]
 Vec2 = Annotated[list[float], Field(min_length=2, max_length=2, description="[x, y]")]
+Vec4 = Annotated[list[float], Field(min_length=4, max_length=4, description="[left, bottom, right, top]")]
 
 
 class UiNode(BaseModel):
@@ -309,6 +310,27 @@ async def import_font(
     for example when TextMeshPro is not installed.
     """
     return await _call("import_font", {"path": path, "tmpFontAsset": tmp_font_asset, "replace": replace})
+
+
+@server.tool()
+async def import_sprite(
+    path: Annotated[str, Field(description="PNG file inside the project's Assets folder, e.g. 'Assets/UI/panel.png'. Copy the file into Assets first.")],
+    border: Annotated[
+        Vec4 | None,
+        Field(description="Nine-slice borders in pixels: [left, bottom, right, top]. Omit to keep the sprite's current borders."),
+    ] = None,
+    pixels_per_unit: Annotated[int, Field(ge=1, description="Sprite Pixels Per Unit.")] = 100,
+) -> dict[str, Any]:
+    """Import a PNG as a Sprite (Single mode), optionally as a nine-slice with the given borders.
+
+    Returns the sprite path, the borders applied, whether it is sliced (any border set), its
+    pixels per unit and its size in pixels. Use the path as the sprite argument of
+    create_ui_element or update_ui_element.
+    """
+    params: dict[str, Any] = {"path": path, "pixelsPerUnit": pixels_per_unit}
+    if border is not None:
+        params["border"] = border
+    return await _call("import_sprite", params)
 
 
 @server.tool()
