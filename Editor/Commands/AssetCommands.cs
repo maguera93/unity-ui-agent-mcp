@@ -1,0 +1,124 @@
+using System;
+using System.IO;
+using System.Linq;
+using Newtonsoft.Json.Linq;
+using UnityEditor;
+using UnityEngine;
+
+namespace MarcAguera.UnityUiAgent
+{
+    /// <summary>
+    /// Asset commands. import_font makes a .ttf or .otf under Assets into a Unity Font and, when
+    /// TextMeshPro is installed, a TMP Font Asset named "&lt;name&gt; SDF.asset" next to it.
+    /// Asset changes do not go through Undo, so a failed call deletes what it created itself.
+    /// </summary>
+    static class AssetCommands
+    {
+        static readonly string[] FontExtensions = { ".ttf", ".otf" };
+        const string FontAssetTypeName = "TMPro.TMP_FontAsset, Unity.TextMeshPro";
+
+        public static JToken ImportFont(JObject p)
+        {
+            var path = JsonParams.String(p, "path");
+            var generateTmp = JsonParams.Bool(p, "tmpFontAsset", true);
+            var replace = JsonParams.Bool(p, "replace", false);
+
+            if (!path.StartsWith("Assets/", StringComparison.Ordinal))
+            {
+                throw new ArgumentException($"path '{path}' must be inside the project's Assets folder, e.g. 'Assets/Fonts/Inter.ttf'. Copy the font file into Assets first.");
+            }
+
+            var extension = Path.GetExtension(path).ToLowerInvariant();
+            if (!FontExtensions.Contains(extension))
+            {
+                throw new ArgumentException($"Unsupported font file '{path}'. Use a .ttf or .otf file.");
+            }
+
+            var font = LoadFont(path);
+            if (font == null)
+            {
+                throw new ArgumentException($"No Font found at '{path}'. Check the path, and that the file is a valid .ttf or .otf inside Assets.");
+            }
+
+            var result = new JObject { ["font"] = path, ["tmpFontAsset"] = null };
+            if (!generateTmp)
+            {
+                return result;
+            }
+
+            var fontAssetType = Type.GetType(FontAssetTypeName);
+            if (fontAssetType == null)
+            {
+                result["note"] = "TextMeshPro is not installed, so only the Unity Font was imported. Install com.unity.textmeshpro to generate a TMP Font Asset.";
+                return result;
+            }
+
+            var assetPath = path.Substring(0, path.LastIndexOf('/') + 1) + Path.GetFileNameWithoutExtension(path) + " SDF.asset";
+            if (AssetDatabase.LoadAssetAtPath<ScriptableObject>(assetPath) != null)
+            {
+                if (!replace)
+                {
+                    throw new ArgumentException($"A TMP Font Asset already exists at '{assetPath}'. Pass replace=true to regenerate it (the old asset is deleted), or rename the font file.");
+                }
+
+                AssetDatabase.DeleteAsset(assetPath);
+            }
+
+            CreateTmpFontAsset(fontAssetType, font, assetPath);
+            result["tmpFontAsset"] = assetPath;
+            return result;
+        }
+
+        static Font LoadFont(string path)
+        {
+            // A file copied into Assets on disk may not be imported yet; import it before loading.
+            var font = AssetDatabase.LoadAssetAtPath<Font>(path);
+            if (font == null && File.Exists(Path.GetFullPath(Path.Combine(Application.dataPath, "..", path))))
+            {
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                font = AssetDatabase.LoadAssetAtPath<Font>(path);
+            }
+
+            return font;
+        }
+
+        static void CreateTmpFontAsset(Type fontAssetType, Font font, string assetPath)
+        {
+            // TMP_FontAsset.CreateFontAsset(Font) is the same call the Font Asset Creator uses with its defaults.
+            var create = fontAssetType.GetMethod("CreateFontAsset", new[] { typeof(Font) });
+            var asset = create?.Invoke(null, new object[] { font }) as ScriptableObject;
+            if (asset == null)
+            {
+                throw new ArgumentException("TextMeshPro could not generate a Font Asset from this font. Check the font file, or create the asset with Window > TextMeshPro > Font Asset Creator.");
+            }
+
+            try
+            {
+                AssetDatabase.CreateAsset(asset, assetPath);
+
+                // The material and the dynamic atlas belong to the asset; store them as sub-assets so they survive reimport.
+                var material = fontAssetType.GetProperty("material")?.GetValue(asset) as Material;
+                if (material != null)
+                {
+                    AssetDatabase.AddObjectToAsset(material, asset);
+                }
+
+                if (fontAssetType.GetProperty("atlasTextures")?.GetValue(asset) is Texture2D[] atlases)
+                {
+                    foreach (var atlas in atlases.Where(a => a != null))
+                    {
+                        AssetDatabase.AddObjectToAsset(atlas, asset);
+                    }
+                }
+
+                AssetDatabase.SaveAssets();
+            }
+            catch
+            {
+                // Nothing half-made is left behind: the caller gets the error, not a stray asset.
+                AssetDatabase.DeleteAsset(assetPath);
+                throw;
+            }
+        }
+    }
+}

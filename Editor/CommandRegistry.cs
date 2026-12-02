@@ -23,6 +23,7 @@ namespace MarcAguera.UnityUiAgent
             ["capture_game_view"] = CaptureCommands.CaptureGameView,
             ["read_console"] = ConsoleCommands.Read,
             ["set_target_design"] = TargetCommands.SetTargetDesign,
+            ["import_font"] = AssetCommands.ImportFont,
         };
 
         public static IEnumerable<string> Names => Commands.Keys;
