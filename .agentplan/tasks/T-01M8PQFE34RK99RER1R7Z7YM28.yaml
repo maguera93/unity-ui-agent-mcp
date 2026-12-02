@@ -2,12 +2,23 @@ id: T-01M8PQFE34RK99RER1R7Z7YM28
 key: H3.2.1
 story: S-01M8PQEE360FBTG0E7KE8BY0ZB
 title: Crear el proyecto Unity de evaluación
-status: approved
+status: done
 priority: 1
 depends_on: [T-01M8PTTXYN47HSH4S1Z7A5J916]
 tags: [sprint-2]
 files_hint: ["Evals~/UnityProject/**"]
 spec: |-
   Partir de TestHost~ (H1.1.0): mismo manifiesto con el paquete por ruta local, más una escena vacía de evaluación.
+assignee: haiku-sp2-evals-runner
+result:
+  commit: f2f62506f88de6054a3a697881e2a8228ffaf07a
+  notes: "Hecho: Evals~/UnityProject con Packages/manifest.json (paquete por ruta local file:../../.. y com.unity.ugui 1.0.0), Packages/packages-lock.json generado por Unity, escena Assets/Scenes/Eval.unity (Main Camera) con .meta, ProjectSettings copiados de TestHost~ y ProjectVersion 6000.3.10f1, .gitignore local (Library/Temp/Logs/UserSettings fuera). Verificado: Unity 6000.3.10f1 -batchmode -quit -projectPath ... exit 0; log sin 'error CS' ni errores de compilacion; el paquete se resuelve a la raiz del worktree (local). Autocritica: (1) la escena se escribio a mano en YAML; Unity la abre pero no se ha validado en el editor grafico. (2) El manifest declara com.unity.ugui 1.0.0 y Unity lo sustituye por el builtin 2.0.0; no es bloqueante. (3) Solo se probo Unity 6, como pedia la tarea. (4) Unity creo scripts/*.meta en el worktree al importar el paquete raiz; los borre y no los versione. (5) No se ha probado el bridge: aun no hay comandos de escena. Lo que no cubre: TextMesh Pro no esta en el proyecto (no lo pedia la tarea)."
+  usage:
+    duration_min: 2
+    review_min: 5
+    mcp_calls: 2
+    mcp_chars: 94
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:10.4369261+01:00
+completed_at: 2026-12-01T16:44:22.6033739+01:00

@@ -3,3 +3,33 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T15:03:45.6883247+01:00
+  by: haiku-sp2-evals-casos
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T15:04:39.0880324+01:00
+  by: haiku-sp2-evals-casos
+  type: checkpoint
+  done: ["10 case.json con id, resolucion, notas, origen y licencia", "Evals~/validate_cases.py (valida campos, id, duplicados, PNG y tamano leyendo IHDR, exit 1 en error)", "Evals~/tests/test_validate_cases.py: 26 tests en verde", Commit b8fa5ef]
+  files: ["Evals~/cases/case-*/case.json", Evals~/validate_cases.py, Evals~/tests/test_validate_cases.py]
+  commit: b8fa5ef
+- at: 2026-12-01T15:04:44.6145304+01:00
+  by: haiku-sp2-evals-casos
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T15:04:44.664453+01:00
+  by: haiku-sp2-evals-casos
+  type: checkpoint
+  done: [complete_task H3.1.2 ya enviado]
+  next: Esperar a H3.2.2 (T-01AXN8TF) del runner para H3.3.1
+- at: 2026-12-01T15:06:03.1914255+01:00
+  by: opus-sp2-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T15:06:03.2517466+01:00
+  by: opus-sp2-orq
+  type: comment
+  text: "Aprobada: Validado sobre copia limpia (git archive e28331e, incluye el arreglo de case-02): validate_cases.py → OK 10 casos, exit 0; pytest Evals~/tests 26 passed. Diff leído: campos obligatorios, id=carpeta y sin duplicados, tamaño PNG por IHDR sin Pillow, licencia y origen en cada ficha."

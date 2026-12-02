@@ -2,7 +2,7 @@ id: T-01M8PQFE34WRXG5609FHAXN8TF
 key: H3.2.2
 story: S-01M8PQEE360FBTG0E7KE8BY0ZB
 title: Implementar el runner con claude -p
-status: approved
+status: done
 priority: 1
 depends_on: [T-01M8PQFE34RK99RER1R7Z7YM28, T-01M8PQFE1JD0X6Y57XFJD9G12M, T-01M8PTVWEGC99567HR4R2C7WF2, T-01M8PQFE04VB2WXSYJS3KC9N4R]
 tags: [sprint-2]
@@ -12,5 +12,37 @@ acceptance:
   - En modo real lanza claude -p por caso con el MCP configurado y guarda la salida JSON
 spec: |-
   Documentar cómo se autentica claude -p y cómo se arranca Unity con el proyecto de evaluación y el bridge. La ejecución real gasta tokens: la lanza el humano.
+assignee: haiku-sp2-evals-runner
+result:
+  commit: 112840cb78d0a77e584a96b8862f7883cdd9fd90
+  notes: |-
+    CORRECCIÓN DEL RECHAZO (commit nuevo 112840cb; el anterior 07b21cbf queda como historia).
+    1) Mockup: allowedTools = mcp__unity-ui-agent + Read; paso 0 del prompt: abrir el mockup con Read y describirlo antes de construir.
+    2) tool_calls: claude -p --output-format stream-json --verbose; parse_claude_stream cuenta tool_use de eventos assistant sin repetir ids, desglose tool_calls_by_name; num_turns, usage, result e is_error del evento result final. Sin evento result => is_error true.
+    3) SSIM medido por el runner: al terminar cada caso, measure_hook lanza `uv run --directory Server~ python Evals~/measure_case.py --mockup <abs> --port 6400 --capture-out <out>/<id>.final.png`. measure_case.py pide capture_game_view al bridge y calcula ssim_unit y pixel_diff con align_reference de compare.py (mismo criterio que compare_to_target). ssim = medido; ssim_reported = el que declara el agente (solo informativo). success = ssim medido >= 0.95 y sin timeout, sin is_error y exit 0.
+
+    FORMATO (format_version 2) summary.json: {format_version, dry_run, started_at, finished_at, similarity_threshold 0.95, max_rounds 8, summary {total, succeeded, failed, not_evaluated, duration_s, tokens_total, tool_calls_total}, cases [...]}.
+    caso: {id, mode real|dry-run, dry_run, success true|false|null, ssim (medido), ssim_reported, rounds, duration_s, tool_calls (int, real) , tool_calls_by_name {nombre: n}, tokens {input, output, cache_read, cache_creation, total}|null, num_turns, exit_code, timed_out, errors [], agent_result, scene_reset {ok, removed, remaining, error}|null}.
+    Archivos por caso: <id>.json, <id>.claude.jsonl (stream), <id>.mcp.json, <id>.final.png (captura medida).
+    medido por measure_case.py (JSON en stdout): {format_version 1, ssim, pixel_diff, threshold, file, width, height} o {error}.
+
+    COMANDO REAL (lo lanza el humano; consume tokens; Unity abierto con Evals~/UnityProject, bridge en 6400):
+    python Evals~\run_eval.py --out Evals~\runs\real-AAAAMMDD --timeout 900 [--cases case-01-login-movil] [--model <id>] [--uv-bin <ruta uv>] [--claude-bin <ruta claude>]
+
+    RIESGOS / AUTOCRÍTICA:
+    (a) No ejecuté claude ni Unity ni uv: el medidor se probó con PNG y con un bridge HTTP falso; el comando uv run no se ha lanzado (uv no está en el PATH de esta sesión). Riesgo: que el entorno de Server~ no tenga el script o no resuelva `python` tal cual; hay que comprobarlo en la primera ejecución real.
+    (b) El medidor usa el mismo bridge de capture_game_view que compare_to_target: si la UI se captura a otro tamaño, align_reference reescala el mockup; eso es lo que hace el servidor.
+    (c) El agente puede declarar ssim 0.97 y el medido dar 0.80: el caso falla (test cubre ese caso).
+    (d) Si el bridge cae después del agente, ssim queda null y success false: se anota en errors.
+    (e) Mide siempre al terminar, incluso con timeout: la captura refleja el estado final, útil para depurar.
+    (f) El modo dry-run no mide nada: ssim null, success null.
+    Lo que no cubre: prueba real con claude; tiempo de arranque de uv; medición de tokens reales.
+  usage:
+    duration_min: 2
+    review_min: 4
+    mcp_calls: 7
+    mcp_chars: 3425
+    attempts: 2
 created_by: planner
 created_at: 2026-11-30T18:19:10.4379261+01:00
+completed_at: 2026-12-01T16:47:55.1834881+01:00

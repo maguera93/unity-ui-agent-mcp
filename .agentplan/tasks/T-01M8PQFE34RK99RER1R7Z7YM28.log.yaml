@@ -3,3 +3,26 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T16:37:30.4191982+01:00
+  by: haiku-sp2-evals-runner
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T16:39:14.602507+01:00
+  by: haiku-sp2-evals-runner
+  type: checkpoint
+  done: ["Proyecto Unity 6000.3.10f1 en Evals~/UnityProject (manifest con file:../../.., Assets/Scenes/Eval.unity, ProjectSettings copiados de TestHost~). Batchmode -quit: exit 0, sin errores CS. Commit f2f62506f88de6054a3a697881e2a8228ffaf07a. Pendiente: complete_task."]
+- at: 2026-12-01T16:39:18.1161151+01:00
+  by: haiku-sp2-evals-runner
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T16:44:22.6054901+01:00
+  by: opus-sp2-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T16:44:22.6450722+01:00
+  by: opus-sp2-orq
+  type: comment
+  text: "Aprobada: Validado sobre copia limpia del repo completo (git archive 736baec): Unity 6000.3.10f1 -batchmode -quit -nographics abre Evals~/UnityProject, resuelve com.marcaguera.unity-ui-agent por file:../../.., compila sin error CS ni warning CS y sale con 0. Se versionan solo Assets, Packages y ProjectSettings. Observación (no bloquea): como el paquete es local y mutable, Unity genera .meta para scripts/ en el repo al abrir el proyecto (scripts.meta, *.ps1.meta); queda como propuesta aparte renombrar a scripts~ o versionar esos .meta."

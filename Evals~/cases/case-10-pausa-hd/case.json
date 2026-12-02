@@ -1,0 +1,16 @@
+{
+  "id": "case-10-pausa-hd",
+  "mockup": "mockup.png",
+  "resolution": {
+    "width": 1280,
+    "height": 720
+  },
+  "device": "hd-apaisada",
+  "screen": "pause",
+  "notes": "Menu de pausa con panel central sobre fondo oscurecido. Prueba superposicion y centrado.",
+  "origin": {
+    "type": "generado",
+    "source": "Evals~/cases/generate_mockups.py"
+  },
+  "license": "propia del repositorio"
+}

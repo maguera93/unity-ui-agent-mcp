@@ -1,0 +1,16 @@
+{
+  "id": "case-03-inventario-tableta",
+  "mockup": "mockup.png",
+  "resolution": {
+    "width": 1536,
+    "height": 2048
+  },
+  "device": "tableta-vertical",
+  "screen": "inventory",
+  "notes": "Cuadricula de inventario de 4 columnas con contadores y barra de pestanas inferior.",
+  "origin": {
+    "type": "generado",
+    "source": "Evals~/cases/generate_mockups.py"
+  },
+  "license": "propia del repositorio"
+}

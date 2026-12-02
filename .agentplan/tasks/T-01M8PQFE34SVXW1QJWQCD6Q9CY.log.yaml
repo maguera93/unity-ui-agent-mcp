@@ -3,3 +3,26 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-01T16:42:31.2261335+01:00
+  by: haiku-sp2-evals-runner
+  type: checkpoint
+  done: ["Reinicio implementado en Evals~/run_eval.py (reset_scene + bridge_post por HTTP, sin tocar Editor/ ni Server~). El bridge no tiene comando de escena nueva/abrir: se usa get_hierarchy + delete_object. Commit 736baecfcb2fe1d5010b6b6a232d1d93bb7d2399. pytest: 53 passed. Pendiente: complete_task."]
+- at: 2026-12-01T16:42:33.5483618+01:00
+  by: haiku-sp2-evals-runner
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-01T16:42:36.959886+01:00
+  by: haiku-sp2-evals-runner
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-01T16:47:55.2958821+01:00
+  by: opus-sp2-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-01T16:47:55.3613379+01:00
+  by: opus-sp2-orq
+  type: comment
+  text: "Aprobada: Validado junto con H3.2.2 sobre copia limpia (112840c, que incluye 736baec): tests de reset_scene en verde (65 passed). Diff leído: antes de cada caso borra por el bridge las raíces distintas de «Main Camera» (get_hierarchy maxDepth=0 + delete_object), comprueba que la escena queda solo con la cámara, se niega si hay Prefab Mode o la jerarquía está truncada, y no ejecuta el caso si el reinicio falla. El protocolo y los campos (path, editingPrefab, truncated) coinciden con HierarchyCommands.cs. No toca Editor/ ni Server~/. Riesgo: sin probar contra Unity real; lo valida la primera ejecución real."

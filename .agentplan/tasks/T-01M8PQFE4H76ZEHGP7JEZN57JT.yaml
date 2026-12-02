@@ -2,10 +2,21 @@ id: T-01M8PQFE4H76ZEHGP7JEZN57JT
 key: H3.3.2
 story: S-01M8PQEE4C8BV2JNZNQNCDGTGY
 title: Comparar con la línea base
-status: approved
+status: done
 priority: 1
 depends_on: [T-01M8PQFE4HJCTPV7K2TPGB2XXN]
 tags: [sprint-2]
 files_hint: [Evals~/report.py, Evals~/baseline.json]
+assignee: haiku-sp2-evals-casos
+result:
+  commit: 92de1fc
+  notes: "Hecho: report.py con --write-baseline PATH (escribe la linea base; provisional si la ejecucion es dry-run o con --provisional) y --baseline PATH (deltas actual menos base por caso: SSIM, rondas, tiempo, tools, tokens, paso de umbral; y agregados). Casos nuevos o ausentes se marcan sin comparar. Evals~/baseline.json es provisional y viene de un --dry-run: cubre los 10 casos y todas sus metricas son null. Test: la linea base versionada debe cubrir exactamente Evals~/cases/. Suite evals: 101 tests en verde. Autocritica: (1) el formato solo guarda medias y success_rate; si el humano quiere comparar por ronda o por herramienta habra que ampliarlo. (2) Los deltas no hacen prueba estadistica: con pocos casos y variabilidad del agente, una diferencia pequena puede ser ruido. (3) baseline.started_at sale del reloj, asi que el fichero no es byte a byte reproducible; no afecta a las metricas. (4) La linea base real la fija el humano tras una ejecucion real con --write-baseline (sin --provisional). No ejecute el runner real: no hay Unity ni claude aqui."
+  usage:
+    duration_min: 1
+    review_min: 2
+    mcp_calls: 3
+    mcp_chars: 209
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:10.4822359+01:00
+completed_at: 2026-12-01T16:52:36.2601607+01:00

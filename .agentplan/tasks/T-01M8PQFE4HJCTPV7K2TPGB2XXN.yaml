@@ -2,7 +2,7 @@ id: T-01M8PQFE4HJCTPV7K2TPGB2XXN
 key: H3.3.1
 story: S-01M8PQEE4C8BV2JNZNQNCDGTGY
 title: Recoger las métricas de cada ejecución
-status: approved
+status: done
 priority: 1
 depends_on:
   - id: T-01M8PQFE34WRXG5609FHAXN8TF
@@ -11,5 +11,16 @@ tags: [sprint-2]
 files_hint: [Evals~/report.py]
 spec: |-
   Tokens y llamadas a tools salen de la salida JSON de claude -p (--output-format json); la nota, de compare_to_target al final de cada caso; el tiempo, del runner.
+assignee: haiku-sp2-evals-casos
+result:
+  commit: bcc56d7
+  notes: "Correccion tras rechazo. (1) success_rate y cases_failed usan como denominador todos los casos evaluados (success no null): un caso sin SSIM (timeout, error de salida, sin SSIM) cuenta como fallo, asi que la tasa no sube si el agente cae. El Markdown muestra aprobados/evaluados. (2) passed = evaluado y SSIM >= umbral y not timed_out y exit_code == 0, el mismo criterio que run_eval.py; --threshold solo cambia el umbral. Estados nuevos: timeout y error de salida, ademas de sin SSIM, bajo umbral y ok. Tests: caso sin SSIM en la tasa (1 de 4 = 0.25), sin casos evaluados no hay tasa, timeout con SSIM 0.96 no aprueba, exit 2 con SSIM 0.97 no aprueba. Suite evals 105 en verde. baseline.json no cambia (dry-run, todo null); make_baseline y compare siguen cuadrando segun test_baseline. Autocritica: (1) el criterio no mira success del runner: si el runner marcara fallo por is_error con exit 0 y SSIM alto, aqui saldria aprobado. Seria mas seguro usar tambien success_runner; no lo he hecho porque el brief pide el criterio de SSIM+timeout+exit. (2) No verifique el resultado con una ejecucion real."
+  usage:
+    duration_min: 1
+    review_min: 2
+    mcp_calls: 9
+    mcp_chars: 2656
+    attempts: 2
 created_by: planner
 created_at: 2026-11-30T18:19:10.4812359+01:00
+completed_at: 2026-12-01T16:52:36.1374004+01:00

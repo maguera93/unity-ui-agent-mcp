@@ -1,8 +1,8 @@
 ---
 title: "Arranque en frío: orquestador"
 tags: [runbook, orquestador]
-updated_by: opus-planner-1
-updated_at: 2026-12-01T12:04:20.3761891+01:00
+updated_by: opus-planner-sp2prep
+updated_at: 2026-12-01T17:02:22.1509832+01:00
 ---
 # Arranque en frío: orquestador
 
@@ -64,3 +64,4 @@ Léelo entero antes de actuar. Vale para el orquestador principal y para los orq
 - Validar el plan con un agente externo de solo lectura (dos pasadas) encontró huecos de cobertura, tareas C#/Python mezcladas y choques por fichero: repítelo tras cada replanificación grande.
 - Otras sesiones (p. ej. la que escribió la prueba de humo) pueden responder consultas en nombre del «orquestador principal»: comprueba de dónde viene un dato antes de darlo por confirmado.
 - SP0 se fusionó directamente en master local; desde entonces, rama por sprint y PR (D-012XAVXQ).
+- SP2: el orquestador de sprint no puede abrir las sesiones de sus implementadores si el humano no escribe en su sesión. Un turno que empieza por la nota de otra sesión o por un evento no basta: el modo auto deniega `start_session`. Hizo falta un mensaje del humano por cada implementador, y el runner estuvo parado mientras tanto. Al aprovisionar, pide al humano en un solo mensaje que diga «abre las sesiones de los implementadores» y ábrelas todas en ese turno.
