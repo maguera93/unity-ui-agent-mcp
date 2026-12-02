@@ -406,6 +406,40 @@ namespace MarcAguera.UnityUiAgent
                 graphic.color = JsonParams.Color(JsonParams.String(p, "color"));
             }
 
+            if (JsonParams.Has(p, "cornerRadius"))
+            {
+                if (JsonParams.Has(p, "sprite"))
+                {
+                    throw new ArgumentException($"'{go.name}': pass either sprite or cornerRadius, not both.");
+                }
+
+                var rounded = go.GetComponent<Image>();
+                if (rounded == null)
+                {
+                    throw new ArgumentException($"'{go.name}' has no Image for cornerRadius. Use type panel, image or button.");
+                }
+
+                var radius = JsonParams.Int(p, "cornerRadius", 0);
+                if (radius < 0)
+                {
+                    throw new ArgumentException($"cornerRadius must be 0 or a positive number of pixels, got {radius}.");
+                }
+
+                if (radius == 0)
+                {
+                    rounded.sprite = null;
+                    rounded.type = Image.Type.Simple;
+                    rounded.pixelsPerUnitMultiplier = 1f;
+                }
+                else
+                {
+                    // The package sprite has a 64 px corner; a multiplier of 64 / r makes the visible corner r pixels.
+                    rounded.sprite = RoundedSprite.Load();
+                    rounded.type = Image.Type.Sliced;
+                    rounded.pixelsPerUnitMultiplier = RoundedSprite.BaseRadius / (float)radius;
+                }
+            }
+
             if (JsonParams.Has(p, "sprite"))
             {
                 // Explicit == null checks: Unity overloads == for destroyed or "fake null" objects,
