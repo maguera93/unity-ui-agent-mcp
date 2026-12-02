@@ -3,3 +3,20 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T22:10:47.5557692+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T22:11:01.6299748+01:00
+  by: haiku-sp4-editor
+  type: checkpoint
+  done: ["Fix de enteros en set_component_property (commit de esta tarea, ver git log): Integer acepta solo JSON integer dentro del rango de int, con error «expects an integer». Dos tests nuevos. Pendiente: ejecución de Unity en 2021.3.28f1 y 6000.3.10f1; no lanzada por indicación del orquestador."]
+- at: 2026-12-02T22:15:28.2994789+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: alcance cambiado (acceptance) mientras la tarea está in_progress
+- at: 2026-12-02T22:15:28.3574931+01:00
+  by: opus-sp4-orq
+  type: issue
+  text: "Alcance ampliado por opus-sp4-orq: la historia H5.3 pide «edita cualquier campo serializado». Además de los errores claros y del arreglo de Integer, ahora cubre ObjectReference (ruta de asset, comprobando el tipo; null para vaciar), Vector4, Rect, Vector2Int y Vector3Int. Cualquier otro tipo da un error que lista los soportados. Ver los criterios de aceptación."

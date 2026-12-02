@@ -9,10 +9,21 @@ depends_on:
     type: implementation
   - id: T-01M8PTXY3DS8EVCPRP5GGQ0G4W
     type: implementation
+  - id: T-01M8PQGAY21T3RXGZYFWB8G88Q
+    type: implementation
 tags: [sprint-4]
 files_hint: [Server~/src/unity_ui_agent_mcp/server.py, "Server~/tests/**"]
 acceptance:
   - Las tools aceptan grid, content_size_fitter, layout_element, aspect_ratio_fitter y rect_mask_2d (tests con el bridge falso)
 assignee: haiku-sp4-server
+result:
+  commit: 4df475b
+  notes: "Autocrítica: (1) Hecho: parámetro layout tipado (LayoutOptions) en create_ui_element, update_ui_element y build_ui_tree; nombres verificados contra ApplyLayout de UiCommands.cs; tests camelCase con el bridge falso. (2) NO cubierto: la aceptación pide que las tools acepten layout_element, aspect_ratio_fitter y rect_mask_2d. En el C# actual no hay LayoutElement ni AspectRatioFitter como opciones del parámetro layout (RectMask2D solo se usa internamente en scrollrect/inputfield), y el contrato de H5.2.1 no los incluye. No los inventé en Python: necesito que el orquestador confirme si van en otra tarea C# o si el criterio se relaja. (3) grid y content_size_fitter (sizeFit) sí están cubiertos. (4) Riesgo: LayoutOptions.extra=forbid rechaza claves nuevas hasta que se añadan. Sin Unity real en mi verificación."
+  usage:
+    duration_min: 3
+    review_min: 1
+    mcp_calls: 2
+    mcp_chars: 88
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T19:19:31.3451839+01:00
