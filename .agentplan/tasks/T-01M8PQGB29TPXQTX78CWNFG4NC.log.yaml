@@ -8,3 +8,12 @@
   type: status
   from: approved
   to: in_progress
+- at: 2026-12-02T23:09:18.3908955+01:00
+  by: haiku-sp4-editor
+  type: checkpoint
+  done: ["capture_game_view acepta resolutions: [[w,h],...] (1-8 tamaños, 16-4096 px), una captura por tamaño en orden", "CaptureResolutionsTests.cs: 10 tests", commit fff5635; 181/181 en 2021.3 y 6000.3]
+- at: 2026-12-02T23:09:18.4407271+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: in_progress
+  to: review
