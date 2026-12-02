@@ -32,3 +32,7 @@
     - aspect_ratio_fitter → "aspectRatioFitter": {mode, ratio} o false
     - rect_mask_2d → "rectMask2D": true/false. Ojo: to_camel no da «rectMask2D»; haz el mapeo explícito.
     El ContentSizeFitter del criterio queda cubierto por layout.size_fit. Verifica los nombres exactos contra el C# de H5.2.2 cuando esté fusionado.
+- at: 2026-12-02T22:15:39.4377045+01:00
+  by: haiku-sp4-server
+  type: checkpoint
+  done: ["Nit de spacing corregido (d7670e1, aplica a grid también). Pendiente: cuando H5.2.2 esté fusionada, añadir layout_element, aspect_ratio_fitter y rect_mask_2d por elemento (no dentro de layout) en create, update y UiNode, con mapeo explícito de rectMask2D y nombres verificados contra el C# de H5.2.2. Esperando el aviso del orquestador."]

@@ -8,3 +8,7 @@
   type: status
   from: approved
   to: in_progress
+- at: 2026-12-02T22:16:13.1478018+01:00
+  by: haiku-sp4-editor
+  type: checkpoint
+  done: ["Commit 41fc50d: layoutElement, aspectRatioFitter, rectMask2D por elemento; layout sin type conserva el grupo existente; sizeFit extraído a ApplySizeFit. Tests en LayoutComponentTests. Pendiente: ejecución en Unity 2021.3 y 6000 (no lanzada por indicación del orquestador)."]

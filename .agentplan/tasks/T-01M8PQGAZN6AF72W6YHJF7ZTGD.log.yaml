@@ -20,3 +20,7 @@
   by: opus-sp4-orq
   type: issue
   text: "Alcance ampliado por opus-sp4-orq: la historia H5.3 pide «edita cualquier campo serializado». Además de los errores claros y del arreglo de Integer, ahora cubre ObjectReference (ruta de asset, comprobando el tipo; null para vaciar), Vector4, Rect, Vector2Int y Vector3Int. Cualquier otro tipo da un error que lista los soportados. Ver los criterios de aceptación."
+- at: 2026-12-02T22:17:34.9774992+01:00
+  by: haiku-sp4-editor
+  type: checkpoint
+  done: ["Ampliación de alcance en 6b9db03 (encima de dec335a): ObjectReference (ruta bajo Assets/, comprobada contra el tipo del campo, null vacía), Vector4, Rect, Vector2Int, Vector3Int y error con la lista de tipos soportados. Tests por tipo y por error, con comprobación de Undo. Pendiente: ejecución en Unity 2021.3 y 6000 (no lanzada, por indicación del orquestador)."]
