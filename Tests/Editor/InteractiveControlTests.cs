@@ -111,6 +111,82 @@ namespace MarcAguera.UnityUiAgent.Tests
             Assert.IsNull(GameObject.Find("Canvas/Sound"));
         }
 
+        [Test]
+        public void CreateInputField_HasTextAreaTextAndPlaceholder()
+        {
+            Exec("create_ui_element", @"{""type"": ""inputfield"", ""name"": ""Name"", ""placeholder"": ""Your name"", ""text"": ""Ada""}");
+
+            var input = GameObject.Find("Canvas/Name")?.GetComponent<InputField>();
+            Assert.IsNotNull(input, "InputField added to the root");
+            Assert.IsNotNull(GameObject.Find("Canvas/Name/Text Area").GetComponent<RectMask2D>(), "text area is masked");
+            Assert.AreEqual("Ada", input.text, "text is applied to the entry text, not the placeholder");
+            Assert.AreEqual("Your name", input.placeholder.GetComponent<Text>().text, "placeholder is applied");
+        }
+
+        [Test]
+        public void UpdateInputField_CharacterLimitAndPlaceholder()
+        {
+            Exec("create_ui_element", @"{""type"": ""inputfield"", ""name"": ""Code""}");
+
+            Exec("update_ui_element", @"{""path"": ""Canvas/Code"", ""characterLimit"": 4, ""placeholder"": ""PIN""}");
+
+            var input = GameObject.Find("Canvas/Code").GetComponent<InputField>();
+            Assert.AreEqual(4, input.characterLimit);
+            Assert.AreEqual("PIN", input.placeholder.GetComponent<Text>().text);
+        }
+
+        [Test]
+        public void CreateInputField_RejectsTmpEngine()
+        {
+            var error = ExecError("create_ui_element", @"{""type"": ""inputfield"", ""textEngine"": ""tmp""}");
+
+            StringAssert.Contains("legacy UI Text", error);
+        }
+
+        [Test]
+        public void CreateDropdown_HasCaptionArrowAndInactiveTemplate()
+        {
+            Exec("create_ui_element", @"{""type"": ""dropdown"", ""name"": ""Quality""}");
+
+            var dropdown = GameObject.Find("Canvas/Quality")?.GetComponent<Dropdown>();
+            Assert.IsNotNull(dropdown, "Dropdown added to the root");
+            Assert.IsNotNull(dropdown.captionText, "caption label is wired");
+            Assert.IsNotNull(dropdown.itemText, "item label is wired");
+            Assert.IsNotNull(dropdown.template, "template is wired");
+            Assert.IsFalse(dropdown.template.gameObject.activeSelf, "template stays inactive");
+            Assert.IsNotNull(GameObject.Find("Canvas/Quality/Arrow"), "arrow child exists");
+        }
+
+        [Test]
+        public void CreateDropdown_OptionsAndSelectedIndex()
+        {
+            Exec("create_ui_element", @"{""type"": ""dropdown"", ""name"": ""Quality"", ""options"": [""Low"", ""High""], ""selectedIndex"": 1}");
+
+            var dropdown = GameObject.Find("Canvas/Quality").GetComponent<Dropdown>();
+            Assert.AreEqual(2, dropdown.options.Count);
+            Assert.AreEqual("High", dropdown.options[1].text);
+            Assert.AreEqual(1, dropdown.value);
+            Assert.AreEqual("High", GameObject.Find("Canvas/Quality/Label").GetComponent<Text>().text);
+        }
+
+        [Test]
+        public void UpdateDropdown_SelectedIndexOutOfRange_Throws()
+        {
+            Exec("create_ui_element", @"{""type"": ""dropdown"", ""name"": ""Quality"", ""options"": [""Low""]}");
+
+            var error = ExecError("update_ui_element", @"{""path"": ""Canvas/Quality"", ""selectedIndex"": 3}");
+
+            StringAssert.Contains("out of range", error);
+        }
+
+        [Test]
+        public void CreateDropdown_OptionsMustBeStrings()
+        {
+            var error = ExecError("create_ui_element", @"{""type"": ""dropdown"", ""options"": [""Low"", 2]}");
+
+            StringAssert.Contains("must be strings", error);
+        }
+
         static string GetText(string path)
         {
             var go = GameObject.Find(path);

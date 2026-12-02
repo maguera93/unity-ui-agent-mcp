@@ -38,7 +38,7 @@ namespace MarcAguera.UnityUiAgent
                 ["stretch-vertical"] = (new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f)),
             };
 
-        static readonly string[] ElementTypes = { "empty", "panel", "image", "text", "button", "toggle", "slider" };
+        static readonly string[] ElementTypes = { "empty", "panel", "image", "text", "button", "toggle", "slider", "inputfield", "dropdown" };
 
         const int MaxTreeNodes = 500;
 
@@ -285,6 +285,14 @@ namespace MarcAguera.UnityUiAgent
                     slider.targetGraphic = handleImage;
                     break;
 
+                case "inputfield":
+                    BuildInputField(go, p, rect);
+                    break;
+
+                case "dropdown":
+                    BuildDropdown(go, p, rect);
+                    break;
+
                 default:
                     rect.sizeDelta = new Vector2(200f, 200f);
                     break;
@@ -430,6 +438,140 @@ namespace MarcAguera.UnityUiAgent
             rect.offsetMax = Vector2.zero;
         }
 
+        static GameObject NewRegisteredChild(string name, Transform parent, string undoName)
+        {
+            var go = NewUiObject(name, parent);
+            Undo.RegisterCreatedObjectUndo(go, undoName);
+            return go;
+        }
+
+        static void StretchWithOffsets(GameObject go, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            Stretch((RectTransform)go.transform);
+            ((RectTransform)go.transform).offsetMin = offsetMin;
+            ((RectTransform)go.transform).offsetMax = offsetMax;
+        }
+
+        /// <summary>InputField and Dropdown take a legacy UI Text, so textEngine "tmp" cannot be honoured.</summary>
+        static void RequireLegacyText(JObject p, string type)
+        {
+            if (TextComponents.EngineOf(p) == TextComponents.Tmp)
+            {
+                throw new ArgumentException($"{type} uses legacy UI Text in this version. Use textEngine \"legacy\" or \"auto\".");
+            }
+        }
+
+        static Text AddLegacyText(GameObject go, string value)
+        {
+            return (Text)TextComponents.Create(go, value, TextComponents.Legacy);
+        }
+
+        /// <summary>
+        /// inputfield: a legacy InputField. The root is the background Image; the "Text Area" (clipped by a RectMask2D)
+        /// holds the entered Text and the Placeholder.
+        /// </summary>
+        static void BuildInputField(GameObject go, JObject p, RectTransform rect)
+        {
+            RequireLegacyText(p, "inputfield");
+            var background = go.AddComponent<Image>();
+            var input = go.AddComponent<InputField>();
+            input.targetGraphic = background;
+            rect.sizeDelta = new Vector2(400f, 60f);
+
+            var area = NewRegisteredChild("Text Area", go.transform, "UI Agent: create Text Area");
+            StretchWithOffsets(area, new Vector2(10f, 6f), new Vector2(-10f, -7f));
+            area.AddComponent<RectMask2D>();
+
+            var entered = NewRegisteredChild("Text", area.transform, "UI Agent: create Text");
+            StretchWithOffsets(entered, Vector2.zero, Vector2.zero);
+            input.textComponent = AddLegacyText(entered, "");
+
+            var placeholder = NewRegisteredChild("Placeholder", area.transform, "UI Agent: create Placeholder");
+            StretchWithOffsets(placeholder, Vector2.zero, Vector2.zero);
+            var hint = AddLegacyText(placeholder, "Enter text...");
+            hint.color = new Color(0.2f, 0.2f, 0.2f, 0.5f);
+            hint.fontStyle = FontStyle.Italic;
+            input.placeholder = hint;
+        }
+
+        /// <summary>
+        /// dropdown: a legacy Dropdown. The root is the background Image with a Label (caption) and an Arrow.
+        /// The Template is the list shown when it opens: a ScrollRect with a Viewport, Content and one Item (Toggle).
+        /// The Template stays inactive in the scene, as Unity expects.
+        /// </summary>
+        static void BuildDropdown(GameObject go, JObject p, RectTransform rect)
+        {
+            RequireLegacyText(p, "dropdown");
+            go.AddComponent<Image>();
+            var dropdown = go.AddComponent<Dropdown>();
+            rect.sizeDelta = new Vector2(400f, 60f);
+
+            var label = NewRegisteredChild("Label", go.transform, "UI Agent: create Label");
+            StretchWithOffsets(label, new Vector2(10f, 3f), new Vector2(-30f, -3f));
+            dropdown.captionText = AddLegacyText(label, "");
+
+            var arrow = NewRegisteredChild("Arrow", go.transform, "UI Agent: create Arrow");
+            var arrowRect = (RectTransform)arrow.transform;
+            arrowRect.anchorMin = arrowRect.anchorMax = new Vector2(1f, 0.5f);
+            arrowRect.sizeDelta = new Vector2(20f, 20f);
+            arrowRect.anchoredPosition = new Vector2(-15f, 0f);
+            arrow.AddComponent<Image>();
+
+            var template = NewRegisteredChild("Template", go.transform, "UI Agent: create Template");
+            var templateRect = (RectTransform)template.transform;
+            templateRect.anchorMin = new Vector2(0f, 0f);
+            templateRect.anchorMax = new Vector2(1f, 0f);
+            templateRect.pivot = new Vector2(0.5f, 1f);
+            templateRect.anchoredPosition = new Vector2(0f, 2f);
+            templateRect.sizeDelta = new Vector2(0f, 150f);
+            template.AddComponent<Image>();
+            var scroll = template.AddComponent<ScrollRect>();
+
+            var viewport = NewRegisteredChild("Viewport", template.transform, "UI Agent: create Viewport");
+            StretchWithOffsets(viewport, Vector2.zero, Vector2.zero);
+            viewport.AddComponent<RectMask2D>();
+
+            var content = NewRegisteredChild("Content", viewport.transform, "UI Agent: create Content");
+            var contentRect = (RectTransform)content.transform;
+            contentRect.anchorMin = new Vector2(0f, 1f);
+            contentRect.anchorMax = new Vector2(1f, 1f);
+            contentRect.pivot = new Vector2(0.5f, 1f);
+            contentRect.sizeDelta = new Vector2(0f, 28f);
+
+            var item = NewRegisteredChild("Item", content.transform, "UI Agent: create Item");
+            var itemRect = (RectTransform)item.transform;
+            itemRect.anchorMin = new Vector2(0f, 0.5f);
+            itemRect.anchorMax = new Vector2(1f, 0.5f);
+            itemRect.sizeDelta = new Vector2(0f, 20f);
+            var itemToggle = item.AddComponent<Toggle>();
+
+            var itemBackground = NewRegisteredChild("Item Background", item.transform, "UI Agent: create Item Background");
+            StretchWithOffsets(itemBackground, Vector2.zero, Vector2.zero);
+            itemToggle.targetGraphic = itemBackground.AddComponent<Image>();
+
+            var itemCheck = NewRegisteredChild("Item Checkmark", item.transform, "UI Agent: create Item Checkmark");
+            var checkRect = (RectTransform)itemCheck.transform;
+            checkRect.anchorMin = checkRect.anchorMax = new Vector2(0f, 0.5f);
+            checkRect.sizeDelta = new Vector2(20f, 20f);
+            checkRect.anchoredPosition = new Vector2(10f, 0f);
+            var checkImage = itemCheck.AddComponent<Image>();
+            checkImage.enabled = false;
+            itemToggle.graphic = checkImage;
+
+            var itemLabel = NewRegisteredChild("Item Label", item.transform, "UI Agent: create Item Label");
+            StretchWithOffsets(itemLabel, new Vector2(20f, 1f), new Vector2(-10f, 2f));
+            var itemText = AddLegacyText(itemLabel, "");
+
+            scroll.content = contentRect;
+            scroll.viewport = (RectTransform)viewport.transform;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+
+            dropdown.template = templateRect;
+            dropdown.itemText = itemText;
+            template.SetActive(false);
+        }
+
         static void ApplyRect(RectTransform rect, JObject p)
         {
             if (JsonParams.Has(p, "anchorPreset"))
@@ -557,10 +699,106 @@ namespace MarcAguera.UnityUiAgent
         }
 
         /// <summary>
-        /// Toggle: "isOn" (bool). Slider: "minValue", "maxValue", "wholeNumbers", "value".
-        /// The range is applied before the value, so a value outside the old range is accepted.
+        /// Toggle: "isOn". Slider: "minValue", "maxValue", "wholeNumbers", "value".
+        /// InputField: "placeholder", "characterLimit". Dropdown: "options" (array of strings), "selectedIndex".
         /// </summary>
         static void ApplyControl(GameObject go, JObject p)
+        {
+            ApplyToggle(go, p);
+            ApplySlider(go, p);
+            ApplyInputField(go, p);
+            ApplyDropdown(go, p);
+        }
+
+        static void ApplyInputField(GameObject go, JObject p)
+        {
+            var input = go.GetComponent<InputField>();
+            if (input == null)
+            {
+                if (JsonParams.Has(p, "placeholder") || JsonParams.Has(p, "characterLimit"))
+                {
+                    throw new ArgumentException($"'{go.name}' has no InputField for placeholder or characterLimit. Use type inputfield.");
+                }
+
+                return;
+            }
+
+            // InputField keeps the entered text itself: setting the Text component alone would show "" to the code.
+            if (JsonParams.Has(p, "text"))
+            {
+                input.text = JsonParams.String(p, "text", "");
+            }
+
+            if (JsonParams.Has(p, "placeholder"))
+            {
+                if (input.placeholder == null)
+                {
+                    throw new ArgumentException($"'{go.name}' has no placeholder text.");
+                }
+
+                TextComponents.Apply(input.placeholder, new JObject { ["text"] = JsonParams.String(p, "placeholder", "") });
+            }
+
+            if (JsonParams.Has(p, "characterLimit"))
+            {
+                var limit = JsonParams.Int(p, "characterLimit", 0);
+                if (limit < 0)
+                {
+                    throw new ArgumentException($"characterLimit must be 0 (no limit) or a positive number, got {limit}.");
+                }
+
+                input.characterLimit = limit;
+            }
+        }
+
+        static void ApplyDropdown(GameObject go, JObject p)
+        {
+            if (!JsonParams.Has(p, "options") && !JsonParams.Has(p, "selectedIndex"))
+            {
+                return;
+            }
+
+            var dropdown = go.GetComponent<Dropdown>();
+            if (dropdown == null)
+            {
+                throw new ArgumentException($"'{go.name}' has no Dropdown for options or selectedIndex. Use type dropdown.");
+            }
+
+            if (JsonParams.Has(p, "options"))
+            {
+                if (!(p["options"] is JArray list))
+                {
+                    throw new ArgumentException("options must be an array of strings, such as [\"Easy\", \"Hard\"].");
+                }
+
+                var entries = new List<Dropdown.OptionData>();
+                foreach (var entry in list)
+                {
+                    if (entry.Type != JTokenType.String)
+                    {
+                        throw new ArgumentException($"options must be strings; '{entry}' is not.");
+                    }
+
+                    entries.Add(new Dropdown.OptionData((string)entry));
+                }
+
+                dropdown.ClearOptions();
+                dropdown.AddOptions(entries);
+            }
+
+            if (JsonParams.Has(p, "selectedIndex"))
+            {
+                var index = JsonParams.Int(p, "selectedIndex", 0);
+                if (index < 0 || index >= dropdown.options.Count)
+                {
+                    throw new ArgumentException($"selectedIndex {index} is out of range; the dropdown has {dropdown.options.Count} options.");
+                }
+
+                dropdown.value = index;
+            }
+        }
+
+        static void ApplyToggle(GameObject go, JObject p)
         {
             if (JsonParams.Has(p, "isOn"))
             {
@@ -577,6 +815,10 @@ namespace MarcAguera.UnityUiAgent
                 }
             }
 
+        }
+
+        static void ApplySlider(GameObject go, JObject p)
+        {
             var sliderKeys = new[] { "minValue", "maxValue", "wholeNumbers", "value" };
             if (!sliderKeys.Any(k => JsonParams.Has(p, k)))
             {
