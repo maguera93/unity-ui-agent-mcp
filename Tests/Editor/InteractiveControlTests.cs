@@ -41,7 +41,30 @@ namespace MarcAguera.UnityUiAgent.Tests
             Assert.IsFalse(GameObject.Find("Canvas/Sound").GetComponent<Toggle>().isOn);
 
             Exec("update_ui_element", @"{""path"": ""Canvas/Sound"", ""isOn"": true}");
-            Assert.IsTrue(GameObject.Find("Canvas/Sound").GetComponent<Toggle>().isOn);
+            var toggle = GameObject.Find("Canvas/Sound").GetComponent<Toggle>();
+            Assert.IsTrue(toggle.isOn);
+            Assert.IsTrue(toggle.graphic.enabled, "the checkmark Image stays enabled so the Toggle can show it at runtime");
+        }
+
+        [Test]
+        public void UpdateElement_ParentOfScrollRect_GoesToContent()
+        {
+            Exec("create_ui_element", @"{""type"": ""scrollrect"", ""name"": ""List""}");
+            Exec("create_ui_element", @"{""type"": ""text"", ""name"": ""Row""}");
+
+            Exec("update_ui_element", @"{""path"": ""Canvas/Row"", ""parent"": ""Canvas/List""}");
+
+            Assert.IsNotNull(GameObject.Find("Canvas/List/Viewport/Content/Row"), "moved row is inside Content");
+        }
+
+        [Test]
+        public void UpdateElement_TextOnScrollRect_AppliesToRowInContent()
+        {
+            Exec("build_ui_tree", @"{""root"": {""type"": ""scrollrect"", ""name"": ""List"", ""children"": [{""type"": ""text"", ""name"": ""Row"", ""text"": ""old""}]}}");
+
+            Exec("update_ui_element", @"{""path"": ""Canvas/List"", ""text"": ""new""}");
+
+            Assert.AreEqual("new", GetText("Canvas/List/Viewport/Content/Row"));
         }
 
         [Test]
@@ -154,6 +177,8 @@ namespace MarcAguera.UnityUiAgent.Tests
             Assert.IsNotNull(dropdown.itemText, "item label is wired");
             Assert.IsNotNull(dropdown.template, "template is wired");
             Assert.IsFalse(dropdown.template.gameObject.activeSelf, "template stays inactive");
+            var itemCheck = dropdown.template.Find("Viewport/Content/Item/Item Checkmark").GetComponent<Image>();
+            Assert.IsTrue(itemCheck.enabled, "item checkmark stays enabled");
             Assert.IsNotNull(GameObject.Find("Canvas/Quality/Arrow"), "arrow child exists");
         }
 

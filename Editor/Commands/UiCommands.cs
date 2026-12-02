@@ -317,7 +317,7 @@ namespace MarcAguera.UnityUiAgent
             if (JsonParams.Has(p, "parent"))
             {
                 var newParent = SceneQuery.FindOrThrow(JsonParams.String(p, "parent")).transform;
-                Undo.SetTransformParent(go.transform, newParent, $"UI Agent: move {go.name}");
+                Undo.SetTransformParent(go.transform, ChildContainer(newParent.gameObject), $"UI Agent: move {go.name}");
             }
 
             if (JsonParams.Has(p, "name"))
@@ -558,9 +558,7 @@ namespace MarcAguera.UnityUiAgent
             checkRect.anchorMin = checkRect.anchorMax = new Vector2(0f, 0.5f);
             checkRect.sizeDelta = new Vector2(20f, 20f);
             checkRect.anchoredPosition = new Vector2(10f, 0f);
-            var checkImage = itemCheck.AddComponent<Image>();
-            checkImage.enabled = false;
-            itemToggle.graphic = checkImage;
+            itemToggle.graphic = itemCheck.AddComponent<Image>();
 
             var itemLabel = NewRegisteredChild("Item Label", item.transform, "UI Agent: create Item Label");
             StretchWithOffsets(itemLabel, new Vector2(20f, 1f), new Vector2(-10f, 2f));
@@ -681,7 +679,12 @@ namespace MarcAguera.UnityUiAgent
             }
 
             // Text properties apply to the object's own text or, for buttons, to the label inside.
-            var text = TextComponents.Find(go, includeChildren: true);
+            // The object's own text first; otherwise the text inside its child container (the Content of a ScrollRect).
+            var text = TextComponents.Find(go, includeChildren: false);
+            if (text == null)
+            {
+                text = TextComponents.Find(ChildContainer(go).gameObject, includeChildren: true);
+            }
 
             var wantsText = new[] { "text", "fontSize", "textColor", "alignment", "fontStyle", "font" }.Any(k => JsonParams.Has(p, k));
             if (wantsText && text == null)
@@ -887,11 +890,8 @@ namespace MarcAguera.UnityUiAgent
                     throw new ArgumentException($"'{go.name}' has no Toggle for isOn. Use type toggle.");
                 }
 
+                // The Toggle shows or hides its checkmark itself at runtime; disabling the Image here would hide it for good.
                 toggle.isOn = JsonParams.Bool(p, "isOn", false);
-                if (toggle.graphic != null)
-                {
-                    toggle.graphic.enabled = toggle.isOn;
-                }
             }
 
         }
