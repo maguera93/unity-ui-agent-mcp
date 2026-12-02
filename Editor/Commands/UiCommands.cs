@@ -1003,16 +1003,58 @@ namespace MarcAguera.UnityUiAgent
             return null;
         }
         /// <summary>
-        /// Adds or replaces a layout group: {"type": "vertical" | "horizontal" | "none",
-        /// "spacing": 20, "padding": [left, right, top, bottom], "childAlignment": "upper-center"}.
+        /// Adds or replaces the layout on a GameObject. "type": "vertical", "horizontal", "grid" or "none" (default vertical).
+        /// Common keys: "spacing" (0 or more), "padding": [left, right, top, bottom] (exactly four numbers),
+        /// "sizeFit": "none" | "horizontal" | "vertical" | "both" (grows the object with its children; only changed when given).
+        /// Vertical and horizontal also take childAlignment, childForceExpand* and childControl*.
+        /// Grid takes "cellSize": [width, height] (positive) and "columns" (1 or more, a fixed column count), plus childAlignment.
         /// </summary>
         static void ApplyLayout(GameObject go, JObject layout)
         {
             var type = JsonParams.String(layout, "type", "vertical").ToLowerInvariant();
+            if (type != "vertical" && type != "horizontal" && type != "grid" && type != "none")
+            {
+                throw new ArgumentException($"Unknown layout type '{type}'. Use vertical, horizontal, grid or none.");
+            }
 
-            foreach (var existing in go.GetComponents<HorizontalOrVerticalLayoutGroup>())
+            var spacing = JsonParams.Float(layout, "spacing", 0f);
+            if (spacing < 0f)
+            {
+                throw new ArgumentException($"spacing must be 0 or more, got {spacing}.");
+            }
+
+            RectOffset padding = null;
+            if (JsonParams.Has(layout, "padding"))
+            {
+                if (!(layout["padding"] is JArray values) || values.Count != 4
+                    || !values.All(v => v.Type == JTokenType.Integer || v.Type == JTokenType.Float))
+                {
+                    throw new ArgumentException("padding must be [left, right, top, bottom]: four numbers in pixels.");
+                }
+
+                padding = new RectOffset((int)values[0], (int)values[1], (int)values[2], (int)values[3]);
+            }
+
+            var sizeFit = ParseSizeFit(layout);
+
+            foreach (var existing in go.GetComponents<LayoutGroup>())
             {
                 Undo.DestroyObjectImmediate(existing);
+            }
+
+            if (JsonParams.Has(layout, "sizeFit"))
+            {
+                foreach (var fitter in go.GetComponents<ContentSizeFitter>())
+                {
+                    Undo.DestroyObjectImmediate(fitter);
+                }
+
+                if (sizeFit.horizontal || sizeFit.vertical)
+                {
+                    var added = Undo.AddComponent<ContentSizeFitter>(go);
+                    added.horizontalFit = sizeFit.horizontal ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
+                    added.verticalFit = sizeFit.vertical ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
+                }
             }
 
             if (type == "none")
@@ -1020,40 +1062,95 @@ namespace MarcAguera.UnityUiAgent
                 return;
             }
 
-            HorizontalOrVerticalLayoutGroup group;
-            switch (type)
+            LayoutGroup group;
+            if (type == "grid")
             {
-                case "vertical":
-                    group = Undo.AddComponent<VerticalLayoutGroup>(go);
-                    break;
-                case "horizontal":
-                    group = Undo.AddComponent<HorizontalLayoutGroup>(go);
-                    break;
-                default:
-                    throw new ArgumentException($"Unknown layout type '{type}'. Use vertical, horizontal or none.");
+                group = ConfigureGrid(Undo.AddComponent<GridLayoutGroup>(go), layout, spacing);
+            }
+            else
+            {
+                var linear = type == "vertical"
+                    ? (HorizontalOrVerticalLayoutGroup)Undo.AddComponent<VerticalLayoutGroup>(go)
+                    : Undo.AddComponent<HorizontalLayoutGroup>(go);
+                ConfigureLinear(linear, layout, spacing);
+                group = linear;
             }
 
-            group.spacing = JsonParams.Float(layout, "spacing", 0f);
+            if (padding != null)
+            {
+                group.padding = padding;
+            }
+        }
+
+        static (bool horizontal, bool vertical) ParseSizeFit(JObject layout)
+        {
+            var value = JsonParams.String(layout, "sizeFit", "none").ToLowerInvariant();
+            switch (value)
+            {
+                case "none": return (false, false);
+                case "horizontal": return (true, false);
+                case "vertical": return (false, true);
+                case "both": return (true, true);
+                default:
+                    throw new ArgumentException($"Unknown sizeFit '{value}'. Use none, horizontal, vertical or both.");
+            }
+        }
+
+        static void ConfigureLinear(HorizontalOrVerticalLayoutGroup group, JObject layout, float spacing)
+        {
+            group.spacing = spacing;
             group.childForceExpandWidth = JsonParams.Bool(layout, "childForceExpandWidth", false);
             group.childForceExpandHeight = JsonParams.Bool(layout, "childForceExpandHeight", false);
             group.childControlWidth = JsonParams.Bool(layout, "childControlWidth", false);
             group.childControlHeight = JsonParams.Bool(layout, "childControlHeight", false);
+            ApplyChildAlignment(group, layout);
+        }
 
-            if (layout["padding"] is JArray padding && padding.Count == 4)
+        static GridLayoutGroup ConfigureGrid(GridLayoutGroup grid, JObject layout, float spacing)
+        {
+            var cell = new Vector2(100f, 100f);
+            if (JsonParams.Has(layout, "cellSize"))
             {
-                group.padding = new RectOffset((int)padding[0], (int)padding[1], (int)padding[2], (int)padding[3]);
+                cell = JsonParams.Vector2(layout["cellSize"]);
+                if (cell.x <= 0f || cell.y <= 0f)
+                {
+                    throw new ArgumentException($"cellSize must be two positive numbers in pixels, got [{cell.x}, {cell.y}].");
+                }
             }
 
-            if (JsonParams.Has(layout, "childAlignment"))
+            grid.cellSize = cell;
+            grid.spacing = new Vector2(spacing, spacing);
+
+            if (JsonParams.Has(layout, "columns"))
             {
-                var value = JsonParams.String(layout, "childAlignment").Replace("-", "").Replace("_", "");
-                if (!Enum.TryParse(value, true, out TextAnchor anchor))
+                var columns = JsonParams.Int(layout, "columns", 1);
+                if (columns < 1)
                 {
-                    throw new ArgumentException($"Unknown childAlignment '{value}'.");
+                    throw new ArgumentException($"columns must be 1 or more, got {columns}.");
                 }
 
-                group.childAlignment = anchor;
+                grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+                grid.constraintCount = columns;
             }
+
+            ApplyChildAlignment(grid, layout);
+            return grid;
+        }
+
+        static void ApplyChildAlignment(LayoutGroup group, JObject layout)
+        {
+            if (!JsonParams.Has(layout, "childAlignment"))
+            {
+                return;
+            }
+
+            var value = JsonParams.String(layout, "childAlignment").Replace("-", "").Replace("_", "");
+            if (!Enum.TryParse(value, true, out TextAnchor anchor))
+            {
+                throw new ArgumentException($"Unknown childAlignment '{value}'.");
+            }
+
+            group.childAlignment = anchor;
         }
 
         static JObject Summary(GameObject go)
