@@ -407,6 +407,17 @@ namespace MarcAguera.UnityUiAgent
                 graphic.color = JsonParams.Color(JsonParams.String(p, "color"));
             }
 
+            if (JsonParams.Has(p, "preserveAspect"))
+            {
+                // Keeps the sprite's shape when the rect is not the sprite's proportion. Only meaningful on an Image.
+                var aspect = go.GetComponent<Image>();
+                if (aspect == null)
+                {
+                    throw new ArgumentException($"'{go.name}' has no Image for preserveAspect. Use type image or panel (text has no sprite to keep the proportion of).");
+                }
+
+                aspect.preserveAspect = JsonParams.Bool(p, "preserveAspect", false);
+            }
             if (JsonParams.Has(p, "cornerRadius"))
             {
                 if (JsonParams.Has(p, "sprite"))
