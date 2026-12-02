@@ -395,6 +395,7 @@ namespace MarcAguera.UnityUiAgent
 
         static void ApplyContent(GameObject go, JObject p)
         {
+            ApplyEffects(go, p);
             if (JsonParams.Has(p, "color"))
             {
                 var graphic = go.GetComponent<Graphic>();
@@ -481,6 +482,78 @@ namespace MarcAguera.UnityUiAgent
             }
         }
 
+        /// <summary>
+        /// outline and shadow: {"color": "#000000", "distance": [2, -2]} adds or updates the component on a
+        /// graphic (Image or Text); false removes it. Only the exact type is matched, because Outline derives from Shadow.
+        /// </summary>
+        static void ApplyEffects(GameObject go, JObject p)
+        {
+            if (JsonParams.Has(p, "outline"))
+            {
+                ApplyEffect<Outline>(go, p["outline"], "outline");
+            }
+
+            if (JsonParams.Has(p, "shadow"))
+            {
+                ApplyEffect<Shadow>(go, p["shadow"], "shadow");
+            }
+        }
+
+        static void ApplyEffect<T>(GameObject go, JToken value, string name) where T : Shadow
+        {
+            var existing = ExactComponent<T>(go);
+
+            if (value.Type == JTokenType.Boolean)
+            {
+                if (!(bool)value && existing != null)
+                {
+                    Undo.DestroyObjectImmediate(existing);
+                }
+
+                return;
+            }
+
+            if (go.GetComponent<Graphic>() == null)
+            {
+                throw new ArgumentException($"'{go.name}' has no Graphic for {name}. Use type panel, image, text or button.");
+            }
+
+            if (!(value is JObject options))
+            {
+                throw new ArgumentException($"{name} must be an object like {{\"color\": \"#000000\", \"distance\": [2, -2]}}, or false to remove it.");
+            }
+
+            var effect = existing;
+            if (effect == null)
+            {
+                effect = Undo.AddComponent<T>(go);
+            }
+
+            if (JsonParams.Has(options, "color"))
+            {
+                effect.effectColor = JsonParams.Color(JsonParams.String(options, "color"));
+            }
+
+            if (JsonParams.Has(options, "distance"))
+            {
+                effect.effectDistance = JsonParams.Vector2(options["distance"]);
+            }
+
+            effect.useGraphicAlpha = JsonParams.Bool(options, "useGraphicAlpha", true);
+        }
+
+        static T ExactComponent<T>(GameObject go) where T : Shadow
+        {
+            foreach (var component in go.GetComponents<T>())
+            {
+                if (component.GetType() == typeof(T))
+                {
+                    return component;
+                }
+            }
+
+            return null;
+        }
         /// <summary>
         /// Adds or replaces a layout group: {"type": "vertical" | "horizontal" | "none",
         /// "spacing": 20, "padding": [left, right, top, bottom], "childAlignment": "upper-center"}.
