@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -79,6 +80,11 @@ namespace MarcAguera.UnityUiAgent
             var isTmp = TmpReflection.IsTmp(graphic);
             var legacy = graphic as Text;
 
+            if (JsonParams.Has(p, "font"))
+            {
+                SetFont(graphic, JsonParams.String(p, "font"));
+            }
+
             if (JsonParams.Has(p, "text"))
             {
                 var value = JsonParams.String(p, "text");
@@ -145,6 +151,49 @@ namespace MarcAguera.UnityUiAgent
                 node["fontSize"] = (float)TmpReflection.Get(graphic, "fontSize");
                 node["alignment"] = TmpReflection.AnchorOf(TmpReflection.Get(graphic, "alignment")).ToString();
             }
+        }
+
+        /// <summary>
+        /// font: a Unity Font (.ttf/.otf) for legacy UI Text, or a TMP Font Asset (e.g. the "&lt;name&gt; SDF.asset"
+        /// that import_font makes) for TextMeshPro. Each engine says which one it needs.
+        /// </summary>
+        static void SetFont(Graphic graphic, string path)
+        {
+            if (!path.StartsWith("Assets/", StringComparison.Ordinal))
+            {
+                throw new ArgumentException($"font '{path}' must be inside the project's Assets folder, e.g. 'Assets/Fonts/Inter.ttf'.");
+            }
+
+            var unityFont = AssetDatabase.LoadAssetAtPath<Font>(path);
+            var tmpFont = TmpReflection.LoadFontAsset(path);
+
+            if (graphic is Text legacy)
+            {
+                if (unityFont != null)
+                {
+                    legacy.font = unityFont;
+                    return;
+                }
+
+                throw new ArgumentException(tmpFont != null
+                    ? $"font '{path}' is a TMP Font Asset, but this text uses legacy UI Text. Use the .ttf or .otf file, or create the text with textEngine 'tmp'."
+                    : $"No Unity Font at '{path}'. Use a .ttf or .otf file inside Assets.");
+            }
+
+            if (TmpReflection.IsTmp(graphic))
+            {
+                if (tmpFont != null)
+                {
+                    TmpReflection.Set(graphic, "font", tmpFont);
+                    return;
+                }
+
+                throw new ArgumentException(unityFont != null
+                    ? $"font '{path}' is a Unity Font, but this text uses TextMeshPro. Use the TMP Font Asset made by import_font ('<name> SDF.asset'), or create the text with textEngine 'legacy'."
+                    : $"No TMP Font Asset at '{path}'. Use the '<name> SDF.asset' made by import_font.");
+            }
+
+            throw new ArgumentException("font can only be set on a text object.");
         }
 
         static Graphic FindOn(GameObject go)
@@ -230,6 +279,7 @@ namespace MarcAguera.UnityUiAgent
         const string AlignmentTypeName = "TMPro.TextAlignmentOptions, Unity.TextMeshPro";
         const string OverflowTypeName = "TMPro.TextOverflowModes, Unity.TextMeshPro";
         const string FontStylesTypeName = "TMPro.FontStyles, Unity.TextMeshPro";
+        const string FontAssetTypeName = "TMPro.TMP_FontAsset, Unity.TextMeshPro";
 
         // TextAnchor (uGUI alignment) -> TextAlignmentOptions member name.
         static readonly Dictionary<TextAnchor, string> AlignmentNames = new Dictionary<TextAnchor, string>
@@ -246,7 +296,7 @@ namespace MarcAguera.UnityUiAgent
         };
 
         static bool _resolved;
-        static Type _text, _ugui, _settings, _alignment, _overflow, _fontStyles;
+        static Type _text, _ugui, _settings, _alignment, _overflow, _fontStyles, _fontAsset;
 
         public static bool Installed
         {
@@ -329,6 +379,13 @@ namespace MarcAguera.UnityUiAgent
             }
         }
 
+        /// <summary>Loads a TMP_FontAsset at an asset path, or null when the path holds another asset.</summary>
+        public static UnityEngine.Object LoadFontAsset(string path)
+        {
+            Resolve();
+            return _fontAsset == null ? null : AssetDatabase.LoadAssetAtPath(path, _fontAsset);
+        }
+
         public static object OverflowTruncate()
         {
             Resolve();
@@ -358,6 +415,7 @@ namespace MarcAguera.UnityUiAgent
             _alignment = Type.GetType(AlignmentTypeName);
             _overflow = Type.GetType(OverflowTypeName);
             _fontStyles = Type.GetType(FontStylesTypeName);
+            _fontAsset = Type.GetType(FontAssetTypeName);
             _resolved = true;
         }
     }

@@ -88,6 +88,12 @@ namespace MarcAguera.UnityUiAgent
                 throw new ArgumentException($"Unsupported image '{path}'. Use a .png file.");
             }
 
+            // A PNG written to disk but not yet imported has no importer: import it now, as LoadFont does.
+            if (!(AssetImporter.GetAtPath(path) is TextureImporter) && File.Exists(Path.GetFullPath(Path.Combine(Application.dataPath, "..", path))))
+            {
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            }
+
             if (!(AssetImporter.GetAtPath(path) is TextureImporter importer))
             {
                 throw new ArgumentException($"No image found at '{path}'. Check the path, and that the PNG is inside Assets.");
