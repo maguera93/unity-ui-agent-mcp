@@ -2,7 +2,7 @@ id: T-01M8PTXY5VDJDBNTJM5KBEMKKA
 key: H5.3.3
 story: S-01M8PQEEDW3SZ2CC5FR03W61MX
 title: Registrar la tool MCP set_component_property
-status: in_progress
+status: done
 priority: 1
 depends_on:
   - id: T-01M8PQGAZN6AF72W6YHJF7ZTGD
@@ -12,5 +12,15 @@ depends_on:
 tags: [sprint-4]
 files_hint: [Server~/src/unity_ui_agent_mcp/server.py, "Server~/tests/**"]
 assignee: haiku-sp4-server
+result:
+  commit: 18ba548
+  notes: "Autocrítica: (1) Hecho: set_component_property(path, component, property, value) con pass-through contra PropertyCommands.cs; null se conserva para limpiar referencias; tests con el bridge falso. (2) No verificado contra Unity: las comprobaciones de tipo son del C#. (3) El parámetro se llama 'property', que sombrea el builtin; es el nombre que pide la spec y no afecta al bridge. (4) El value es Any: el esquema JSON no restringe los tipos, lo que delega la validación al bridge (documentado en la descripción)."
+  usage:
+    duration_min: 2
+    review_min: 1
+    mcp_calls: 2
+    mcp_chars: 88
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T19:19:31.3870818+01:00
+completed_at: 2026-12-02T23:10:22.2028673+01:00

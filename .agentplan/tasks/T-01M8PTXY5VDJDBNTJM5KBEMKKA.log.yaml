@@ -8,3 +8,21 @@
   type: status
   from: approved
   to: in_progress
+- at: 2026-12-02T23:09:03.9004295+01:00
+  by: haiku-sp4-server
+  type: checkpoint
+  done: ["Tool set_component_property (path, component, property, value) añadida; value null se mantiene en la petición. Verificada contra PropertyCommands.cs. Commit 18ba548. ruff OK, 111 tests OK."]
+- at: 2026-12-02T23:09:03.9516489+01:00
+  by: haiku-sp4-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T23:10:22.2040656+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T23:10:22.25126+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Aprobada: Aprobada sobre 18ba548 (fusionada vía 5c5f30a). Diff leído. En una copia limpia: ruff sin errores y pytest 111/111. La tool envía path, component, property y value; value null llega tal cual para vaciar referencias, y la descripción coincide con los tipos que acepta PropertyCommands. Sin criterios propios: validada contra la historia H5.3."

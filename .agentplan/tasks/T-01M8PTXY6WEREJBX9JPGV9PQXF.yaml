@@ -2,7 +2,7 @@ id: T-01M8PTXY6WEREJBX9JPGV9PQXF
 key: H5.4.3
 story: S-01M8PQEEF533J6RB2EF399BJGD
 title: Registrar las tools MCP save_as_prefab y save_scene
-status: approved
+status: in_progress
 priority: 1
 depends_on:
   - id: T-01M8PQGB0WHS6MPFA40RCWM6E1
