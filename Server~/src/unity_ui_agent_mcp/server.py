@@ -546,6 +546,38 @@ async def set_component_property(
 
 
 @server.tool()
+async def save_as_prefab(
+    path: Annotated[str, Field(description="Path of the scene object to save as a prefab, e.g. 'Canvas/MainMenu'.")],
+    prefab_path: Annotated[str, Field(description="Project path of the new prefab, e.g. 'Assets/UI/MainMenu.prefab'. Its folder must already exist.")],
+    overwrite: Annotated[bool, Field(description="Replace a prefab that already exists at prefab_path.")] = False,
+) -> dict[str, Any]:
+    """Save a scene object as a prefab asset. The scene object stays as it is and is not linked to the prefab.
+
+    Returns the prefab path, the source path, how many children it has, and sceneObjectLinked=false.
+    Not undoable. Refuses while a prefab is open in Prefab Mode.
+    """
+    return await _call(
+        "save_as_prefab",
+        {"path": path, "prefabPath": prefab_path, "overwrite": overwrite},
+    )
+
+
+@server.tool()
+async def save_scene(
+    path: Annotated[str | None, Field(description="Project path to save the active scene to, e.g. 'Assets/Scenes/Main.unity'. Omit to save the scene in place; a scene that was never saved needs a path.")] = None,
+    overwrite: Annotated[bool, Field(description="Replace a scene that already exists at path.")] = False,
+) -> dict[str, Any]:
+    """Save the active scene, or save it to a new path. Refuses while a prefab is open in Prefab Mode.
+
+    Returns the scene path and dirty (true if it still has unsaved changes).
+    """
+    params: dict[str, Any] = {"overwrite": overwrite}
+    if path is not None:
+        params["path"] = path
+    return await _call("save_scene", params)
+
+
+@server.tool()
 async def set_target_design(
     path: Annotated[str, Field(description="Path of the mockup image to reproduce (PNG or JPG), e.g. 'Assets/Design/menu.png'.")],
 ) -> dict[str, Any]:

@@ -775,3 +775,58 @@ def test_set_component_property_surfaces_bridge_type_errors(fake_bridge: FakeBri
 
     with pytest.raises(ToolError, match="expects an integer"):
         asyncio.run(server.set_component_property(path="Canvas/Title", component="Text", property="m_FontData.m_FontSize", value=3.7))
+
+
+def test_save_as_prefab_sends_camel_case_and_default_overwrite(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(
+        lambda command, params: {
+            "prefabPath": "Assets/UI/MainMenu.prefab", "source": "Canvas/MainMenu",
+            "childCount": 3, "sceneObjectLinked": False, "undoable": False,
+        }
+    )
+
+    result = asyncio.run(server.save_as_prefab(path="Canvas/MainMenu", prefab_path="Assets/UI/MainMenu.prefab"))
+
+    assert _sent(fake_bridge) == (
+        "save_as_prefab",
+        {"path": "Canvas/MainMenu", "prefabPath": "Assets/UI/MainMenu.prefab", "overwrite": False},
+    )
+    assert result["sceneObjectLinked"] is False and result["undoable"] is False
+
+
+def test_save_as_prefab_passes_overwrite(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"prefabPath": "Assets/UI/Card.prefab"})
+
+    asyncio.run(server.save_as_prefab(path="Canvas/Card", prefab_path="Assets/UI/Card.prefab", overwrite=True))
+
+    assert _sent(fake_bridge)[1]["overwrite"] is True
+
+
+def test_save_as_prefab_surfaces_existing_prefab_error(fake_bridge: FakeBridge) -> None:
+    def handler(command: str, params: dict[str, Any]) -> None:
+        raise FakeBridgeError("A prefab already exists at 'Assets/UI/Card.prefab'. Pass \"overwrite\": true to replace it.")
+
+    fake_bridge.respond_with(handler)
+
+    with pytest.raises(ToolError, match="already exists"):
+        asyncio.run(server.save_as_prefab(path="Canvas/Card", prefab_path="Assets/UI/Card.prefab"))
+
+
+def test_save_scene_omits_path_to_save_in_place(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"scene": "Assets/Scenes/Main.unity", "dirty": False})
+
+    result = asyncio.run(server.save_scene())
+
+    assert _sent(fake_bridge) == ("save_scene", {"overwrite": False})
+    assert result == {"scene": "Assets/Scenes/Main.unity", "dirty": False}
+
+
+def test_save_scene_sends_path_and_overwrite(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"scene": "Assets/Scenes/Copy.unity", "dirty": False})
+
+    asyncio.run(server.save_scene(path="Assets/Scenes/Copy.unity", overwrite=True))
+
+    assert _sent(fake_bridge) == (
+        "save_scene",
+        {"overwrite": True, "path": "Assets/Scenes/Copy.unity"},
+    )
