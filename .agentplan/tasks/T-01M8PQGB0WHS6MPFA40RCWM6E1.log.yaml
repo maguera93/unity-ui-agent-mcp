@@ -3,3 +3,26 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T22:37:06.6122132+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T22:37:45.6237357+01:00
+  by: haiku-sp4-editor
+  type: checkpoint
+  done: ["SaveCommands.cs: save_as_prefab y save_scene con validaciones antes de escribir", Registro en CommandRegistry, "SaveCommandsTests.cs: 11 tests (prefab, escena, overwrite, rutas)", commit 8f33ccc]
+- at: 2026-12-02T22:37:51.8530216+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T23:03:43.7582501+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T23:03:43.815789+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Aprobada: Aprobada sobre 8f33ccc. Diff leído. EditMode 171/171 en tres ejecuciones con Unity 6000.3.10f1 y una con 2021.3.28f1, sin avisos CS. Cumple la historia H5.4: existen save_as_prefab y save_scene. Nit no bloqueante: save_scene con una carpeta inexistente da un error genérico, mientras que save_as_prefab nombra la carpeta. Si cabe, añádelo en H5.4.2."

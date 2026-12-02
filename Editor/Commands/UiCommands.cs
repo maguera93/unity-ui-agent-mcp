@@ -312,6 +312,8 @@ namespace MarcAguera.UnityUiAgent
         public static JToken UpdateElement(JObject p)
         {
             var go = SceneQuery.FindOrThrow(JsonParams.String(p, "path"));
+            // A new undo step: without it the update merges into the previous step (for example the create).
+            Undo.IncrementCurrentGroup();
             Undo.RegisterFullObjectHierarchyUndo(go, $"UI Agent: update {go.name}");
 
             if (JsonParams.Has(p, "parent"))
@@ -694,6 +696,7 @@ namespace MarcAguera.UnityUiAgent
             }
 
             ApplyControl(go, p);
+            ApplyLayoutComponents(go, p);
 
             if (JsonParams.Has(p, "layout"))
             {
@@ -998,17 +1001,20 @@ namespace MarcAguera.UnityUiAgent
             return null;
         }
         /// <summary>
-        /// Adds or replaces the layout on a GameObject. "type": "vertical", "horizontal", "grid" or "none" (default vertical).
-        /// Common keys: "spacing" (0 or more), "padding": [left, right, top, bottom] (exactly four numbers),
-        /// "sizeFit": "none" | "horizontal" | "vertical" | "both" (grows the object with its children; only changed when given,
+        /// Layout on a GameObject. "type": "vertical", "horizontal", "grid" or "none" adds or replaces the group.
+        /// Without "type" no group is added: the keys apply to the group the object already has, and
+        /// "sizeFit" applies on its own. Keys: "spacing" (0 or more), "padding" ([left, right, top, bottom]),
+        /// "childAlignment"; horizontal/vertical also "childForceExpandWidth/Height" and "childControlWidth/Height";
+        /// grid also "cellSize" ([width, height], positive) and "columns" (1 or more). A key that does not fit
+        /// the group type is an error. "sizeFit": "none" | "horizontal" | "vertical" | "both" (only changed when given,
         /// and ignored on a ScrollRect's Content, whose fitter follows the scroll axes).
-        /// Vertical and horizontal also take childAlignment, childForceExpand* and childControl*.
-        /// Grid takes "cellSize": [width, height] (positive) and "columns" (1 or more, a fixed column count), plus childAlignment.
+        /// Every check runs before anything changes.
         /// </summary>
         static void ApplyLayout(GameObject go, JObject layout)
         {
+            var hasType = JsonParams.Has(layout, "type");
             var type = JsonParams.String(layout, "type", "vertical").ToLowerInvariant();
-            if (type != "vertical" && type != "horizontal" && type != "grid" && type != "none")
+            if (hasType && type != "vertical" && type != "horizontal" && type != "grid" && type != "none")
             {
                 throw new ArgumentException($"Unknown layout type '{type}'. Use vertical, horizontal, grid or none.");
             }
@@ -1031,34 +1037,75 @@ namespace MarcAguera.UnityUiAgent
                 padding = new RectOffset((int)values[0], (int)values[1], (int)values[2], (int)values[3]);
             }
 
-            var sizeFit = ParseSizeFit(layout);
-
-            foreach (var existing in go.GetComponents<LayoutGroup>())
+            if (JsonParams.Has(layout, "cellSize"))
             {
-                Undo.DestroyObjectImmediate(existing);
+                var cell = JsonParams.Vector2(layout["cellSize"]);
+                if (cell.x <= 0f || cell.y <= 0f)
+                {
+                    throw new ArgumentException($"cellSize must be two positive numbers in pixels, got [{cell.x}, {cell.y}].");
+                }
             }
 
-            // A ScrollRect's Content keeps the ContentSizeFitter that its scroll axes need (set by ApplyScrollRect),
-            // so sizeFit never removes or replaces it.
-            if (JsonParams.Has(layout, "sizeFit") && !IsScrollContent(go))
+            if (JsonParams.Has(layout, "columns") && JsonParams.Int(layout, "columns", 1) < 1)
             {
-                foreach (var fitter in go.GetComponents<ContentSizeFitter>())
+                throw new ArgumentException($"columns must be 1 or more, got {JsonParams.Int(layout, "columns", 1)}.");
+            }
+
+            if (JsonParams.Has(layout, "childAlignment"))
+            {
+                ParseChildAlignment(layout);
+            }
+
+            var sizeFit = ParseSizeFit(layout);
+            var existingGroups = go.GetComponents<LayoutGroup>();
+
+            if (!hasType)
+            {
+                if (existingGroups.Length == 0)
                 {
-                    Undo.DestroyObjectImmediate(fitter);
+                    var groupKey = GroupKeys.FirstOrDefault(k => JsonParams.Has(layout, k));
+                    if (groupKey != null)
+                    {
+                        throw new ArgumentException($"'{groupKey}' needs a layout group, and '{go.name}' has none. " +
+                            "Add \"type\": \"vertical\", \"horizontal\" or \"grid\" to create one.");
+                    }
+
+                    ApplySizeFit(go, layout, sizeFit);
+                    return;
                 }
 
-                if (sizeFit.horizontal || sizeFit.vertical)
+                foreach (var existing in existingGroups)
                 {
-                    var added = Undo.AddComponent<ContentSizeFitter>(go);
-                    added.horizontalFit = sizeFit.horizontal ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
-                    added.verticalFit = sizeFit.vertical ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
+                    ValidateKeysFit(existing, layout);
                 }
+
+                foreach (var existing in existingGroups)
+                {
+                    Undo.RecordObject(existing, "UI Agent: update layout");
+                    UpdateGroup(existing, layout, spacing, padding);
+                }
+
+                ApplySizeFit(go, layout, sizeFit);
+                return;
             }
 
             if (type == "none")
             {
+                foreach (var existing in existingGroups)
+                {
+                    Undo.DestroyObjectImmediate(existing);
+                }
+
+                ApplySizeFit(go, layout, sizeFit);
                 return;
             }
+
+            foreach (var existing in existingGroups)
+            {
+                Undo.DestroyObjectImmediate(existing);
+            }
+
+            ApplySizeFit(go, layout, sizeFit);
 
             LayoutGroup group;
             if (type == "grid")
@@ -1077,6 +1124,282 @@ namespace MarcAguera.UnityUiAgent
             if (padding != null)
             {
                 group.padding = padding;
+            }
+        }
+
+        static readonly string[] GroupKeys =
+        {
+            "spacing", "padding", "childAlignment", "childForceExpandWidth", "childForceExpandHeight",
+            "childControlWidth", "childControlHeight", "cellSize", "columns",
+        };
+
+        static readonly string[] LinearOnlyKeys = { "childForceExpandWidth", "childForceExpandHeight", "childControlWidth", "childControlHeight" };
+        static readonly string[] GridOnlyKeys = { "cellSize", "columns" };
+
+        /// <summary>A key only fits the group types that have it: child* on horizontal/vertical, cellSize and columns on grid.</summary>
+        static void ValidateKeysFit(LayoutGroup group, JObject layout)
+        {
+            if (group is GridLayoutGroup)
+            {
+                var linearKey = LinearOnlyKeys.FirstOrDefault(k => JsonParams.Has(layout, k));
+                if (linearKey != null)
+                {
+                    throw new ArgumentException($"'{linearKey}' only applies to horizontal or vertical layouts, and this object has a grid layout.");
+                }
+            }
+            else
+            {
+                var gridKey = GridOnlyKeys.FirstOrDefault(k => JsonParams.Has(layout, k));
+                if (gridKey != null)
+                {
+                    throw new ArgumentException($"'{gridKey}' only applies to grid layouts, and this object has a {(group is VerticalLayoutGroup ? "vertical" : "horizontal")} layout.");
+                }
+            }
+        }
+
+        /// <summary>Applies only the keys present, to a group that already exists.</summary>
+        static void UpdateGroup(LayoutGroup group, JObject layout, float spacing, RectOffset padding)
+        {
+            if (padding != null)
+            {
+                group.padding = padding;
+            }
+
+            if (JsonParams.Has(layout, "spacing"))
+            {
+                if (group is HorizontalOrVerticalLayoutGroup linear)
+                {
+                    linear.spacing = spacing;
+                }
+                else if (group is GridLayoutGroup grid)
+                {
+                    grid.spacing = new Vector2(spacing, spacing);
+                }
+            }
+
+            ApplyChildAlignment(group, layout);
+
+            if (group is HorizontalOrVerticalLayoutGroup linearGroup)
+            {
+                linearGroup.childForceExpandWidth = JsonParams.Bool(layout, "childForceExpandWidth", linearGroup.childForceExpandWidth);
+                linearGroup.childForceExpandHeight = JsonParams.Bool(layout, "childForceExpandHeight", linearGroup.childForceExpandHeight);
+                linearGroup.childControlWidth = JsonParams.Bool(layout, "childControlWidth", linearGroup.childControlWidth);
+                linearGroup.childControlHeight = JsonParams.Bool(layout, "childControlHeight", linearGroup.childControlHeight);
+            }
+
+            if (group is GridLayoutGroup gridGroup)
+            {
+                if (JsonParams.Has(layout, "cellSize"))
+                {
+                    gridGroup.cellSize = JsonParams.Vector2(layout["cellSize"]);
+                }
+
+                if (JsonParams.Has(layout, "columns"))
+                {
+                    gridGroup.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+                    gridGroup.constraintCount = JsonParams.Int(layout, "columns", 1);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Per-element layout components, each validated before anything changes and removed with false:
+        /// "layoutElement": {minWidth, minHeight, preferredWidth, preferredHeight, flexibleWidth, flexibleHeight, ignoreLayout};
+        /// "aspectRatioFitter": {mode: none | width-controls-height | height-controls-width | fit-in-parent | envelope-parent, ratio > 0};
+        /// "rectMask2D": true | false.
+        /// </summary>
+        static void ApplyLayoutComponents(GameObject go, JObject p)
+        {
+            ApplyLayoutElement(go, p);
+            ApplyAspectRatioFitter(go, p);
+            ApplyRectMask2D(go, p);
+        }
+
+        static readonly string[] LayoutElementSizeKeys = { "minWidth", "minHeight", "preferredWidth", "preferredHeight", "flexibleWidth", "flexibleHeight" };
+
+        static void ApplyLayoutElement(GameObject go, JObject p)
+        {
+            if (!JsonParams.Has(p, "layoutElement"))
+            {
+                return;
+            }
+
+            if (p["layoutElement"].Type == JTokenType.Boolean && !(bool)p["layoutElement"])
+            {
+                foreach (var existing in go.GetComponents<LayoutElement>())
+                {
+                    Undo.DestroyObjectImmediate(existing);
+                }
+
+                return;
+            }
+
+            if (!(p["layoutElement"] is JObject options))
+            {
+                throw new ArgumentException("layoutElement must be an object such as {\"minWidth\": 100, \"flexibleWidth\": 1}, or false to remove it.");
+            }
+
+            // Validate every key first, so a bad value changes nothing.
+            var allowed = LayoutElementSizeKeys.Concat(new[] { "ignoreLayout" }).ToArray();
+            foreach (var property in options.Properties())
+            {
+                if (!allowed.Contains(property.Name))
+                {
+                    throw new ArgumentException($"Unknown layoutElement key '{property.Name}'. Use one of: {string.Join(", ", allowed)}.");
+                }
+
+                if (property.Name == "ignoreLayout")
+                {
+                    if (property.Value.Type != JTokenType.Boolean)
+                    {
+                        throw new ArgumentException("layoutElement.ignoreLayout must be true or false.");
+                    }
+                }
+                else if (!(property.Value.Type == JTokenType.Integer || property.Value.Type == JTokenType.Float) || (float)property.Value < 0f)
+                {
+                    throw new ArgumentException($"layoutElement.{property.Name} must be a number of 0 or more, got {property.Value}.");
+                }
+            }
+
+            var element = go.GetComponent<LayoutElement>();
+            if (element == null)
+            {
+                element = Undo.AddComponent<LayoutElement>(go);
+            }
+            else
+            {
+                Undo.RecordObject(element, $"UI Agent: layoutElement {go.name}");
+            }
+
+            foreach (var property in options.Properties())
+            {
+                switch (property.Name)
+                {
+                    case "minWidth": element.minWidth = (float)property.Value; break;
+                    case "minHeight": element.minHeight = (float)property.Value; break;
+                    case "preferredWidth": element.preferredWidth = (float)property.Value; break;
+                    case "preferredHeight": element.preferredHeight = (float)property.Value; break;
+                    case "flexibleWidth": element.flexibleWidth = (float)property.Value; break;
+                    case "flexibleHeight": element.flexibleHeight = (float)property.Value; break;
+                    case "ignoreLayout": element.ignoreLayout = (bool)property.Value; break;
+                }
+            }
+        }
+
+        static void ApplyAspectRatioFitter(GameObject go, JObject p)
+        {
+            if (!JsonParams.Has(p, "aspectRatioFitter"))
+            {
+                return;
+            }
+
+            if (p["aspectRatioFitter"].Type == JTokenType.Boolean && !(bool)p["aspectRatioFitter"])
+            {
+                foreach (var existing in go.GetComponents<AspectRatioFitter>())
+                {
+                    Undo.DestroyObjectImmediate(existing);
+                }
+
+                return;
+            }
+
+            if (!(p["aspectRatioFitter"] is JObject options))
+            {
+                throw new ArgumentException("aspectRatioFitter must be an object such as {\"mode\": \"envelope-parent\", \"ratio\": 1.5}, or false to remove it.");
+            }
+
+            var modes = new Dictionary<string, AspectRatioFitter.AspectMode>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["none"] = AspectRatioFitter.AspectMode.None,
+                ["width-controls-height"] = AspectRatioFitter.AspectMode.WidthControlsHeight,
+                ["height-controls-width"] = AspectRatioFitter.AspectMode.HeightControlsWidth,
+                ["fit-in-parent"] = AspectRatioFitter.AspectMode.FitInParent,
+                ["envelope-parent"] = AspectRatioFitter.AspectMode.EnvelopeParent,
+            };
+
+            // Validate before changing anything.
+            var modeName = JsonParams.String(options, "mode", "none");
+            if (!modes.TryGetValue(modeName, out var mode))
+            {
+                throw new ArgumentException($"Unknown aspectRatioFitter mode '{modeName}'. Use one of: {string.Join(", ", modes.Keys)}.");
+            }
+
+            if (JsonParams.Has(options, "ratio"))
+            {
+                var ratio = options["ratio"];
+                if ((ratio.Type != JTokenType.Integer && ratio.Type != JTokenType.Float) || (float)ratio <= 0f)
+                {
+                    throw new ArgumentException($"aspectRatioFitter.ratio must be a number above 0, got {ratio}.");
+                }
+            }
+
+            var fitter = go.GetComponent<AspectRatioFitter>();
+            if (fitter == null)
+            {
+                fitter = Undo.AddComponent<AspectRatioFitter>(go);
+            }
+            else
+            {
+                Undo.RecordObject(fitter, $"UI Agent: aspectRatioFitter {go.name}");
+            }
+
+            fitter.aspectMode = mode;
+            if (JsonParams.Has(options, "ratio"))
+            {
+                fitter.aspectRatio = JsonParams.Float(options, "ratio", 1f);
+            }
+        }
+
+        static void ApplyRectMask2D(GameObject go, JObject p)
+        {
+            if (!JsonParams.Has(p, "rectMask2D"))
+            {
+                return;
+            }
+
+            if (p["rectMask2D"].Type != JTokenType.Boolean)
+            {
+                throw new ArgumentException("rectMask2D must be true (add the mask) or false (remove it).");
+            }
+
+            var masks = go.GetComponents<RectMask2D>();
+            if ((bool)p["rectMask2D"])
+            {
+                if (masks.Length == 0)
+                {
+                    Undo.AddComponent<RectMask2D>(go);
+                }
+            }
+            else
+            {
+                foreach (var mask in masks)
+                {
+                    Undo.DestroyObjectImmediate(mask);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Replaces the ContentSizeFitter when "sizeFit" is given. A ScrollRect's Content keeps the fitter that its
+        /// scroll axes need (set by ApplyScrollRect), so sizeFit never removes or replaces it there.
+        /// </summary>
+        static void ApplySizeFit(GameObject go, JObject layout, (bool horizontal, bool vertical) sizeFit)
+        {
+            if (!JsonParams.Has(layout, "sizeFit") || IsScrollContent(go))
+            {
+                return;
+            }
+
+            foreach (var fitter in go.GetComponents<ContentSizeFitter>())
+            {
+                Undo.DestroyObjectImmediate(fitter);
+            }
+
+            if (sizeFit.horizontal || sizeFit.vertical)
+            {
+                var added = Undo.AddComponent<ContentSizeFitter>(go);
+                added.horizontalFit = sizeFit.horizontal ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
+                added.verticalFit = sizeFit.vertical ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
             }
         }
 
@@ -1146,18 +1469,22 @@ namespace MarcAguera.UnityUiAgent
 
         static void ApplyChildAlignment(LayoutGroup group, JObject layout)
         {
-            if (!JsonParams.Has(layout, "childAlignment"))
+            if (JsonParams.Has(layout, "childAlignment"))
             {
-                return;
+                group.childAlignment = ParseChildAlignment(layout);
             }
+        }
 
+        /// <summary>"upper-center", "middle_left", "LowerRight"... to a TextAnchor. Throws on an unknown name.</summary>
+        static TextAnchor ParseChildAlignment(JObject layout)
+        {
             var value = JsonParams.String(layout, "childAlignment").Replace("-", "").Replace("_", "");
             if (!Enum.TryParse(value, true, out TextAnchor anchor))
             {
                 throw new ArgumentException($"Unknown childAlignment '{value}'.");
             }
 
-            group.childAlignment = anchor;
+            return anchor;
         }
 
         static JObject Summary(GameObject go)

@@ -3,3 +3,53 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T22:15:11.8968026+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T22:16:13.1478018+01:00
+  by: haiku-sp4-editor
+  type: checkpoint
+  done: ["Commit 41fc50d: layoutElement, aspectRatioFitter, rectMask2D por elemento; layout sin type conserva el grupo existente; sizeFit extraído a ApplySizeFit. Tests en LayoutComponentTests. Pendiente: ejecución en Unity 2021.3 y 6000 (no lanzada por indicación del orquestador)."]
+- at: 2026-12-02T22:33:21.8861013+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T22:33:49.2365032+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: approved
+- at: 2026-12-02T22:33:49.2589909+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: |-
+    Rechazada: LayoutElement, AspectRatioFitter y RectMask2D están bien, y el arreglo de Undo de 1d4f4df también. Faltan los dos ajustes de ApplyLayout que te mandé (no están en 1d4f4df):
+    (1) Sin "type" y sin grupo existente, no añadas un VerticalLayoutGroup por defecto: {"sizeFit": "both"} sobre un texto debe dejar solo el ContentSizeFitter. Para añadir un grupo, que el agente dé type.
+    (2) Sin "type" y con grupo existente, aplica también childAlignment, childForceExpand*, childControl*, cellSize y columns cuando encajen con el tipo del grupo; si no encajan (cellSize en un vertical), error que lo diga. Hoy se ignoran en silencio.
+    Pon un test para cada caso y haz un commit encima de 1d4f4df. No lances Unity hasta mi aviso: mis 4 ejecuciones sobre 1d4f4df están corriendo para H5.3.2.
+- at: 2026-12-02T22:34:26.7439718+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T22:34:26.9049613+01:00
+  by: haiku-sp4-editor
+  type: checkpoint
+  done: ["Commit 146df61 (encima de 1d4f4df): sin type no se añade grupo; las claves de grupo se aplican al grupo existente o fallan si no encajan (cellSize/columns en grid, child* en horizontal/vertical); cellSize y columns validados antes de cambiar nada. 6 tests nuevos. Pendiente: ejecución en Unity 2021.3 y 6000 (no lanzada)."]
+- at: 2026-12-02T22:34:42.3706942+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T22:43:17.2234364+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T22:43:17.2707656+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Aprobada: Aprobada sobre 58e04f0, no sobre el 146df61 registrado: el implementador no podía volver a completarla desde review. Diff leído (41fc50d, 146df61 y 58e04f0). EditMode 160/160 en tres ejecuciones con Unity 6 y una con 2021.3, sin avisos CS. Cumple los criterios ampliados: layoutElement, aspectRatioFitter y rectMask2D por elemento; un layout sin type no añade grupo y aplica sus claves al grupo existente o da error; todo se valida antes de cambiar nada."

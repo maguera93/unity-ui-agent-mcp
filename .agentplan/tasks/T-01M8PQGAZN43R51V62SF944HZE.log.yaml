@@ -17,3 +17,12 @@
   type: status
   from: in_progress
   to: review
+- at: 2026-12-02T22:18:08.7556349+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T22:18:08.7963589+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Aprobada: Aprobada sobre dcc5708. Diff leído; EditMode 125/125 en tres ejecuciones con Unity 6000.3.10f1 y una con 2021.3.28f1, sin avisos CS. Tres cosas quedan para H5.3.2, ya en curso: el Integer truncaba decimales (corregido en dec335a), faltaban tipos para cubrir «cualquier campo serializado» (6b9db03) y los errores claros. La tarea no tenía criterios de aceptación; la he validado contra la historia H5.3."
