@@ -526,6 +526,26 @@ async def delete_object(
 
 
 @server.tool()
+async def set_component_property(
+    path: Annotated[str, Field(description="Path of the GameObject that holds the component, e.g. 'Canvas/MainMenu/PlayButton'.")],
+    component: Annotated[str, Field(description="Component type name, such as 'Image', 'Button' or 'Text'.")],
+    property: Annotated[str, Field(description="Unity serialized field name, such as 'm_Color', 'm_Interactable' or 'm_FontData.m_FontSize' (nested fields use dots).")],
+    value: Annotated[Any, Field(description="The new value as JSON: a number, bool, string, enum name or index, hex colour '#RRGGBB', [x, y], [x, y, z], [x, y, z, w], [x, y, width, height], an asset path under Assets/ for an object reference, or null to clear a reference.")],
+) -> dict[str, Any]:
+    """Set one serialized field of a component on a GameObject, in a single Undo step.
+
+    Use it for properties that have no dedicated tool, for example an Image's raycast target or a
+    Text's font size. The value is checked against the field type first; a wrong type changes nothing
+    and the error names the expected type. Returns the path, component and property that were set.
+    """
+    # value stays in the request even when it is null: a null clears an object reference.
+    return await _call(
+        "set_component_property",
+        {"path": path, "component": component, "property": property, "value": value},
+    )
+
+
+@server.tool()
 async def set_target_design(
     path: Annotated[str, Field(description="Path of the mockup image to reproduce (PNG or JPG), e.g. 'Assets/Design/menu.png'.")],
 ) -> dict[str, Any]:
