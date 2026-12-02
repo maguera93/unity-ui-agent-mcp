@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -17,6 +18,7 @@ from pydantic.alias_generators import to_camel
 
 from . import __version__
 from .compare import align_reference, diff_heatmap, pixel_diff, ssim_unit, worst_regions
+from .crop import crop_png
 from .unity_client import UnityClient, UnityError
 
 # Stop criteria of the design loop. The agent reads them in INSTRUCTIONS.
@@ -49,6 +51,7 @@ Every change is registered with Undo, so the user can revert it with Ctrl+Z.
 """
 
 ElementType = Literal["panel", "image", "text", "button", "empty"]
+TextEngine = Literal["auto", "tmp", "legacy"]
 AnchorPreset = Literal[
     "center", "top", "bottom", "left", "right",
     "top-left", "top-right", "bottom-left", "bottom-right",
@@ -56,6 +59,7 @@ AnchorPreset = Literal[
     "stretch-horizontal", "stretch-vertical",
 ]
 Vec2 = Annotated[list[float], Field(min_length=2, max_length=2, description="[x, y]")]
+Vec4 = Annotated[list[float], Field(min_length=4, max_length=4, description="[left, bottom, right, top]")]
 
 
 class UiNode(BaseModel):
@@ -84,6 +88,7 @@ class UiNode(BaseModel):
     text_color: str | None = None
     alignment: str | None = None
     font_style: str | None = None
+    text_engine: TextEngine | None = Field(default=None, description="Only when creating a text element: tmp (TextMeshPro), legacy (uGUI Text) or auto (TMP if installed). Default auto.")
     layout: dict[str, Any] | None = Field(default=None, description='e.g. {"type": "vertical", "spacing": 24, "padding": [40, 40, 40, 40], "childAlignment": "upper-center"}.')
     children: list[UiNode] = Field(default_factory=list)
 
@@ -124,6 +129,7 @@ def _ui_params(
     alignment: str | None = None,
     font_style: str | None = None,
     layout: dict[str, Any] | None = None,
+    text_engine: str | None = None,
 ) -> dict[str, Any]:
     """Map snake_case tool arguments to the camelCase names used by the Unity bridge."""
     values = {
@@ -143,6 +149,7 @@ def _ui_params(
         "alignment": alignment,
         "fontStyle": font_style,
         "layout": layout,
+        "textEngine": text_engine,
     }
     return {key: value for key, value in values.items() if value is not None}
 
@@ -188,8 +195,13 @@ async def create_ui_element(
     font_style: Annotated[str | None, Field(description="normal, bold, italic or bold-and-italic.")] = None,
     layout: Annotated[dict[str, Any] | None, Field(description='Layout group, e.g. {"type": "vertical", "spacing": 24, "padding": [40, 40, 40, 40], "childAlignment": "upper-center"}.')] = None,
     reference_resolution: Annotated[Vec2 | None, Field(description="Canvas Scaler reference resolution if a Canvas has to be created. Default [1080, 1920].")] = None,
+    text_engine: Annotated[TextEngine | None, Field(description="Text elements only, at creation: tmp (TextMeshPro), legacy (uGUI Text) or auto (TMP if installed). Default auto.")] = None,
 ) -> dict[str, Any]:
-    """Create a uGUI element (panel, image, text, button or empty container) and return its path and RectTransform."""
+    """Create a uGUI element (panel, image, text, button or empty container) and return its path and RectTransform.
+
+    For text, font_size, font_style, alignment and text_color apply to TextMeshPro or legacy Text.
+    Import a font with import_font first to get a TMP Font Asset.
+    """
     params = {"type": type, "name": name, "parent": parent, "referenceResolution": reference_resolution}
     params = {key: value for key, value in params.items() if value is not None}
     params.update(
@@ -198,7 +210,7 @@ async def create_ui_element(
             anchor_min=anchor_min, anchor_max=anchor_max, pivot=pivot,
             offset_min=offset_min, offset_max=offset_max, color=color, sprite=sprite,
             text=text, font_size=font_size, text_color=text_color, alignment=alignment,
-            font_style=font_style, layout=layout,
+            font_style=font_style, layout=layout, text_engine=text_engine,
         )
     )
     return await _call("create_ui_element", params)
@@ -286,6 +298,41 @@ async def set_target_design(
     Returns the stored path, width, height and how many canvases were adjusted.
     """
     return await _call("set_target_design", {"path": path})
+
+
+@server.tool()
+async def import_font(
+    path: Annotated[str, Field(description="Font file inside the project's Assets folder, .ttf or .otf, e.g. 'Assets/Fonts/Inter.ttf'. Copy the file into Assets first.")],
+    tmp_font_asset: Annotated[bool, Field(description="Also generate a TextMeshPro Font Asset next to the font (needed for textEngine tmp).")] = True,
+    replace: Annotated[bool, Field(description="Overwrite an existing TMP Font Asset generated for this font.")] = False,
+) -> dict[str, Any]:
+    """Import a font into the project and, by default, generate its TextMeshPro Font Asset.
+
+    Returns the font path, the TMP Font Asset path (null if not generated) and an optional note,
+    for example when TextMeshPro is not installed.
+    """
+    return await _call("import_font", {"path": path, "tmpFontAsset": tmp_font_asset, "replace": replace})
+
+
+@server.tool()
+async def import_sprite(
+    path: Annotated[str, Field(description="PNG file inside the project's Assets folder, e.g. 'Assets/UI/panel.png'. Copy the file into Assets first.")],
+    border: Annotated[
+        Vec4 | None,
+        Field(description="Nine-slice borders in pixels: [left, bottom, right, top]. Omit to keep the sprite's current borders."),
+    ] = None,
+    pixels_per_unit: Annotated[int, Field(ge=1, description="Sprite Pixels Per Unit.")] = 100,
+) -> dict[str, Any]:
+    """Import a PNG as a Sprite (Single mode), optionally as a nine-slice with the given borders.
+
+    Returns the sprite path, the borders applied, whether it is sliced (any border set), its
+    pixels per unit and its size in pixels. Use the path as the sprite argument of
+    create_ui_element or update_ui_element.
+    """
+    params: dict[str, Any] = {"path": path, "pixelsPerUnit": pixels_per_unit}
+    if border is not None:
+        params["border"] = border
+    return await _call("import_sprite", params)
 
 
 @server.tool()
@@ -378,6 +425,57 @@ def _region_list(region: list[int] | RegionBox) -> list[int]:
         return [region.x, region.y, region.width, region.height]
     x, y, width, height = region
     return [x, y, width, height]
+
+
+@server.tool()
+async def crop_from_target(
+    reference_path: Annotated[str, Field(description="Absolute path of the mockup on disk (PNG or JPG), the same image given to set_target_design.")],
+    region: Annotated[CropRegion, Field(description="Rectangle to cut out, [x, y, width, height] or {x, y, width, height}, in pixels of the mockup, origin top-left.")],
+    output_path: Annotated[str, Field(description="Absolute path of the PNG to write inside the Unity project's Assets folder, e.g. 'D:/Game/Assets/UI/Crops/icon.png'. Its folder must exist.")],
+    pixels_per_unit: Annotated[int, Field(ge=1, description="Sprite Pixels Per Unit of the imported sprite.")] = 100,
+    border: Annotated[Vec4 | None, Field(description="Nine-slice borders in pixels: [left, bottom, right, top]. Omit for a plain sprite.")] = None,
+) -> dict[str, Any]:
+    """Cut a rectangle out of the mockup, save it under Assets/ and import it as a Sprite.
+
+    The region is in mockup pixels, not in the Unity capture. The file must be inside an
+    Assets folder; the Unity path (Assets/...) is derived from it and imported with import_sprite.
+    Returns the written file, its size, the Unity asset path and the import result. Use the
+    returned sprite path as the sprite argument of create_ui_element or build_ui_tree.
+    """
+    asset_path = _assets_path_of(output_path)
+    try:
+        data = Path(reference_path).read_bytes()
+    except OSError as exc:
+        raise ToolError(f"Cannot read the mockup at '{reference_path}': {exc}. Pass an absolute path to the PNG or JPG.") from exc
+
+    x, y, width, height = _region_list(region)
+    try:
+        png = crop_png(data, x, y, width, height)
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
+
+    try:
+        Path(output_path).write_bytes(png)
+    except OSError as exc:
+        raise ToolError(f"Cannot write the crop to '{output_path}': {exc}.") from exc
+
+    params: dict[str, Any] = {"path": asset_path, "pixelsPerUnit": pixels_per_unit}
+    if border is not None:
+        params["border"] = border
+    sprite = await _call("import_sprite", params)
+    return {"file": output_path, "assetPath": asset_path, "x": x, "y": y, "width": width, "height": height, "sprite": sprite}
+
+
+def _assets_path_of(output_path: str) -> str:
+    """Turn '.../MyGame/Assets/UI/icon.png' into 'Assets/UI/icon.png'. Raises ToolError otherwise."""
+    parts = [part for part in re.split(r"[\\/]+", output_path) if part]
+    if not parts or not parts[-1].lower().endswith(".png") or "Assets" not in parts[:-1]:
+        raise ToolError(
+            f"output_path '{output_path}' must be a .png inside the project's Assets folder, "
+            "e.g. 'D:/Game/Assets/UI/Crops/icon.png'."
+        )
+    index = len(parts) - 1 - parts[::-1].index("Assets")
+    return "/".join(["Assets", *parts[index + 1:]])
 
 
 # structured_output=False: the result mixes text and an image, which has no JSON schema.
