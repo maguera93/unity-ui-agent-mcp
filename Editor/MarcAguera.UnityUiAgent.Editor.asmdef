@@ -15,6 +15,17 @@
     ],
     "autoReferenced": false,
     "defineConstraints": [],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.textmeshpro",
+            "expression": "",
+            "define": "UI_AGENT_TMP"
+        },
+        {
+            "name": "com.unity.ugui",
+            "expression": "[2.0.0,3.0.0)",
+            "define": "UI_AGENT_TMP"
+        }
+    ],
     "noEngineReferences": false
 }
