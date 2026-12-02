@@ -2,7 +2,7 @@ id: T-01M8PQGB29V2HZYAM3C9BEA31V
 key: H5.5.2
 story: S-01M8PQEEGTNDEPYDTNZN0NKE5R
 title: Comprobar límites, solapes y elementos fuera de pantalla
-status: approved
+status: in_progress
 priority: 1
 depends_on: [T-01M8PQGB29TPXQTX78CWNFG4NC]
 tags: [sprint-4]

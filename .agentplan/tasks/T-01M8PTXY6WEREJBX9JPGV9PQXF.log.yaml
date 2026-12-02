@@ -8,3 +8,21 @@
   type: status
   from: approved
   to: in_progress
+- at: 2026-12-02T23:10:23.7093125+01:00
+  by: haiku-sp4-server
+  type: checkpoint
+  done: ["Tools save_as_prefab (path, prefab_path, overwrite) y save_scene (path opcional, overwrite) contra SaveCommands.cs y CommandRegistry.cs. Commit 57ded85. ruff OK, 116 tests OK."]
+- at: 2026-12-02T23:10:23.7660692+01:00
+  by: haiku-sp4-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T23:12:11.2296533+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T23:12:11.4273886+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Aprobada: Aprobada sobre 57ded85 (fusionada vía e86cf63). Diff leído. En una copia limpia: ruff sin errores y pytest 116/116. save_as_prefab (path, prefabPath, overwrite) y save_scene (path opcional, overwrite) coinciden con SaveCommands.cs. Cumple la historia H5.4: las tools existen."
