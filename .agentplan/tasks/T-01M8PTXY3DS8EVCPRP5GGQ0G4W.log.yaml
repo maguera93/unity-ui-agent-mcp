@@ -3,3 +3,53 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T21:46:23.6173903+01:00
+  by: haiku-sp4-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T21:47:21.5070415+01:00
+  by: haiku-sp4-server
+  type: checkpoint
+  done: ["Hecho: create_ui_element y build_ui_tree aceptan toggle, slider, inputfield, dropdown, scrollrect; nombres verificados contra UiCommands.cs; inputfield+tmp rechazado. Ruff y 93 tests OK. Commit c232117 en claude/sp4-server-840751. Siguiente: complete_task y avisar al orquestador."]
+- at: 2026-12-02T21:47:21.5643345+01:00
+  by: haiku-sp4-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T21:47:43.7995619+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: approved
+- at: 2026-12-02T21:47:43.8247982+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: |-
+    Rechazada: Casi lista; faltan dos cosas.
+    (1) En C#, BuildDropdown también exige texto legacy (RequireLegacyText(p, "dropdown")), igual que inputfield. Haz que _check_input_field_engine (renómbrala, p. ej. _check_legacy_text_engine) cubra los dos tipos, actualiza los docstrings y añade tests para dropdown con tmp en create_ui_element y en UiNode.
+    (2) El C# aplica isOn, minValue/maxValue/value/wholeNumbers, placeholder/characterLimit, options/selectedIndex y horizontal/vertical también en update_ui_element (ApplyControl dentro de ApplyContent). Sin ellos, el agente no puede cambiar el valor de un slider ni las opciones de un dropdown ya creado. Exponlos en update_ui_element con los mismos nombres y añade un test camelCase con el bridge falso.
+    Un commit encima de c232117 y complete_task con su hash. Lo demás está bien: los nombres coinciden con UiCommands.cs y is_on=False se envía.
+- at: 2026-12-02T21:47:52.2363893+01:00
+  by: haiku-sp4-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T21:49:04.3354193+01:00
+  by: haiku-sp4-server
+  type: checkpoint
+  done: ["Correcciones de la revisión: check legacy cubre inputfield y dropdown (create y UiNode, con tests); update_ui_element expone los controles con tests camelCase. Commit 077f40c sobre c232117. ruff OK, 97 tests OK."]
+- at: 2026-12-02T21:49:04.3967287+01:00
+  by: haiku-sp4-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T21:50:36.9658975+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T21:50:37.0111434+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Aprobada: Aprobada sobre 077f40c. Diff leído. En una copia limpia con git archive: ruff sin errores y pytest 97/97. El dropdown exige texto legacy, y update_ui_element expone el estado de los controles."
