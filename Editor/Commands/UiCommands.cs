@@ -1001,17 +1001,20 @@ namespace MarcAguera.UnityUiAgent
             return null;
         }
         /// <summary>
-        /// Adds or replaces the layout on a GameObject. "type": "vertical", "horizontal", "grid" or "none" (default vertical).
-        /// Common keys: "spacing" (0 or more), "padding": [left, right, top, bottom] (exactly four numbers),
-        /// "sizeFit": "none" | "horizontal" | "vertical" | "both" (grows the object with its children; only changed when given,
+        /// Layout on a GameObject. "type": "vertical", "horizontal", "grid" or "none" adds or replaces the group.
+        /// Without "type" no group is added: the keys apply to the group the object already has, and
+        /// "sizeFit" applies on its own. Keys: "spacing" (0 or more), "padding" ([left, right, top, bottom]),
+        /// "childAlignment"; horizontal/vertical also "childForceExpandWidth/Height" and "childControlWidth/Height";
+        /// grid also "cellSize" ([width, height], positive) and "columns" (1 or more). A key that does not fit
+        /// the group type is an error. "sizeFit": "none" | "horizontal" | "vertical" | "both" (only changed when given,
         /// and ignored on a ScrollRect's Content, whose fitter follows the scroll axes).
-        /// Vertical and horizontal also take childAlignment, childForceExpand* and childControl*.
-        /// Grid takes "cellSize": [width, height] (positive) and "columns" (1 or more, a fixed column count), plus childAlignment.
+        /// Every check runs before anything changes.
         /// </summary>
         static void ApplyLayout(GameObject go, JObject layout)
         {
+            var hasType = JsonParams.Has(layout, "type");
             var type = JsonParams.String(layout, "type", "vertical").ToLowerInvariant();
-            if (type != "vertical" && type != "horizontal" && type != "grid" && type != "none")
+            if (hasType && type != "vertical" && type != "horizontal" && type != "grid" && type != "none")
             {
                 throw new ArgumentException($"Unknown layout type '{type}'. Use vertical, horizontal, grid or none.");
             }
@@ -1034,42 +1037,70 @@ namespace MarcAguera.UnityUiAgent
                 padding = new RectOffset((int)values[0], (int)values[1], (int)values[2], (int)values[3]);
             }
 
-            var sizeFit = ParseSizeFit(layout);
-
-            // A layout without "type" (for example only sizeFit) keeps the group that is already there.
-            var existingGroups = go.GetComponents<LayoutGroup>();
-            if (!JsonParams.Has(layout, "type") && existingGroups.Length > 0)
+            if (JsonParams.Has(layout, "cellSize"))
             {
+                var cell = JsonParams.Vector2(layout["cellSize"]);
+                if (cell.x <= 0f || cell.y <= 0f)
+                {
+                    throw new ArgumentException($"cellSize must be two positive numbers in pixels, got [{cell.x}, {cell.y}].");
+                }
+            }
+
+            if (JsonParams.Has(layout, "columns") && JsonParams.Int(layout, "columns", 1) < 1)
+            {
+                throw new ArgumentException($"columns must be 1 or more, got {JsonParams.Int(layout, "columns", 1)}.");
+            }
+
+            var sizeFit = ParseSizeFit(layout);
+            var existingGroups = go.GetComponents<LayoutGroup>();
+
+            if (!hasType)
+            {
+                if (existingGroups.Length == 0)
+                {
+                    var groupKey = GroupKeys.FirstOrDefault(k => JsonParams.Has(layout, k));
+                    if (groupKey != null)
+                    {
+                        throw new ArgumentException($"'{groupKey}' needs a layout group, and '{go.name}' has none. " +
+                            "Add \"type\": \"vertical\", \"horizontal\" or \"grid\" to create one.");
+                    }
+
+                    ApplySizeFit(go, layout, sizeFit);
+                    return;
+                }
+
+                foreach (var existing in existingGroups)
+                {
+                    ValidateKeysFit(existing, layout);
+                }
+
                 foreach (var existing in existingGroups)
                 {
                     Undo.RecordObject(existing, "UI Agent: update layout");
-                    if (padding != null)
-                    {
-                        existing.padding = padding;
-                    }
-
-                    if (JsonParams.Has(layout, "spacing"))
-                    {
-                        if (existing is HorizontalOrVerticalLayoutGroup linear) linear.spacing = spacing;
-                        else if (existing is GridLayoutGroup grid) grid.spacing = new Vector2(spacing, spacing);
-                    }
+                    UpdateGroup(existing, layout, spacing, padding);
                 }
 
                 ApplySizeFit(go, layout, sizeFit);
                 return;
             }
 
-            foreach (var existing in go.GetComponents<LayoutGroup>())
+            if (type == "none")
+            {
+                foreach (var existing in existingGroups)
+                {
+                    Undo.DestroyObjectImmediate(existing);
+                }
+
+                ApplySizeFit(go, layout, sizeFit);
+                return;
+            }
+
+            foreach (var existing in existingGroups)
             {
                 Undo.DestroyObjectImmediate(existing);
             }
 
             ApplySizeFit(go, layout, sizeFit);
-
-            if (type == "none")
-            {
-                return;
-            }
 
             LayoutGroup group;
             if (type == "grid")
@@ -1088,6 +1119,81 @@ namespace MarcAguera.UnityUiAgent
             if (padding != null)
             {
                 group.padding = padding;
+            }
+        }
+
+        static readonly string[] GroupKeys =
+        {
+            "spacing", "padding", "childAlignment", "childForceExpandWidth", "childForceExpandHeight",
+            "childControlWidth", "childControlHeight", "cellSize", "columns",
+        };
+
+        static readonly string[] LinearOnlyKeys = { "childForceExpandWidth", "childForceExpandHeight", "childControlWidth", "childControlHeight" };
+        static readonly string[] GridOnlyKeys = { "cellSize", "columns" };
+
+        /// <summary>A key only fits the group types that have it: child* on horizontal/vertical, cellSize and columns on grid.</summary>
+        static void ValidateKeysFit(LayoutGroup group, JObject layout)
+        {
+            if (group is GridLayoutGroup)
+            {
+                var linearKey = LinearOnlyKeys.FirstOrDefault(k => JsonParams.Has(layout, k));
+                if (linearKey != null)
+                {
+                    throw new ArgumentException($"'{linearKey}' only applies to horizontal or vertical layouts, and this object has a grid layout.");
+                }
+            }
+            else
+            {
+                var gridKey = GridOnlyKeys.FirstOrDefault(k => JsonParams.Has(layout, k));
+                if (gridKey != null)
+                {
+                    throw new ArgumentException($"'{gridKey}' only applies to grid layouts, and this object has a {(group is VerticalLayoutGroup ? "vertical" : "horizontal")} layout.");
+                }
+            }
+        }
+
+        /// <summary>Applies only the keys present, to a group that already exists.</summary>
+        static void UpdateGroup(LayoutGroup group, JObject layout, float spacing, RectOffset padding)
+        {
+            if (padding != null)
+            {
+                group.padding = padding;
+            }
+
+            if (JsonParams.Has(layout, "spacing"))
+            {
+                if (group is HorizontalOrVerticalLayoutGroup linear)
+                {
+                    linear.spacing = spacing;
+                }
+                else if (group is GridLayoutGroup grid)
+                {
+                    grid.spacing = new Vector2(spacing, spacing);
+                }
+            }
+
+            ApplyChildAlignment(group, layout);
+
+            if (group is HorizontalOrVerticalLayoutGroup linearGroup)
+            {
+                linearGroup.childForceExpandWidth = JsonParams.Bool(layout, "childForceExpandWidth", linearGroup.childForceExpandWidth);
+                linearGroup.childForceExpandHeight = JsonParams.Bool(layout, "childForceExpandHeight", linearGroup.childForceExpandHeight);
+                linearGroup.childControlWidth = JsonParams.Bool(layout, "childControlWidth", linearGroup.childControlWidth);
+                linearGroup.childControlHeight = JsonParams.Bool(layout, "childControlHeight", linearGroup.childControlHeight);
+            }
+
+            if (group is GridLayoutGroup gridGroup)
+            {
+                if (JsonParams.Has(layout, "cellSize"))
+                {
+                    gridGroup.cellSize = JsonParams.Vector2(layout["cellSize"]);
+                }
+
+                if (JsonParams.Has(layout, "columns"))
+                {
+                    gridGroup.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+                    gridGroup.constraintCount = JsonParams.Int(layout, "columns", 1);
+                }
             }
         }
 

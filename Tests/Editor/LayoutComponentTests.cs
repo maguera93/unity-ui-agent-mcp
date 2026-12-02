@@ -208,6 +208,85 @@ namespace MarcAguera.UnityUiAgent.Tests
             Assert.IsNotNull(GameObject.Find("Canvas/Bar/Clip").GetComponent<RectMask2D>());
         }
 
+        [Test]
+        public void SizeFitWithoutType_OnObjectWithoutGroup_AddsNoGroup()
+        {
+            Exec("create_ui_element", @"{""type"": ""text"", ""name"": ""Label"", ""textEngine"": ""legacy"", ""layout"": {""sizeFit"": ""both""}}");
+
+            var label = GameObject.Find("Canvas/Label");
+            Assert.IsNull(label.GetComponent<LayoutGroup>(), "no vertical group is added without type");
+            Assert.IsNotNull(label.GetComponent<ContentSizeFitter>(), "sizeFit still applies");
+        }
+
+        [Test]
+        public void KeysWithoutType_OnObjectWithoutGroup_AreRejected()
+        {
+            Exec("create_ui_element", @"{""type"": ""panel"", ""name"": ""Plain""}");
+
+            var error = ExecError("update_ui_element", @"{""path"": ""Canvas/Plain"", ""layout"": {""spacing"": 10}}");
+
+            StringAssert.Contains("'spacing' needs a layout group", error);
+            Assert.IsNull(GameObject.Find("Canvas/Plain").GetComponent<LayoutGroup>(), "nothing is added");
+        }
+
+        [Test]
+        public void KeysWithoutType_ApplyChildAlignmentAndChildControlToExistingGroup()
+        {
+            Exec("create_ui_element", @"{""type"": ""panel"", ""name"": ""Stack"", ""layout"": {""type"": ""vertical""}}");
+
+            Exec("update_ui_element", @"{""path"": ""Canvas/Stack"", ""layout"": {""childAlignment"": ""middle-center"", ""childControlWidth"": true}}");
+
+            var group = GameObject.Find("Canvas/Stack").GetComponent<VerticalLayoutGroup>();
+            Assert.AreEqual(TextAnchor.MiddleCenter, group.childAlignment);
+            Assert.IsTrue(group.childControlWidth);
+        }
+
+        [Test]
+        public void KeysWithoutType_ApplyCellSizeAndColumnsToExistingGrid()
+        {
+            Exec("create_ui_element", @"{""type"": ""panel"", ""name"": ""Tiles"", ""layout"": {""type"": ""grid""}}");
+
+            Exec("update_ui_element", @"{""path"": ""Canvas/Tiles"", ""layout"": {""cellSize"": [50, 40], ""columns"": 2}}");
+
+            var grid = GameObject.Find("Canvas/Tiles").GetComponent<GridLayoutGroup>();
+            Assert.AreEqual(new Vector2(50, 40), grid.cellSize);
+            Assert.AreEqual(2, grid.constraintCount);
+        }
+
+        [Test]
+        public void CellSizeOnVerticalGroup_IsRejectedAndChangesNothing()
+        {
+            Exec("create_ui_element", @"{""type"": ""panel"", ""name"": ""Stack"", ""layout"": {""type"": ""vertical""}}");
+
+            var error = ExecError("update_ui_element", @"{""path"": ""Canvas/Stack"", ""layout"": {""cellSize"": [50, 40], ""spacing"": 9}}");
+
+            StringAssert.Contains("'cellSize' only applies to grid layouts", error);
+            Assert.AreEqual(0f, GameObject.Find("Canvas/Stack").GetComponent<VerticalLayoutGroup>().spacing, "spacing is not applied either");
+        }
+
+        [Test]
+        public void ChildControlOnGrid_IsRejected()
+        {
+            Exec("create_ui_element", @"{""type"": ""panel"", ""name"": ""Tiles"", ""layout"": {""type"": ""grid""}}");
+
+            var error = ExecError("update_ui_element", @"{""path"": ""Canvas/Tiles"", ""layout"": {""childControlWidth"": true}}");
+
+            StringAssert.Contains("'childControlWidth' only applies to horizontal or vertical layouts", error);
+        }
+
+        [Test]
+        public void ColumnsBelowOne_IsRejectedBeforeAnyChange()
+        {
+            Exec("create_ui_element", @"{""type"": ""panel"", ""name"": ""Tiles"", ""layout"": {""type"": ""grid"", ""columns"": 3}}");
+
+            var error = ExecError("update_ui_element", @"{""path"": ""Canvas/Tiles"", ""layout"": {""columns"": 0, ""cellSize"": [10, 10]}}");
+
+            StringAssert.Contains("columns must be 1 or more", error);
+            var grid = GameObject.Find("Canvas/Tiles").GetComponent<GridLayoutGroup>();
+            Assert.AreEqual(3, grid.constraintCount, "the column count is unchanged");
+            Assert.AreEqual(new Vector2(100, 100), grid.cellSize, "cellSize is not applied either");
+        }
+
         static JToken Exec(string command, string json)
         {
             return CommandRegistry.Execute(command, JObject.Parse(json));
