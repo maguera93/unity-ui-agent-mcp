@@ -543,3 +543,54 @@ def test_ui_node_rejects_input_field_with_tmp_engine() -> None:
 def test_ui_node_rejects_negative_character_limit() -> None:
     with pytest.raises(pydantic.ValidationError):
         server.UiNode(type="inputfield", character_limit=-1)
+
+
+def test_create_ui_element_rejects_dropdown_with_tmp_engine(fake_bridge: FakeBridge) -> None:
+    with pytest.raises(ToolError, match="dropdown.*legacy"):
+        asyncio.run(server.create_ui_element(type="dropdown", text_engine="tmp"))
+    assert fake_bridge.requests == []
+
+
+def test_create_ui_element_accepts_dropdown_with_legacy_engine(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Quality"})
+
+    asyncio.run(server.create_ui_element(type="dropdown", name="Quality", text_engine="legacy"))
+
+    assert _sent(fake_bridge) == (
+        "create_ui_element",
+        {"type": "dropdown", "name": "Quality", "textEngine": "legacy"},
+    )
+
+
+def test_ui_node_rejects_dropdown_with_tmp_engine() -> None:
+    with pytest.raises(pydantic.ValidationError):
+        server.UiNode(type="dropdown", text_engine="tmp")
+
+
+def test_update_ui_element_sends_control_state_in_camel_case(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Volume"})
+
+    asyncio.run(
+        server.update_ui_element(
+            path="Canvas/Volume", value=0.25, min_value=0.0, max_value=1.0, whole_numbers=False,
+        )
+    )
+    assert _sent(fake_bridge) == (
+        "update_ui_element",
+        {"path": "Canvas/Volume", "value": 0.25, "minValue": 0.0, "maxValue": 1.0, "wholeNumbers": False},
+    )
+
+    fake_bridge.requests.clear()
+    asyncio.run(
+        server.update_ui_element(
+            path="Canvas/Quality", options=["Low", "High"], selected_index=0, is_on=False,
+            placeholder="Name", character_limit=0, horizontal=True, vertical=False,
+        )
+    )
+    assert _sent(fake_bridge) == (
+        "update_ui_element",
+        {
+            "path": "Canvas/Quality", "options": ["Low", "High"], "selectedIndex": 0, "isOn": False,
+            "placeholder": "Name", "characterLimit": 0, "horizontal": True, "vertical": False,
+        },
+    )

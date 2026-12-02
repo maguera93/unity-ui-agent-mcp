@@ -129,7 +129,7 @@ class UiNode(BaseModel):
 
     @model_validator(mode="after")
     def _check_control(self) -> UiNode:
-        _check_input_field_engine(self.type, self.text_engine)
+        _check_legacy_text_engine(self.type, self.text_engine)
         return self
 
     def to_bridge(self) -> dict[str, Any]:
@@ -151,10 +151,13 @@ async def _call(command: str, params: dict[str, Any] | None = None) -> Any:
         raise ToolError(str(exc)) from exc
 
 
-def _check_input_field_engine(element_type: str | None, text_engine: str | None) -> None:
-    """An input field is built on legacy InputField or its TMP twin; the bridge only accepts legacy/auto."""
-    if element_type == "inputfield" and text_engine == "tmp":
-        raise ValueError("type 'inputfield' supports text_engine 'legacy' or 'auto', not 'tmp'.")
+LEGACY_TEXT_ONLY_TYPES = ("inputfield", "dropdown")
+
+
+def _check_legacy_text_engine(element_type: str | None, text_engine: str | None) -> None:
+    """Input fields and dropdowns use legacy Text; the bridge only accepts text_engine legacy or auto for them."""
+    if element_type in LEGACY_TEXT_ONLY_TYPES and text_engine == "tmp":
+        raise ValueError(f"type '{element_type}' supports text_engine 'legacy' or 'auto', not 'tmp'.")
 
 
 def _ui_params(
@@ -304,10 +307,10 @@ async def create_ui_element(
     slider, inputfield, dropdown and scrollrect. A scrollrect's content goes in its Content child,
     created by the Editor. For text, font_size, font_style, alignment and text_color apply to
     TextMeshPro or legacy Text. Import a font with import_font first to get a TMP Font Asset.
-    An inputfield supports text_engine legacy or auto only.
+    An inputfield or a dropdown supports text_engine legacy or auto only.
     """
     try:
-        _check_input_field_engine(type, text_engine)
+        _check_legacy_text_engine(type, text_engine)
     except ValueError as exc:
         raise ToolError(str(exc)) from exc
     params = {"type": type, "name": name, "parent": parent, "referenceResolution": reference_resolution}
@@ -379,8 +382,21 @@ async def update_ui_element(
     outline: Annotated[EffectOptions | Literal[False] | None, Field(description='Outline {"color": "#000000", "distance": [2, -2]}, or false to remove it.')] = None,
     shadow: Annotated[EffectOptions | Literal[False] | None, Field(description='Shadow {"color": "#00000080", "distance": [2, -2]}, or false to remove it.')] = None,
     preserve_aspect: Annotated[bool | None, Field(description="Keep the sprite's proportions when the rect has another shape (images only).")] = None,
+    is_on: Annotated[bool | None, Field(description="toggle only: on/off state.")] = None,
+    min_value: Annotated[float | None, Field(description="slider only: minimum value.")] = None,
+    max_value: Annotated[float | None, Field(description="slider only: maximum value.")] = None,
+    value: Annotated[float | None, Field(description="slider only: current value.")] = None,
+    whole_numbers: Annotated[bool | None, Field(description="slider only: snap to whole numbers.")] = None,
+    placeholder: Annotated[str | None, Field(description="inputfield only: hint shown while empty.")] = None,
+    character_limit: Annotated[int | None, Field(ge=0, description="inputfield only: maximum characters, 0 for no limit.")] = None,
+    options: Annotated[list[str] | None, Field(description="dropdown only: replaces the option labels.")] = None,
+    selected_index: Annotated[int | None, Field(ge=0, description="dropdown only: index of the selected option.")] = None,
+    horizontal: Annotated[bool | None, Field(description="scrollrect only: scroll horizontally.")] = None,
+    vertical: Annotated[bool | None, Field(description="scrollrect only: scroll vertically.")] = None,
 ) -> dict[str, Any]:
-    """Change an existing element: RectTransform, colour, sprite, text, layout group, name, parent or active state."""
+    """Change an existing element: RectTransform, colour, sprite, text, layout group, name, parent, active state
+    or the state of an interactive control (toggle on/off, slider value, input field placeholder and limit,
+    dropdown options and selection, scroll rect axes)."""
     params = {
         "path": path,
         "name": new_name,
@@ -397,6 +413,9 @@ async def update_ui_element(
             text=text, font_size=font_size, text_color=text_color, alignment=alignment,
             font_style=font_style, layout=layout, font=font,
             corner_radius=corner_radius, outline=outline, shadow=shadow, preserve_aspect=preserve_aspect,
+            is_on=is_on, min_value=min_value, max_value=max_value, value=value,
+            whole_numbers=whole_numbers, placeholder=placeholder, character_limit=character_limit,
+            options=options, selected_index=selected_index, horizontal=horizontal, vertical=vertical,
         )
     )
     return await _call("update_ui_element", params)
