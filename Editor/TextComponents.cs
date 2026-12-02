@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Newtonsoft.Json.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -248,10 +249,13 @@ namespace MarcAguera.UnityUiAgent
             }
 
             // Check before AddComponent so a failed call leaves no half-built object behind.
+            // A project without TMP Essential Resources gets them imported silently here: otherwise
+            // TextMeshPro opens its modal importer window, which blocks an agent until someone closes it.
+            TmpReflection.EnsureEssentials();
             var font = TmpReflection.DefaultFont();
             if (font == null)
             {
-                throw new ArgumentException("textEngine 'tmp' needs TextMeshPro's default font, which is missing. Open Window > TextMeshPro > Import TMP Essential Resources, or use textEngine 'legacy'.");
+                throw new ArgumentException("textEngine 'tmp' needs TextMeshPro's default font, which is missing and could not be imported. Open Window > TextMeshPro > Import TMP Essential Resources, or use textEngine 'legacy'.");
             }
 
             var text = TmpReflection.AddUgui(go);
@@ -280,6 +284,13 @@ namespace MarcAguera.UnityUiAgent
         const string OverflowTypeName = "TMPro.TextOverflowModes, Unity.TextMeshPro";
         const string FontStylesTypeName = "TMPro.FontStyles, Unity.TextMeshPro";
         const string FontAssetTypeName = "TMPro.TMP_FontAsset, Unity.TextMeshPro";
+        const string SettingsResourceName = "TMP Settings";
+
+        static readonly string[] ImporterTypeNames =
+        {
+            "TMPro.TMP_PackageResourceImporter, Unity.TextMeshPro",
+            "TMPro.TMP_PackageResourceImporter, Unity.TextMeshPro.Editor",
+        };
 
         // TextAnchor (uGUI alignment) -> TextAlignmentOptions member name.
         static readonly Dictionary<TextAnchor, string> AlignmentNames = new Dictionary<TextAnchor, string>
@@ -333,13 +344,63 @@ namespace MarcAguera.UnityUiAgent
 
         public static UnityEngine.Object DefaultFont()
         {
-            Resolve();
-            if (_settings == null)
+            // Reading TMP_Settings without its asset makes TextMeshPro open its importer window,
+            // so look for the asset first and never touch TMP_Settings when it is missing.
+            if (!EssentialsPresent())
             {
                 return null;
             }
 
             return _settings.GetProperty("defaultFontAsset")?.GetValue(null) as UnityEngine.Object;
+        }
+
+        /// <summary>True when TextMeshPro is installed and its "TMP Settings" asset is in a Resources folder.</summary>
+        public static bool EssentialsPresent()
+        {
+            Resolve();
+            return _settings != null && Resources.Load(SettingsResourceName, _settings) != null;
+        }
+
+        /// <summary>
+        /// Imports TMP Essential Resources without any dialog when TextMeshPro is installed but they are
+        /// missing. Returns whether they are present afterwards.
+        /// </summary>
+        public static bool EnsureEssentials()
+        {
+            if (!Installed || EssentialsPresent())
+            {
+                return EssentialsPresent();
+            }
+
+            var import = ImportResourcesMethod();
+            if (import == null)
+            {
+                return false;
+            }
+
+            import.Invoke(null, new object[] { true, false, false });
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            return EssentialsPresent();
+        }
+
+        /// <summary>
+        /// TMP_PackageResourceImporter.ImportResources(importEssentials, importExamples, interactive).
+        /// It lives in Unity.TextMeshPro (com.unity.ugui 2.x) or Unity.TextMeshPro.Editor (com.unity.textmeshpro 3.x).
+        /// </summary>
+        public static MethodInfo ImportResourcesMethod()
+        {
+            foreach (var typeName in ImporterTypeNames)
+            {
+                var method = Type.GetType(typeName)?.GetMethod("ImportResources",
+                    BindingFlags.Public | BindingFlags.Static, null,
+                    new[] { typeof(bool), typeof(bool), typeof(bool) }, null);
+                if (method != null)
+                {
+                    return method;
+                }
+            }
+
+            return null;
         }
 
         public static object AlignmentFor(TextAnchor anchor)

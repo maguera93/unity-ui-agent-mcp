@@ -64,6 +64,8 @@ namespace MarcAguera.UnityUiAgent
                 AssetDatabase.DeleteAsset(assetPath);
             }
 
+            // Without TMP Essential Resources, TextMeshPro would open its modal importer window.
+            TmpReflection.EnsureEssentials();
             CreateTmpFontAsset(fontAssetType, font, assetPath);
             result["tmpFontAsset"] = assetPath;
             return result;
