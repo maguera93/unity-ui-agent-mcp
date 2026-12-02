@@ -38,7 +38,7 @@ namespace MarcAguera.UnityUiAgent
                 ["stretch-vertical"] = (new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f)),
             };
 
-        static readonly string[] ElementTypes = { "empty", "panel", "image", "text", "button" };
+        static readonly string[] ElementTypes = { "empty", "panel", "image", "text", "button", "toggle", "slider" };
 
         const int MaxTreeNodes = 500;
 
@@ -222,6 +222,67 @@ namespace MarcAguera.UnityUiAgent
                     Undo.RegisterCreatedObjectUndo(label, "UI Agent: create Label");
                     TextComponents.Create(label, "Button", TextComponents.EngineOf(p));
                     Stretch((RectTransform)label.transform);
+                    break;
+
+                case "toggle":
+                    // Root = background Image with the Toggle; a Checkmark on the left and a Label on the rest.
+                    var toggleBackground = go.AddComponent<Image>();
+                    var toggle = go.AddComponent<Toggle>();
+                    toggle.targetGraphic = toggleBackground;
+                    rect.sizeDelta = new Vector2(400f, 60f);
+
+                    var checkmark = NewUiObject("Checkmark", go.transform);
+                    Undo.RegisterCreatedObjectUndo(checkmark, "UI Agent: create Checkmark");
+                    var checkRect = (RectTransform)checkmark.transform;
+                    checkRect.anchorMin = checkRect.anchorMax = new Vector2(0f, 0.5f);
+                    checkRect.pivot = new Vector2(0.5f, 0.5f);
+                    checkRect.sizeDelta = new Vector2(40f, 40f);
+                    checkRect.anchoredPosition = new Vector2(30f, 0f);
+                    toggle.graphic = checkmark.AddComponent<Image>();
+
+                    var toggleLabel = NewUiObject("Label", go.transform);
+                    Undo.RegisterCreatedObjectUndo(toggleLabel, "UI Agent: create Label");
+                    TextComponents.Create(toggleLabel, "Toggle", TextComponents.EngineOf(p));
+                    Stretch((RectTransform)toggleLabel.transform);
+                    ((RectTransform)toggleLabel.transform).offsetMin = new Vector2(60f, 0f);
+                    break;
+
+                case "slider":
+                    // Root = background Image with the Slider; Fill Area/Fill shows the value, Handle Slide Area/Handle is the knob.
+                    go.AddComponent<Image>();
+                    var slider = go.AddComponent<Slider>();
+                    rect.sizeDelta = new Vector2(400f, 40f);
+
+                    var fillArea = NewUiObject("Fill Area", go.transform);
+                    Undo.RegisterCreatedObjectUndo(fillArea, "UI Agent: create Fill Area");
+                    Stretch((RectTransform)fillArea.transform);
+                    ((RectTransform)fillArea.transform).offsetMin = new Vector2(5f, 0f);
+                    ((RectTransform)fillArea.transform).offsetMax = new Vector2(-15f, 0f);
+
+                    var fill = NewUiObject("Fill", fillArea.transform);
+                    Undo.RegisterCreatedObjectUndo(fill, "UI Agent: create Fill");
+                    fill.AddComponent<Image>();
+                    Stretch((RectTransform)fill.transform);
+                    ((RectTransform)fill.transform).offsetMax = Vector2.zero;
+                    ((RectTransform)fill.transform).anchorMax = new Vector2(0f, 1f);
+
+                    var handleArea = NewUiObject("Handle Slide Area", go.transform);
+                    Undo.RegisterCreatedObjectUndo(handleArea, "UI Agent: create Handle Slide Area");
+                    Stretch((RectTransform)handleArea.transform);
+                    ((RectTransform)handleArea.transform).offsetMin = new Vector2(10f, 0f);
+                    ((RectTransform)handleArea.transform).offsetMax = new Vector2(-10f, 0f);
+
+                    var handle = NewUiObject("Handle", handleArea.transform);
+                    Undo.RegisterCreatedObjectUndo(handle, "UI Agent: create Handle");
+                    var handleRect = (RectTransform)handle.transform;
+                    handleRect.anchorMin = handleRect.anchorMax = new Vector2(0f, 0.5f);
+                    handleRect.pivot = new Vector2(0.5f, 0.5f);
+                    handleRect.sizeDelta = new Vector2(20f, 40f);
+                    var handleImage = handle.AddComponent<Image>();
+
+                    slider.fillRect = (RectTransform)fill.transform;
+                    slider.handleRect = handleRect;
+                    slider.targetGraphic = handleImage;
                     break;
 
                 default:
@@ -487,9 +548,64 @@ namespace MarcAguera.UnityUiAgent
                 TextComponents.Apply(text, p);
             }
 
+            ApplyControl(go, p);
+
             if (JsonParams.Has(p, "layout"))
             {
                 ApplyLayout(go, p["layout"] as JObject ?? throw new ArgumentException("layout must be an object."));
+            }
+        }
+
+        /// <summary>
+        /// Toggle: "isOn" (bool). Slider: "minValue", "maxValue", "wholeNumbers", "value".
+        /// The range is applied before the value, so a value outside the old range is accepted.
+        /// </summary>
+        static void ApplyControl(GameObject go, JObject p)
+        {
+            if (JsonParams.Has(p, "isOn"))
+            {
+                var toggle = go.GetComponent<Toggle>();
+                if (toggle == null)
+                {
+                    throw new ArgumentException($"'{go.name}' has no Toggle for isOn. Use type toggle.");
+                }
+
+                toggle.isOn = JsonParams.Bool(p, "isOn", false);
+                if (toggle.graphic != null)
+                {
+                    toggle.graphic.enabled = toggle.isOn;
+                }
+            }
+
+            var sliderKeys = new[] { "minValue", "maxValue", "wholeNumbers", "value" };
+            if (!sliderKeys.Any(k => JsonParams.Has(p, k)))
+            {
+                return;
+            }
+
+            var slider = go.GetComponent<Slider>();
+            if (slider == null)
+            {
+                throw new ArgumentException($"'{go.name}' has no Slider for minValue, maxValue, wholeNumbers or value. Use type slider.");
+            }
+
+            var min = JsonParams.Float(p, "minValue", slider.minValue);
+            var max = JsonParams.Float(p, "maxValue", slider.maxValue);
+            if (min >= max)
+            {
+                throw new ArgumentException($"minValue ({min}) must be less than maxValue ({max}).");
+            }
+
+            slider.minValue = min;
+            slider.maxValue = max;
+            if (JsonParams.Has(p, "wholeNumbers"))
+            {
+                slider.wholeNumbers = JsonParams.Bool(p, "wholeNumbers", false);
+            }
+
+            if (JsonParams.Has(p, "value"))
+            {
+                slider.value = JsonParams.Float(p, "value", slider.value);
             }
         }
 
