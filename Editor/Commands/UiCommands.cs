@@ -312,6 +312,8 @@ namespace MarcAguera.UnityUiAgent
         public static JToken UpdateElement(JObject p)
         {
             var go = SceneQuery.FindOrThrow(JsonParams.String(p, "path"));
+            // A new undo step: without it the update merges into the previous step (for example the create).
+            Undo.IncrementCurrentGroup();
             Undo.RegisterFullObjectHierarchyUndo(go, $"UI Agent: update {go.name}");
 
             if (JsonParams.Has(p, "parent"))

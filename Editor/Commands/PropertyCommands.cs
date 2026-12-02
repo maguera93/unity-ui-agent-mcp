@@ -43,6 +43,7 @@ namespace MarcAguera.UnityUiAgent
             // Check and convert first: a rejected value must not leave an Undo step behind.
             var assign = ValueSetter(property, componentName, propertyPath, p["value"]);
 
+            Undo.IncrementCurrentGroup();
             Undo.RecordObject(component, $"UI Agent: set {componentName}.{propertyPath}");
             assign();
             serialized.ApplyModifiedProperties();
