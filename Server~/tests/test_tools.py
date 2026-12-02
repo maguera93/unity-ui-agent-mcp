@@ -730,3 +730,48 @@ def test_layout_component_models_reject_bad_values() -> None:
         server.AspectRatioOptions(mode="stretchy")  # type: ignore[arg-type]
     with pytest.raises(pydantic.ValidationError):
         server.AspectRatioOptions(ratio=0.0)
+
+
+def test_set_component_property_sends_the_four_arguments(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Title", "component": "Text", "property": "m_FontSize"})
+
+    result = asyncio.run(
+        server.set_component_property(path="Canvas/Title", component="Text", property="m_FontData.m_FontSize", value=42)
+    )
+
+    assert _sent(fake_bridge) == (
+        "set_component_property",
+        {"path": "Canvas/Title", "component": "Text", "property": "m_FontData.m_FontSize", "value": 42},
+    )
+    assert result == {"path": "Canvas/Title", "component": "Text", "property": "m_FontSize"}
+
+
+def test_set_component_property_keeps_null_value_to_clear_a_reference(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Icon", "component": "Image", "property": "m_Sprite"})
+
+    asyncio.run(server.set_component_property(path="Canvas/Icon", component="Image", property="m_Sprite", value=None))
+
+    command, params = _sent(fake_bridge)
+    assert command == "set_component_property"
+    assert "value" in params and params["value"] is None
+
+
+def test_set_component_property_sends_vectors_and_colours_unchanged(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Panel", "component": "Image", "property": "m_Color"})
+
+    asyncio.run(server.set_component_property(path="Canvas/Panel", component="Image", property="m_Color", value="#FF8000"))
+    assert _sent(fake_bridge)[1]["value"] == "#FF8000"
+
+    fake_bridge.requests.clear()
+    asyncio.run(server.set_component_property(path="Canvas/Panel", component="RectTransform", property="m_SizeDelta", value=[100.0, 50.0]))
+    assert _sent(fake_bridge)[1]["value"] == [100.0, 50.0]
+
+
+def test_set_component_property_surfaces_bridge_type_errors(fake_bridge: FakeBridge) -> None:
+    def handler(command: str, params: dict[str, Any]) -> None:
+        raise FakeBridgeError("'Text.m_FontData.m_FontSize' expects an integer, got 3.7.")
+
+    fake_bridge.respond_with(handler)
+
+    with pytest.raises(ToolError, match="expects an integer"):
+        asyncio.run(server.set_component_property(path="Canvas/Title", component="Text", property="m_FontData.m_FontSize", value=3.7))
