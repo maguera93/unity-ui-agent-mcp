@@ -106,6 +106,8 @@ agents:
     model: claude-opus-5-5
     notes: "Orquestador principal: preparación y arranque del SP3"
     registered_at: 2026-12-02T10:18:49.5716878+01:00
+    left_at: 2026-12-02T17:51:12.9045095+01:00
+    left_reason: "SP3 preparado, cerrado y con PR #5"
     left_auto: false
   - alias: opus-sp3-orq
     role: planner
