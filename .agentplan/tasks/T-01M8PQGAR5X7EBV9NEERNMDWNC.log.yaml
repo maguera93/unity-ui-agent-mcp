@@ -3,3 +3,22 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T12:11:02.3892263+01:00
+  by: haiku-sp3-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T12:12:23.4362675+01:00
+  by: haiku-sp3-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T12:18:51.3640426+01:00
+  by: opus-sp3-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T12:18:51.4076059+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: "Aprobada: Diff leído; fusionado en sprint/sp3. ruff limpio y pytest 72/72."

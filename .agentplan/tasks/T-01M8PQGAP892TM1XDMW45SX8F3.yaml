@@ -2,10 +2,21 @@ id: T-01M8PQGAP892TM1XDMW45SX8F3
 key: H4.1.2
 story: S-01M8PQEE5HBPYX8WY2WCAPB6BS
 title: Crear y editar texto TMP con alternativa legacy
-status: approved
+status: done
 priority: 1
 depends_on: [T-01M8PQGAP8MKC63RXWC4Q7QRDB]
 tags: [sprint-3]
 files_hint: [Editor/Commands/UiCommands.cs, "Tests/Editor/**"]
+assignee: haiku-sp3-editor
+result:
+  commit: 58324ee
+  notes: "El spec de la tarea estaba vacío: elegí el parámetro textEngine (auto por defecto, tmp, legacy). Con auto, en proyectos con TMP y fuente por defecto, text y button crean TextMeshProUGUI: es un cambio de comportamiento por defecto y lo marco como intencionado. TMP se usa por reflexión porque una referencia condicional a Unity.TextMeshPro no se puede expresar en el asmdef (la primera versión con referencia no compilaba en 2021). RIESGOS: la reflexión no comprueba tipos en compilación; no probé el caso sin TMP instalado de verdad (el TestHost lo trae); update_ui_element no acepta textEngine (se ignora; el componente ya creado decide). Verificado: 2021.3.28f1 49/49, 6000.3.10f1 49/49, 0 avisos CS propios."
+  usage:
+    duration_min: 8
+    review_min: 69
+    mcp_calls: 2
+    mcp_chars: 88
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:39.7215577+01:00
+completed_at: 2026-12-02T12:14:47.8877616+01:00

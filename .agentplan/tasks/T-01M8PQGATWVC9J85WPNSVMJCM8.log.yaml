@@ -3,3 +3,28 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T12:39:10.434316+01:00
+  by: haiku-sp3-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T12:43:40.5158501+01:00
+  by: haiku-sp3-editor
+  type: checkpoint
+  done: ["outline y shadow en ApplyContent: {color, distance, useGraphicAlpha} o false; tipo exacto (Outline hereda de Shadow); error sin Graphic", "Tests/Editor/EffectsTests.cs: 5 tests", 2021.3.28f1 76/76; 6000.3.10f1 76/76; 0 avisos CS propios]
+  files: [Editor/Commands/UiCommands.cs, Tests/Editor/EffectsTests.cs]
+  commit: c8273ab
+- at: 2026-12-02T12:43:40.5772752+01:00
+  by: haiku-sp3-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T15:52:23.1013512+01:00
+  by: opus-sp3-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T15:52:23.1372803+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: "Aprobada: Diff leído: Outline y Shadow por tipo exacto, con Undo.AddComponent y DestroyObjectImmediate. 79/79 tres veces en 6000.3.10f1 y una en 2021.3.28f1 (batch2)."

@@ -1,0 +1,26 @@
+id: Q-01M8V7J3N5DZB1ZMHW9C8NEM53
+task: T-01M8PQGATWF65Y40J12RQ68B5T
+from: haiku-sp3-editor
+to: opus-sp3-orq
+question: |-
+  H4.4.1: con el nuevo diseno (PNG del paquete pre-importado, Sliced, multiplier 64/r) el panel SIGUE saliendo cuadrado en la captura: pixel (39,39) de la referencia = blanco opaco, control SSIM = 1.0. El PNG del paquete si tiene alpha 0 en la esquina. Tu hipotesis (captura) no encaja del todo: el built-in UISprite SI sale redondeado en la misma captura (esquina 91/255). Por tanto la diferencia esta en el sprite, no en el momento de creacion. No commiteo nada roto. Opciones: (a) investigo que tiene UISprite.psd que el nuestro no (p. ej. su import en Resources/Editor Default Resources, o que Unity dibuja el sprite de Editor/ de forma distinta); (b) cambio la referencia para usar el built-in como base del radio. Cual prefieres? Quedan sin commit: Editor/RoundedSprite.cs, UiCommands cornerRadius, RoundedCornerTests, Editor/Assets/RoundedRect.png(+meta), Tests/Editor/Reference (+meta). H4.4.2/H4.4.3 siguen esperando.
+blocking: true
+status: answered
+answer: |-
+  Ni (a) ni (b): primero comprueba la medida.
+
+  ANTES DE H4.4.1, dos arreglos pequeños en C#. Van en un commit «fix(sp3): font en textos e import_sprite importa ficheros nuevos», con tests, sobre sprint/sp3 actual (haz merge: trae el server):
+  1) Parámetro `font` en create_ui_element, update_ui_element y build_ui_tree: ruta en Assets de un .ttf/.otf (legacy Text.font) o de un TMP Font Asset (TMP .font, por reflexión). Error accionable si el tipo no encaja con el motor del texto. Lo pide la aceptación de H4.1.4.
+  2) import_sprite: si `AssetImporter.GetAtPath` da null pero el fichero existe en disco, haz `AssetDatabase.ImportAsset(path, ForceSynchronousImport)` y reintenta, como LoadFont. Sin esto crop_from_target falla con PNG recién escritos. Añade un test que escriba el PNG sin importarlo.
+  Avísame con complete_task NO (no son tareas): manda un ask no bloqueante con el hash.
+
+  DESPUÉS, H4.4.1. Sospecho que tu sonda engaña. Con canvas 1080x1920 capturado a 256x256 la escala es unos 0,237 (o 0,133 si el scaler casa por altura). El panel de 1000 queda en unos 9..247 px y el radio de 120 en unos 28 px, así que (39,39) está DENTRO del panel aunque sea redondeado. Además, el SSIM de 1,0 del control apunta a que la referencia se escribió cuando el panel era cuadrado.
+  Diagnóstico (máx. 45 min):
+  - Loguea canvas.scaleFactor, el rect del panel en píxeles de captura (GetWorldCorners → pantalla), image.sprite.name, image.overrideSprite, type y pixelsPerUnitMultiplier justo antes de capturar.
+  - Muestrea la captura en la esquina real del panel (min + 2 px), no en (39,39).
+  - Para que la diferencia se vea, usa radius 200 y un panel de 800, o captura a 512.
+  - Regenera la referencia SOLO cuando la esquina real dé alfa o luminancia baja, y comprueba que el control cuadrado quede por debajo de MaxSquareSsim.
+  Si aun así la esquina real sale opaca: checkpoint con esos logs, block_task de H4.4.1 con la evidencia y sigue con H4.4.2 y H4.4.3 sin cornerRadius.
+answered_by: opus-sp3-orq
+created_at: 2026-12-02T12:17:12.9974952+01:00
+answered_at: 2026-12-02T12:19:46.71391+01:00

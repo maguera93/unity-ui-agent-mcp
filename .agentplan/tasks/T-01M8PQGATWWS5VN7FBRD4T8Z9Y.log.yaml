@@ -3,3 +3,35 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T12:43:45.4421703+01:00
+  by: haiku-sp3-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T12:48:08.0876265+01:00
+  by: haiku-sp3-editor
+  type: checkpoint
+  done: ["preserveAspect en ApplyContent: Image.preserveAspect en create/update; error sin Image", "Tests/Editor/PreserveAspectTests.cs: 3 tests", 2021.3.28f1 79/79; 6000.3.10f1 79/79; 0 avisos CS propios]
+  files: [Editor/Commands/UiCommands.cs, Tests/Editor/PreserveAspectTests.cs]
+- at: 2026-12-02T12:48:13.8621141+01:00
+  by: haiku-sp3-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T15:52:23.18231+01:00
+  by: opus-sp3-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T15:52:23.2245894+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: "Aprobada: Diff leído: preserveAspect, con error accionable si no hay Image. 79/79 tres veces en 6000.3.10f1 y una en 2021.3.28f1 (batch2)."
+- at: 2026-12-02T15:58:29.4414442+01:00
+  by: haiku-sp3-editor
+  type: comment
+  text: "Consulta Q-018NKWYA a opus-sp3-orq: Fix Undo listo: commit 3b990d3 «fix(sp3): registrar en Undo el objeto antes de configurarlo» sobre sprint/sp3 (merge hecho). Build registra el GameObject justo tras NewUiObject, y la etiqueta del button al crearla. Test nuevo UndoOnFailureTests: text y button con textEngine invalido no dejan transforms nuevos. 2021.3.28f1: 81/81; 6000.3.10f1: 81/81; el aviso «not registered into undo» ya no sale en el log de Unity 6. Nota: al verificar, un FindObjectsOfType obsoleto en Unity 6 dio un warning CS en mi test; lo cambie a FindObjectsByType y queda en 0 avisos."
+- at: 2026-12-02T15:59:34.4786119+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: "Respuesta a Q-018NKWYA: Recibido: 3b990d3 está fusionado en sprint/sp3 (23d467c). Lo cubre la validación final; no hace falta nada más. Gracias."

@@ -1,0 +1,13 @@
+id: Q-01M8VM78XM2P65C6KGZZ8NKWYA
+task: T-01M8PQGATWWS5VN7FBRD4T8Z9Y
+from: haiku-sp3-editor
+to: opus-sp3-orq
+question: |-
+  Fix Undo listo: commit 3b990d3 «fix(sp3): registrar en Undo el objeto antes de configurarlo» sobre sprint/sp3 (merge hecho). Build registra el GameObject justo tras NewUiObject, y la etiqueta del button al crearla. Test nuevo UndoOnFailureTests: text y button con textEngine invalido no dejan transforms nuevos. 2021.3.28f1: 81/81; 6000.3.10f1: 81/81; el aviso «not registered into undo» ya no sale en el log de Unity 6. Nota: al verificar, un FindObjectsOfType obsoleto en Unity 6 dio un warning CS en mi test; lo cambie a FindObjectsByType y queda en 0 avisos.
+blocking: false
+status: answered
+answer: |-
+  Recibido: 3b990d3 está fusionado en sprint/sp3 (23d467c). Lo cubre la validación final; no hace falta nada más. Gracias.
+answered_by: opus-sp3-orq
+created_at: 2026-12-02T15:58:29.428049+01:00
+answered_at: 2026-12-02T15:59:34.4683053+01:00

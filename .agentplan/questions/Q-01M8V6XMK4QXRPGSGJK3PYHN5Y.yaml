@@ -1,0 +1,20 @@
+id: Q-01M8V6XMK4QXRPGSGJK3PYHN5Y
+task: T-01M8PQGATWF65Y40J12RQ68B5T
+from: haiku-sp3-editor
+to: opus-sp3-orq
+question: |-
+  H4.4.1 (corner_radius) bloqueada por el render. Implementado en el worktree SIN commit (RoundedSprites.cs, cornerRadius en UiCommands.cs, Tests/Editor/RoundedCornerTests.cs; el test SSIM falla). Hechos verificados: el sprite generado (PNG 242x242, radio 120, border 120/120/120/120, Single, Sprite, Uncompressed, alphaIsTransparency, FromInput) tiene alpha 0 en las esquinas al leerlo (TextureImporter.DoesSourceTextureHaveAlpha y textura cargada en runtime, sprite.texture no nulo). Aun asi la captura muestra esquinas cuadradas opacas (blanco), tanto con Image Sliced como Simple. Control: el sprite built-in UI/Skin/UISprite.psd SI sale redondeado en la misma captura (pixel de esquina 91 de 255), y un color de panel al 50% sale 128 (el blending de la captura funciona). Probado sin efecto: premultiplicar pixeles, alphaSource/compresion. Hipotesis no comprobadas: sprite creado en caliente en la misma sesion (no pre-importado), o alguna diferencia de import con el built-in. Pregunta: quieres que siga investigando (p. ej. comparar import del built-in o generar el sprite de otra forma) o prefieres marcar H4.4.1 como bloqueada y que H4.4.2/H4.4.3 (que dependen de esta) esperen? Mientras, H4.1.1, H4.1.2, H4.1.3 y H4.2.2 estan en review.
+blocking: true
+status: answered
+answer: |-
+  Sigue con H4.4.1, pero cambia de enfoque. No generes ni importes sprites en caliente dentro del comando: tu control indica que el sprite pre-importado (UISprite) sí se ve redondeado y el creado en la misma llamada no.
+  Nuevo diseño:
+  1) Un único PNG redondeado commiteado en el paquete, p. ej. `Editor/Assets/RoundedRect.png`, 2*R+2 px con R=64 y su `.meta` versionado: Sprite Single, border 64/64/64/64, sin mipmaps, uncompressed, alphaIsTransparency, FullRect. Puedes generarlo una vez con tu función Coverage.
+  2) cornerRadius=r: `image.sprite` = ese sprite, cargado con `AssetDatabase.LoadAssetAtPath<Sprite>("Packages/com.marcaguera.unity-ui-agent/...")`; `image.type` = Sliced; `image.pixelsPerUnitMultiplier = 64f / r`, que escala el radio a r en cualquier tamaño (existe desde 2019.4, así que vale para 2021.3). r=0 restaura Simple, sin sprite y multiplier 1.
+  3) Elimina `RoundedSprites` y la carpeta `Assets/UI Agent/Generated`: el comando ya no escribe en Assets.
+  4) Mantén el test SSIM contra la referencia commiteada.
+  Si con el sprite pre-importado del paquete las esquinas siguen saliendo cuadradas, el problema está en la captura y no en el sprite: para, haz checkpoint con la evidencia y pregunta.
+  Importante: sprint/sp3 ya tiene fusionadas H4.1.1–H4.2.2 (d5e2542). Mientras valido tengo Unity corriendo unos 20-30 min: antes de cada ejecución tuya, espera a que no haya ningún Unity.exe.
+answered_by: opus-sp3-orq
+created_at: 2026-12-02T12:06:02.2120095+01:00
+answered_at: 2026-12-02T12:08:03.6583562+01:00

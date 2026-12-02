@@ -2,12 +2,23 @@ id: T-01M8PQGAR5R4375MF1Z7F18RG8
 key: H4.2.2
 story: S-01M8PQEE6W3Y6HWHPA5XV0S92W
 title: Implementar el comando C# que importa un PNG como Sprite con bordes 9-slice
-status: approved
+status: done
 priority: 1
 depends_on:
   - id: T-01M8PQGAP8DAS2JGKX0NQ0F9C8
     type: implementation
 tags: [sprint-3]
 files_hint: [Editor/Commands/AssetCommands.cs, "Tests/Editor/**"]
+assignee: haiku-sp3-editor
+result:
+  commit: 5bdb744
+  notes: "Spec vacía: diseñé import_sprite (path PNG bajo Assets; border [l,b,r,t] opcional, si no se da mantiene el actual; pixelsPerUnit 100). Pone TextureImporter a Sprite/Single, mipmaps off, alpha como transparencia. RIESGOS: (1) cambiar el tipo de textura afecta a cualquier uso previo del PNG; (2) sin border el resultado no es 9-slice (sliced=false), se reporta en la respuesta; (3) assets fuera de Undo. Verificado: 2021.3.28f1 60/60, 6000.3.10f1 60/60, 0 avisos CS propios. No cubre: el uso de Sliced en image.type ya lo hace ApplyContent cuando sprite.border != 0."
+  usage:
+    duration_min: 0
+    review_min: 57
+    mcp_calls: 2
+    mcp_chars: 88
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:39.7825529+01:00
+completed_at: 2026-12-02T12:14:48.3019052+01:00

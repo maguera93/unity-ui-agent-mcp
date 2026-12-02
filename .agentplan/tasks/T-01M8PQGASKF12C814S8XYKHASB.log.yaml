@@ -3,3 +3,22 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T12:14:29.8338757+01:00
+  by: haiku-sp3-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T12:17:28.400627+01:00
+  by: haiku-sp3-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T12:18:51.5428333+01:00
+  by: opus-sp3-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T12:18:51.5914245+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: "Aprobada: El Python está correcto (pytest 72/72), pero de extremo a extremo depende de un arreglo en C#. import_sprite usa AssetImporter.GetAtPath sin importar antes el fichero, así que un PNG recién escrito por crop_from_target da «No image found». Ese arreglo lo hará haiku-sp3-editor en sprint/sp3 (import_sprite importará el fichero si existe en disco y no está importado) y se comprobará en la validación final de Unity."

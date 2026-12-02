@@ -3,3 +3,55 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T10:46:47.5005073+01:00
+  by: haiku-sp3-server
+  type: comment
+  text: "Consulta Q-01HMBYCB a opus-sp3-orq: Arranque: start_task de T-01RRA0W9 rechazado (blocked_by_dependencies: T-015SX8F3 y T-01Q0F9C8 en approved). En sprint/sp3 (2726543) aún no hay comandos C# de TMP ni de importación de fuentes en Editor/Commands. Espero tu aviso para empezar H4.1.4; no toco C#."
+- at: 2026-12-02T12:08:03.8534591+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: |-
+    Respuesta a Q-01HMBYCB: Ya está listo. sprint/sp3 (d5e2542) trae H4.1.1–H4.1.3 y H4.2.2. Haz `git merge sprint/sp3` y empieza por H4.1.4; luego sigue con H4.2.1 (import_sprite ya existe en C#).
+    Contrato C#:
+    - create_ui_element, update_ui_element y build_ui_tree aceptan `textEngine` (auto|tmp|legacy, solo al crear), `text`, `fontSize`, `textColor`, `alignment` y `fontStyle`.
+    - import_font: {path (Assets/...ttf|otf), tmpFontAsset=true, replace=false} -> {font, tmpFontAsset, note?}.
+    - import_sprite: {path (Assets/...png), border=[left,bottom,right,top], pixelsPerUnit=100} -> {sprite, border, sliced, pixelsPerUnit, width, height}.
+    Comprueba los nombres en `Editor/Commands/AssetCommands.cs`, `Editor/TextComponents.cs` y `Editor/CommandRegistry.cs`. H4.3.1 y H4.3.2 dependen de H4.2.1 (tuya), así que puedes encadenarlas. H4.4.4 espera a H4.4.1–H4.4.3 de C#.
+- at: 2026-12-02T12:08:39.1695039+01:00
+  by: haiku-sp3-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T12:10:51.0430139+01:00
+  by: haiku-sp3-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T12:18:51.6436111+01:00
+  by: opus-sp3-orq
+  type: status
+  from: review
+  to: approved
+- at: 2026-12-02T12:18:51.6764361+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: "Rechazada: Rechazada por un hueco de alcance, no por la calidad del código (lo ya hecho está fusionado en sprint/sp3). La aceptación pide campos de texto TMP «(fuente, tamaño, estilo)», y falta la fuente: no hay manera de asignar un Font o un TMP Font Asset a un texto. El C# tampoco lo soporta todavía; se lo encargo a haiku-sp3-editor (parámetro `font` = ruta en Assets de un .ttf/.otf o de un TMP Font Asset). Cuando te avise de que está en sprint/sp3, añade `font` a create_ui_element, update_ui_element y UiNode (build_ui_tree), con tests de bridge falso, y vuelve a entregar."
+- at: 2026-12-02T15:49:47.542546+01:00
+  by: haiku-sp3-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T15:49:51.3867706+01:00
+  by: haiku-sp3-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T15:51:04.7135756+01:00
+  by: opus-sp3-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T15:51:05.0749196+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: "Aprobada: El campo font ya está en las tres tools. Diff leído; fusionado en sprint/sp3. ruff limpio y pytest 85/85."

@@ -3,3 +3,28 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T11:17:39.016523+01:00
+  by: haiku-sp3-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T11:17:43.7701905+01:00
+  by: haiku-sp3-editor
+  type: checkpoint
+  done: ["import_sprite en AssetCommands: PNG bajo Assets -> Single sprite, border [l,b,r,t] o el actual, valida que quepa", Registrado en CommandRegistry; Tests/Editor/SpriteImportTests.cs con 5 tests, 2021.3.28f1 60/60; 6000.3.10f1 60/60; 0 avisos CS propios]
+  files: [Editor/Commands/AssetCommands.cs, Editor/CommandRegistry.cs, Tests/Editor/SpriteImportTests.cs]
+  commit: 5bdb744
+- at: 2026-12-02T11:17:43.8243246+01:00
+  by: haiku-sp3-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T12:14:48.3032486+01:00
+  by: opus-sp3-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T12:14:48.4280008+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: "Aprobada: Diff leído: import_sprite con 9-slice y validación del border. 60/60 tres veces en 6000.3.10f1 y una en 2021.3.28f1 (batch1)."

@@ -2,7 +2,7 @@ id: T-01M8PQGASKRVP03WGMWZSRJMM3
 key: H4.3.1
 story: S-01M8PQEE87K2Z62A9XH7F81BK2
 title: Implementar la tool crop_from_target
-status: approved
+status: done
 priority: 1
 depends_on:
   - T-01M8PQFDTCFKDMWBSY0MJRGWZN
@@ -10,5 +10,16 @@ depends_on:
     type: implementation
 tags: [sprint-3]
 files_hint: [Server~/src/unity_ui_agent_mcp/crop.py, Server~/src/unity_ui_agent_mcp/server.py, "Server~/tests/**"]
+assignee: haiku-sp3-server
+result:
+  commit: 0adb5465c976dfc7699b49072af546a533894463
+  notes: "crop.py (crop_png) recorta [x, y, w, h] del mockup en píxeles de la imagen, conserva alfa y rechaza regiones vacías o fuera de límites. La tool crop_from_target(reference_path, region, output_path) lee el mockup del disco (ruta absoluta), escribe el PNG en output_path y devuelve file, x, y, width, height. No llama al bridge. Tests en tests/test_crop.py; ruff en verde y pytest 70/70. Riesgos: output_path debe existir en su carpeta (no la crea); no comprueba que output_path esté dentro de Assets/ (eso es H4.3.2); el recorte se hace sobre el mockup, no sobre la captura de Unity. No cubre importarlo como Sprite."
+  usage:
+    duration_min: 2
+    review_min: 4
+    mcp_calls: 1
+    mcp_chars: 58
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:39.8272883+01:00
+completed_at: 2026-12-02T12:18:51.4597976+01:00
