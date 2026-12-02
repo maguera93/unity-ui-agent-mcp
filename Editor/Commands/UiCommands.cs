@@ -124,7 +124,7 @@ namespace MarcAguera.UnityUiAgent
                 {
                     var child = children[i] as JObject
                         ?? throw new ArgumentException($"At node '{trail}': children[{i}] must be an object.");
-                    BuildNode(child, ChildContainer(go), created,$"{trail}/{JsonParams.String(child, "name", $"children[{i}]")}");
+                    BuildNode(child, ChildContainer(go), created, $"{trail}/{JsonParams.String(child, "name", $"children[{i}]")}");
                 }
             }
             else if (JsonParams.Has(spec, "children"))
@@ -679,12 +679,8 @@ namespace MarcAguera.UnityUiAgent
             }
 
             // Text properties apply to the object's own text or, for buttons, to the label inside.
-            // The object's own text first; otherwise the text inside its child container (the Content of a ScrollRect).
-            var text = TextComponents.Find(go, includeChildren: false);
-            if (text == null)
-            {
-                text = TextComponents.Find(ChildContainer(go).gameObject, includeChildren: true);
-            }
+            // A ScrollRect's text is its own only: the Content holds rows, and text is not searched inside it.
+            var text = TextComponents.Find(go, includeChildren: go.GetComponent<ScrollRect>() == null);
 
             var wantsText = new[] { "text", "fontSize", "textColor", "alignment", "fontStyle", "font" }.Any(k => JsonParams.Has(p, k));
             if (wantsText && text == null)
@@ -889,7 +885,6 @@ namespace MarcAguera.UnityUiAgent
                 {
                     throw new ArgumentException($"'{go.name}' has no Toggle for isOn. Use type toggle.");
                 }
-
                 // The Toggle shows or hides its checkmark itself at runtime; disabling the Image here would hide it for good.
                 toggle.isOn = JsonParams.Bool(p, "isOn", false);
             }

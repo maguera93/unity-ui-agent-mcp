@@ -58,13 +58,14 @@ namespace MarcAguera.UnityUiAgent.Tests
         }
 
         [Test]
-        public void UpdateElement_TextOnScrollRect_AppliesToRowInContent()
+        public void UpdateElement_TextOnScrollRect_IsNotSearchedInContent()
         {
             Exec("build_ui_tree", @"{""root"": {""type"": ""scrollrect"", ""name"": ""List"", ""children"": [{""type"": ""text"", ""name"": ""Row"", ""text"": ""old""}]}}");
 
-            Exec("update_ui_element", @"{""path"": ""Canvas/List"", ""text"": ""new""}");
+            var error = ExecError("update_ui_element", @"{""path"": ""Canvas/List"", ""text"": ""new""}");
 
-            Assert.AreEqual("new", GetText("Canvas/List/Viewport/Content/Row"));
+            StringAssert.Contains("has no Text component", error);
+            Assert.AreEqual("old", GetText("Canvas/List/Viewport/Content/Row"), "the row keeps its text");
         }
 
         [Test]
