@@ -69,6 +69,68 @@ namespace MarcAguera.UnityUiAgent
             return result;
         }
 
+        /// <summary>
+        /// import_sprite: makes a .png under Assets a Single sprite. "border": [left, bottom, right, top]
+        /// in pixels turns it into a 9-slice sprite; without it the current border is kept.
+        /// </summary>
+        public static JToken ImportSprite(JObject p)
+        {
+            var path = JsonParams.String(p, "path");
+            var pixelsPerUnit = JsonParams.Int(p, "pixelsPerUnit", 100);
+
+            if (!path.StartsWith("Assets/", StringComparison.Ordinal))
+            {
+                throw new ArgumentException($"path '{path}' must be inside the project's Assets folder, e.g. 'Assets/UI/panel.png'. Copy the PNG into Assets first.");
+            }
+
+            if (!string.Equals(Path.GetExtension(path), ".png", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException($"Unsupported image '{path}'. Use a .png file.");
+            }
+
+            if (!(AssetImporter.GetAtPath(path) is TextureImporter importer))
+            {
+                throw new ArgumentException($"No image found at '{path}'. Check the path, and that the PNG is inside Assets.");
+            }
+
+            importer.GetSourceTextureWidthAndHeight(out var width, out var height);
+            var border = JsonParams.Has(p, "border") ? ReadBorder(p["border"]) : importer.spriteBorder;
+
+            if (border.x < 0 || border.y < 0 || border.z < 0 || border.w < 0
+                || border.x + border.z > width || border.y + border.w > height)
+            {
+                throw new ArgumentException($"border [{border.x}, {border.y}, {border.z}, {border.w}] does not fit the image ({width}x{height}): left + right must be at most {width} and bottom + top at most {height}. Use smaller values.");
+            }
+
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spriteBorder = border;
+            importer.spritePixelsPerUnit = pixelsPerUnit;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.SaveAndReimport();
+
+            return new JObject
+            {
+                ["sprite"] = path,
+                ["border"] = new JArray(border.x, border.y, border.z, border.w),
+                ["sliced"] = border != Vector4.zero,
+                ["pixelsPerUnit"] = pixelsPerUnit,
+                ["width"] = width,
+                ["height"] = height,
+            };
+        }
+
+        static Vector4 ReadBorder(JToken value)
+        {
+            if (!(value is JArray array) || array.Count != 4 || array.Any(v => v.Type != JTokenType.Integer && v.Type != JTokenType.Float))
+            {
+                throw new ArgumentException("border must be an array of four numbers: [left, bottom, right, top] in pixels, e.g. [16, 16, 16, 16].");
+            }
+
+            return new Vector4((float)array[0], (float)array[1], (float)array[2], (float)array[3]);
+        }
+
         static Font LoadFont(string path)
         {
             // A file copied into Assets on disk may not be imported yet; import it before loading.

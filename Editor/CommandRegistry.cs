@@ -24,6 +24,7 @@ namespace MarcAguera.UnityUiAgent
             ["read_console"] = ConsoleCommands.Read,
             ["set_target_design"] = TargetCommands.SetTargetDesign,
             ["import_font"] = AssetCommands.ImportFont,
+            ["import_sprite"] = AssetCommands.ImportSprite,
         };
 
         public static IEnumerable<string> Names => Commands.Keys;
