@@ -49,6 +49,7 @@ Every change is registered with Undo, so the user can revert it with Ctrl+Z.
 """
 
 ElementType = Literal["panel", "image", "text", "button", "empty"]
+TextEngine = Literal["auto", "tmp", "legacy"]
 AnchorPreset = Literal[
     "center", "top", "bottom", "left", "right",
     "top-left", "top-right", "bottom-left", "bottom-right",
@@ -84,6 +85,7 @@ class UiNode(BaseModel):
     text_color: str | None = None
     alignment: str | None = None
     font_style: str | None = None
+    text_engine: TextEngine | None = Field(default=None, description="Only when creating a text element: tmp (TextMeshPro), legacy (uGUI Text) or auto (TMP if installed). Default auto.")
     layout: dict[str, Any] | None = Field(default=None, description='e.g. {"type": "vertical", "spacing": 24, "padding": [40, 40, 40, 40], "childAlignment": "upper-center"}.')
     children: list[UiNode] = Field(default_factory=list)
 
@@ -124,6 +126,7 @@ def _ui_params(
     alignment: str | None = None,
     font_style: str | None = None,
     layout: dict[str, Any] | None = None,
+    text_engine: str | None = None,
 ) -> dict[str, Any]:
     """Map snake_case tool arguments to the camelCase names used by the Unity bridge."""
     values = {
@@ -143,6 +146,7 @@ def _ui_params(
         "alignment": alignment,
         "fontStyle": font_style,
         "layout": layout,
+        "textEngine": text_engine,
     }
     return {key: value for key, value in values.items() if value is not None}
 
@@ -188,8 +192,13 @@ async def create_ui_element(
     font_style: Annotated[str | None, Field(description="normal, bold, italic or bold-and-italic.")] = None,
     layout: Annotated[dict[str, Any] | None, Field(description='Layout group, e.g. {"type": "vertical", "spacing": 24, "padding": [40, 40, 40, 40], "childAlignment": "upper-center"}.')] = None,
     reference_resolution: Annotated[Vec2 | None, Field(description="Canvas Scaler reference resolution if a Canvas has to be created. Default [1080, 1920].")] = None,
+    text_engine: Annotated[TextEngine | None, Field(description="Text elements only, at creation: tmp (TextMeshPro), legacy (uGUI Text) or auto (TMP if installed). Default auto.")] = None,
 ) -> dict[str, Any]:
-    """Create a uGUI element (panel, image, text, button or empty container) and return its path and RectTransform."""
+    """Create a uGUI element (panel, image, text, button or empty container) and return its path and RectTransform.
+
+    For text, font_size, font_style, alignment and text_color apply to TextMeshPro or legacy Text.
+    Import a font with import_font first to get a TMP Font Asset.
+    """
     params = {"type": type, "name": name, "parent": parent, "referenceResolution": reference_resolution}
     params = {key: value for key, value in params.items() if value is not None}
     params.update(
@@ -198,7 +207,7 @@ async def create_ui_element(
             anchor_min=anchor_min, anchor_max=anchor_max, pivot=pivot,
             offset_min=offset_min, offset_max=offset_max, color=color, sprite=sprite,
             text=text, font_size=font_size, text_color=text_color, alignment=alignment,
-            font_style=font_style, layout=layout,
+            font_style=font_style, layout=layout, text_engine=text_engine,
         )
     )
     return await _call("create_ui_element", params)
@@ -286,6 +295,20 @@ async def set_target_design(
     Returns the stored path, width, height and how many canvases were adjusted.
     """
     return await _call("set_target_design", {"path": path})
+
+
+@server.tool()
+async def import_font(
+    path: Annotated[str, Field(description="Font file inside the project's Assets folder, .ttf or .otf, e.g. 'Assets/Fonts/Inter.ttf'. Copy the file into Assets first.")],
+    tmp_font_asset: Annotated[bool, Field(description="Also generate a TextMeshPro Font Asset next to the font (needed for textEngine tmp).")] = True,
+    replace: Annotated[bool, Field(description="Overwrite an existing TMP Font Asset generated for this font.")] = False,
+) -> dict[str, Any]:
+    """Import a font into the project and, by default, generate its TextMeshPro Font Asset.
+
+    Returns the font path, the TMP Font Asset path (null if not generated) and an optional note,
+    for example when TextMeshPro is not installed.
+    """
+    return await _call("import_font", {"path": path, "tmpFontAsset": tmp_font_asset, "replace": replace})
 
 
 @server.tool()
