@@ -207,7 +207,7 @@ namespace MarcAguera.UnityUiAgent
                     break;
 
                 case "text":
-                    AddText(go, "New Text");
+                    TextComponents.Create(go, "New Text", TextComponents.EngineOf(p));
                     rect.sizeDelta = new Vector2(400f, 80f);
                     break;
 
@@ -217,7 +217,7 @@ namespace MarcAguera.UnityUiAgent
                     rect.sizeDelta = new Vector2(400f, 120f);
 
                     var label = NewUiObject("Label", go.transform);
-                    AddText(label, "Button");
+                    TextComponents.Create(label, "Button", TextComponents.EngineOf(p));
                     Stretch((RectTransform)label.transform);
                     break;
 
@@ -360,28 +360,6 @@ namespace MarcAguera.UnityUiAgent
             }
         }
 
-        static Text AddText(GameObject go, string value)
-        {
-            var text = go.AddComponent<Text>();
-            text.font = DefaultFont();
-            text.text = value;
-            text.fontSize = 36;
-            text.color = new Color(0.12f, 0.12f, 0.12f, 1f);
-            text.alignment = TextAnchor.MiddleCenter;
-            text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            text.verticalOverflow = VerticalWrapMode.Truncate;
-            return text;
-        }
-
-        static Font DefaultFont()
-        {
-#if UNITY_2022_2_OR_NEWER
-            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-#else
-            return Resources.GetBuiltinResource<Font>("Arial.ttf");
-#endif
-        }
-
         static void Stretch(RectTransform rect)
         {
             rect.anchorMin = Vector2.zero;
@@ -449,12 +427,8 @@ namespace MarcAguera.UnityUiAgent
                 image.type = sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
             }
 
-            // Text properties apply to the object's own Text or, for buttons, to the label inside.
-            var text = go.GetComponent<Text>();
-            if (text == null)
-            {
-                text = go.GetComponentInChildren<Text>(true);
-            }
+            // Text properties apply to the object's own text or, for buttons, to the label inside.
+            var text = TextComponents.Find(go, includeChildren: true);
 
             var wantsText = new[] { "text", "fontSize", "textColor", "alignment", "fontStyle" }.Any(k => JsonParams.Has(p, k));
             if (wantsText && text == null)
@@ -462,35 +436,9 @@ namespace MarcAguera.UnityUiAgent
                 throw new ArgumentException($"'{go.name}' has no Text component.");
             }
 
-            if (JsonParams.Has(p, "text")) text.text = JsonParams.String(p, "text");
-            if (JsonParams.Has(p, "fontSize")) text.fontSize = JsonParams.Int(p, "fontSize", text.fontSize);
-            if (JsonParams.Has(p, "textColor")) text.color = JsonParams.Color(JsonParams.String(p, "textColor"));
-
-            if (JsonParams.Has(p, "alignment"))
+            if (text != null)
             {
-                var value = JsonParams.String(p, "alignment").Replace("-", "").Replace("_", "");
-                if (string.Equals(value, "center", StringComparison.OrdinalIgnoreCase))
-                {
-                    value = "MiddleCenter";
-                }
-
-                if (!Enum.TryParse(value, true, out TextAnchor anchor))
-                {
-                    throw new ArgumentException($"Unknown alignment '{value}'. Use values like upper-left, middle-center or lower-right.");
-                }
-
-                text.alignment = anchor;
-            }
-
-            if (JsonParams.Has(p, "fontStyle"))
-            {
-                var value = JsonParams.String(p, "fontStyle").Replace("-", "").Replace("_", "");
-                if (!Enum.TryParse(value, true, out FontStyle style))
-                {
-                    throw new ArgumentException($"Unknown fontStyle '{value}'. Use normal, bold, italic or bold-and-italic.");
-                }
-
-                text.fontStyle = style;
+                TextComponents.Apply(text, p);
             }
 
             if (JsonParams.Has(p, "layout"))
