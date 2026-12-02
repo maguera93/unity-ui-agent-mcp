@@ -3,3 +3,45 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T21:13:17.5714554+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T21:19:48.5833707+01:00
+  by: haiku-sp4-editor
+  type: checkpoint
+  done: [InputField y Dropdown implementados (commit 52491db). EditMode 99/99 en ambas versiones.]
+- at: 2026-12-02T21:19:48.6337332+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T21:25:34.954063+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: approved
+- at: 2026-12-02T21:25:34.9690855+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Rechazada: Rechazo por la misma causa que H5.1.1. En BuildDropdown, `checkImage.enabled = false` deja deshabilitado el Image del «Item Checkmark» del Template. Dropdown clona el Item y el Toggle solo cambia el alpha, así que la opción seleccionada nunca muestra el check en runtime. Quita esa línea, como hace el Dropdown por defecto de Unity. Test: el graphic del Toggle del Item está enabled. Va en el mismo commit de arreglo que H5.1.1."
+- at: 2026-12-02T21:34:13.4097528+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T21:34:16.8982315+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T21:46:03.8409686+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T21:46:03.8700346+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Aprobada: Aprobada sobre 9547dfd: diff leído; EditMode 113/113 en tres ejecuciones con Unity 6 y una con 2021.3, sin avisos CS."

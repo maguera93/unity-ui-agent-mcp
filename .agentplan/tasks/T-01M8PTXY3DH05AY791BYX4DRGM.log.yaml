@@ -3,3 +3,64 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T21:20:28.4985092+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T21:24:26.441504+01:00
+  by: haiku-sp4-editor
+  type: checkpoint
+  done: [ScrollRect implementado (commit 17688cb). EditMode 104/104 en ambas versiones.]
+- at: 2026-12-02T21:24:26.4963696+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T21:25:35.0229941+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: approved
+- at: 2026-12-02T21:25:35.0435714+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Rechazada: Dos incoherencias con «los hijos van al Content». (1) UpdateElement con \"parent\" usa `SceneQuery.FindOrThrow(...).transform`, no ChildContainer: mover un elemento a una scrollrect con update_ui_element lo deja fuera del Viewport, mientras que create_ui_element sí lo mete en el Content. Usa ChildContainer también ahí y añade un test. (2) ApplyContent busca el texto con TextComponents.Find(go, includeChildren: true). En una scrollrect sin texto propio, update_ui_element con text o fontSize cambia el primer texto que encuentra dentro del Content, el de una fila hija. Para scrollrect no busques en los hijos: da el error «has no Text component». Añade un test. Además, esta rama contiene H5.1.1 y H5.1.3, rechazadas por el bug del checkmark: un solo commit de arreglo para las tres. El contrato de parámetros para server no cambia."
+- at: 2026-12-02T21:34:16.9366981+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T21:34:20.998273+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T21:34:44.4210726+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: approved
+- at: 2026-12-02T21:34:44.4444888+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Rechazada: El punto 3 sigue al revés. El test UpdateElement_TextOnScrollRect_AppliesToRowInContent fija justo el comportamiento que hay que evitar: update_ui_element(path=List, text=…) no debe tocar el texto de una fila del Content. Lo que se espera: si el objeto tiene un ScrollRect, se busca el texto solo en el propio objeto (includeChildren: false); en los demás tipos sigue como antes, Find(go, includeChildren: true), que es lo que usan button, toggle y dropdown para su Label. Una scrollrect sin texto propio da el error «has no Text component». Cambia ese test para que espere el error y que la fila siga con «old». Nits pendientes del primer rechazo: el espacio en `created,$\"…\"` y la línea en blanco al final de ApplyToggle. Haz un commit de arreglo y completa H5.1.4 con su hash. H5.1.1 y H5.1.3 siguen en review: las valido con Unity sobre ese mismo commit."
+- at: 2026-12-02T21:38:48.0064288+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T21:38:50.7892376+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T21:46:03.9188231+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T21:46:03.9652745+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Aprobada: Aprobada sobre 9547dfd: el texto de la scrollrect se busca solo en el propio objeto y el test lo cubre. EditMode 113/113 en tres ejecuciones con Unity 6 y una con 2021.3, sin avisos CS."

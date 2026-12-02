@@ -3,3 +3,45 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T21:06:36.1658876+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T21:12:17.8098169+01:00
+  by: haiku-sp4-editor
+  type: checkpoint
+  done: [Toggle y Slider en create y build_ui_tree (UiCommands.cs ApplyControl). Commit 6e7c86f. EditMode 92/92 en 2021.3.28f1 y 6000.3.10f1.]
+- at: 2026-12-02T21:12:20.6244884+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T21:25:34.8692246+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: approved
+- at: 2026-12-02T21:25:34.8851285+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Rechazada: Rechazo por un bug de runtime. En ApplyToggle, `toggle.graphic.enabled = toggle.isOn` deshabilita el componente Image del Checkmark cuando isOn=false. Toggle nunca vuelve a habilitar su graphic: solo cambia el alpha del CanvasRenderer (PlayEffect, CrossFadeAlpha en Play Mode). Resultado: un toggle creado apagado no muestra nunca el check al pulsarlo en runtime. Arreglo: quita la línea de graphic.enabled y deja que Toggle gestione la visibilidad (Toggle.isOn → PlayEffect(instant) ya pone el alpha en el Editor). Test nuevo: tras isOn=false, graphic.enabled sigue a true y graphic.canvasRenderer.GetAlpha() es 0. Nits del mismo commit: falta un espacio en `created,$\"...\"` (BuildNode) y sobra una línea en blanco al final de ApplyToggle. Haz un commit de arreglo encima de la rama y vuelve a completar las tres tareas H5.1.1, H5.1.3 y H5.1.4 con el nuevo hash."
+- at: 2026-12-02T21:30:13.1693361+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T21:34:13.3650468+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T21:46:03.751153+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T21:46:03.792511+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Aprobada: Aprobada sobre 9547dfd: diff leído; EditMode 113/113 en tres ejecuciones con Unity 6000.3.10f1 y una con 2021.3.28f1, sin avisos CS. Copia limpia hecha con git archive y XML en scratchpad/sp4-results/9547dfd."
