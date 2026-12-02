@@ -187,6 +187,65 @@ namespace MarcAguera.UnityUiAgent.Tests
             StringAssert.Contains("must be strings", error);
         }
 
+        [Test]
+        public void CreateScrollRect_HasViewportAndVerticalContent()
+        {
+            Exec("create_ui_element", @"{""type"": ""scrollrect"", ""name"": ""List""}");
+
+            var scroll = GameObject.Find("Canvas/List")?.GetComponent<ScrollRect>();
+            Assert.IsNotNull(scroll, "ScrollRect added to the root");
+            Assert.IsNotNull(scroll.viewport, "viewport is wired");
+            Assert.IsNotNull(scroll.content, "content is wired");
+            Assert.IsTrue(scroll.vertical);
+            Assert.IsFalse(scroll.horizontal);
+            Assert.IsNotNull(GameObject.Find("Canvas/List/Viewport").GetComponent<RectMask2D>(), "viewport is masked");
+        }
+
+        [Test]
+        public void ChildrenOfScrollRect_GoIntoContent()
+        {
+            Exec("build_ui_tree", @"{""root"": {""type"": ""scrollrect"", ""name"": ""List"", ""children"": [{""type"": ""text"", ""name"": ""Row""}]}}");
+
+            Assert.IsNotNull(GameObject.Find("Canvas/List/Viewport/Content/Row"), "row is inside Content");
+            Assert.IsNull(GameObject.Find("Canvas/List/Row"), "row is not a direct child of the ScrollRect");
+        }
+
+        [Test]
+        public void ScrollRectLayout_GoesToContent()
+        {
+            Exec("create_ui_element", @"{""type"": ""scrollrect"", ""name"": ""List"", ""layout"": {""type"": ""vertical"", ""spacing"": 10}}");
+
+            Assert.IsNotNull(GameObject.Find("Canvas/List/Viewport/Content").GetComponent<VerticalLayoutGroup>());
+            Assert.IsNull(GameObject.Find("Canvas/List").GetComponent<VerticalLayoutGroup>());
+        }
+
+        [Test]
+        public void UpdateScrollRect_HorizontalOnly()
+        {
+            Exec("create_ui_element", @"{""type"": ""scrollrect"", ""name"": ""Strip""}");
+
+            Exec("update_ui_element", @"{""path"": ""Canvas/Strip"", ""horizontal"": true, ""vertical"": false}");
+
+            var scroll = GameObject.Find("Canvas/Strip").GetComponent<ScrollRect>();
+            Assert.IsTrue(scroll.horizontal);
+            Assert.IsFalse(scroll.vertical);
+            Assert.AreEqual(0f, scroll.content.anchorMin.x);
+            Assert.AreEqual(0f, scroll.content.anchorMax.x, "content hugs the left edge when scrolling horizontally");
+            Assert.AreEqual(0f, scroll.content.anchorMin.y, "content stretches vertically to the viewport");
+            Assert.AreEqual(1f, scroll.content.anchorMax.y);
+            Assert.AreEqual(UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize, scroll.content.GetComponent<UnityEngine.UI.ContentSizeFitter>().horizontalFit);
+        }
+
+        [Test]
+        public void UpdateScrollRect_NotAScrollRect_SaysToUseType()
+        {
+            Exec("create_ui_element", @"{""type"": ""panel"", ""name"": ""Plain""}");
+
+            var error = ExecError("update_ui_element", @"{""path"": ""Canvas/Plain"", ""vertical"": false}");
+
+            StringAssert.Contains("Use type scrollrect", error);
+        }
+
         static string GetText(string path)
         {
             var go = GameObject.Find(path);

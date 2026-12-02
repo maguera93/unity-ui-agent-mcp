@@ -38,7 +38,7 @@ namespace MarcAguera.UnityUiAgent
                 ["stretch-vertical"] = (new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f)),
             };
 
-        static readonly string[] ElementTypes = { "empty", "panel", "image", "text", "button", "toggle", "slider", "inputfield", "dropdown" };
+        static readonly string[] ElementTypes = { "empty", "panel", "image", "text", "button", "toggle", "slider", "inputfield", "dropdown", "scrollrect" };
 
         const int MaxTreeNodes = 500;
 
@@ -124,7 +124,7 @@ namespace MarcAguera.UnityUiAgent
                 {
                     var child = children[i] as JObject
                         ?? throw new ArgumentException($"At node '{trail}': children[{i}] must be an object.");
-                    BuildNode(child, go.transform, created, $"{trail}/{JsonParams.String(child, "name", $"children[{i}]")}");
+                    BuildNode(child, ChildContainer(go), created,$"{trail}/{JsonParams.String(child, "name", $"children[{i}]")}");
                 }
             }
             else if (JsonParams.Has(spec, "children"))
@@ -160,7 +160,7 @@ namespace MarcAguera.UnityUiAgent
 
             if (!string.IsNullOrEmpty(parentPath))
             {
-                parent = SceneQuery.FindOrThrow(parentPath).transform;
+                parent = ChildContainer(SceneQuery.FindOrThrow(parentPath));
             }
             else if (SceneQuery.IsEditingPrefab)
             {
@@ -291,6 +291,10 @@ namespace MarcAguera.UnityUiAgent
 
                 case "dropdown":
                     BuildDropdown(go, p, rect);
+                    break;
+
+                case "scrollrect":
+                    BuildScrollRect(go, rect);
                     break;
 
                 default:
@@ -694,7 +698,7 @@ namespace MarcAguera.UnityUiAgent
 
             if (JsonParams.Has(p, "layout"))
             {
-                ApplyLayout(go, p["layout"] as JObject ?? throw new ArgumentException("layout must be an object."));
+                ApplyLayout(ChildContainer(go).gameObject, p["layout"] as JObject ?? throw new ArgumentException("layout must be an object."));
             }
         }
 
@@ -708,6 +712,81 @@ namespace MarcAguera.UnityUiAgent
             ApplySlider(go, p);
             ApplyInputField(go, p);
             ApplyDropdown(go, p);
+            ApplyScrollRect(go, p);
+        }
+
+        /// <summary>
+        /// Where children go: the Content of a ScrollRect, otherwise the object itself. Layout also goes to the Content.
+        /// </summary>
+        static Transform ChildContainer(GameObject go)
+        {
+            var scroll = go.GetComponent<ScrollRect>();
+            return scroll != null && scroll.content != null ? scroll.content.transform : go.transform;
+        }
+
+        /// <summary>
+        /// scrollrect: a ScrollRect with a Viewport (RectMask2D) and a Content that children are added to.
+        /// Vertical scrolling by default. horizontal and vertical can be changed later with update_ui_element.
+        /// </summary>
+        static void BuildScrollRect(GameObject go, RectTransform rect)
+        {
+            go.AddComponent<Image>();
+            var scroll = go.AddComponent<ScrollRect>();
+            rect.sizeDelta = new Vector2(400f, 300f);
+
+            var viewport = NewRegisteredChild("Viewport", go.transform, "UI Agent: create Viewport");
+            StretchWithOffsets(viewport, Vector2.zero, Vector2.zero);
+            viewport.AddComponent<RectMask2D>();
+
+            var content = NewRegisteredChild("Content", viewport.transform, "UI Agent: create Content");
+            var contentRect = (RectTransform)content.transform;
+            contentRect.pivot = new Vector2(0f, 1f);
+            contentRect.anchorMin = new Vector2(0f, 1f);
+            contentRect.anchorMax = new Vector2(1f, 1f);
+            contentRect.sizeDelta = Vector2.zero;
+            content.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            scroll.viewport = (RectTransform)viewport.transform;
+            scroll.content = contentRect;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+        }
+
+        /// <summary>
+        /// horizontal / vertical: the scrolling axis hugs the start (left/top) and grows with its children
+        /// (ContentSizeFitter); the other axis stretches to the viewport.
+        /// </summary>
+        static void ApplyScrollRect(GameObject go, JObject p)
+        {
+            if (!JsonParams.Has(p, "horizontal") && !JsonParams.Has(p, "vertical"))
+            {
+                return;
+            }
+
+            var scroll = go.GetComponent<ScrollRect>();
+            if (scroll == null || scroll.content == null)
+            {
+                throw new ArgumentException($"'{go.name}' has no ScrollRect with a Content for horizontal or vertical. Use type scrollrect.");
+            }
+
+            var horizontal = JsonParams.Bool(p, "horizontal", scroll.horizontal);
+            var vertical = JsonParams.Bool(p, "vertical", scroll.vertical);
+            scroll.horizontal = horizontal;
+            scroll.vertical = vertical;
+
+            var content = scroll.content;
+            content.anchorMin = new Vector2(0f, vertical ? 1f : 0f);
+            content.anchorMax = new Vector2(horizontal ? 0f : 1f, 1f);
+            content.pivot = new Vector2(0f, 1f);
+
+            var fitter = content.GetComponent<ContentSizeFitter>();
+            if (fitter == null)
+            {
+                fitter = Undo.AddComponent<ContentSizeFitter>(content.gameObject);
+            }
+
+            fitter.horizontalFit = horizontal ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
+            fitter.verticalFit = vertical ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
         }
 
         static void ApplyInputField(GameObject go, JObject p)
