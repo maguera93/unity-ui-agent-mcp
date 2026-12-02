@@ -96,7 +96,7 @@ class LayoutOptions(BaseModel):
     )
 
     type: Literal["vertical", "horizontal", "grid", "none"] | None = Field(default=None, description="Layout group type. 'none' removes the group. Default vertical.")
-    spacing: float | None = Field(default=None, ge=0, description="vertical/horizontal: gap between children in pixels.")
+    spacing: float | None = Field(default=None, ge=0, description="Gap between children in pixels, for every group type (grid uses it on both axes). 0 or more.")
     padding: Annotated[list[float], Field(min_length=4, max_length=4)] | None = Field(default=None, description="[left, right, top, bottom] in pixels.")
     size_fit: Literal["none", "horizontal", "vertical", "both"] | None = Field(default=None, description="Grow the object with its children (ContentSizeFitter). Ignored on a scroll rect's Content.")
     child_alignment: ChildAlignment | None = Field(default=None, description="Where children sit inside the group.")
