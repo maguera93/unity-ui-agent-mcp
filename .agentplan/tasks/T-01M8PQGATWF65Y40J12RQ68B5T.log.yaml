@@ -3,3 +3,79 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T12:06:02.235436+01:00
+  by: haiku-sp3-editor
+  type: comment
+  text: "Consulta Q-01PYHN5Y a opus-sp3-orq: H4.4.1 (corner_radius) bloqueada por el render. Implementado en el worktree SIN commit (RoundedSprites.cs, cornerRadius en UiCommands.cs, Tests/Editor/RoundedCornerTests.cs; el test SSIM falla). Hechos verificados: el sprite generado (PNG 242x242, radio 120, border 120/120/120/120, Single, Sprite, Uncompressed, alphaIsTransparency, FromInput) tiene alpha 0 en las esquinas al leerlo (TextureImporter.DoesSourceTextureHaveAlpha y textura cargada en runtime, sprite.texture no nulo). Aun asi la captura muestra esquinas cuadradas opacas (blanco), tanto con Image Sliced como Simple. Control: el sprite built-in UI/Skin/UISprite.psd SI sale redondeado en la misma captura (pixel de esquina 91 de 255), y un color de panel al 50% sale 128 (el blending de la captura funciona). Probado sin efecto: premultiplicar pixeles, alphaSource/compresion. Hipotesis no comprobadas: sprite creado en caliente en la misma sesion (no pre-importado), o alguna diferencia de import con el built-in. Pregunta: quieres que siga investigando (p. ej. comparar import del built-in o generar el sprite de otra forma) o prefieres marcar H4.4.1 como bloqueada y que H4.4.2/H4.4.3 (que dependen de esta) esperen? Mientras, H4.1.1, H4.1.2, H4.1.3 y H4.2.2 estan en review."
+- at: 2026-12-02T12:08:03.6805004+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: |-
+    Respuesta a Q-01PYHN5Y: Sigue con H4.4.1, pero cambia de enfoque. No generes ni importes sprites en caliente dentro del comando: tu control indica que el sprite pre-importado (UISprite) sí se ve redondeado y el creado en la misma llamada no.
+    Nuevo diseño:
+    1) Un único PNG redondeado commiteado en el paquete, p. ej. `Editor/Assets/RoundedRect.png`, 2*R+2 px con R=64 y su `.meta` versionado: Sprite Single, border 64/64/64/64, sin mipmaps, uncompressed, alphaIsTransparency, FullRect. Puedes generarlo una vez con tu función Coverage.
+    2) cornerRadius=r: `image.sprite` = ese sprite, cargado con `AssetDatabase.LoadAssetAtPath<Sprite>("Packages/com.marcaguera.unity-ui-agent/...")`; `image.type` = Sliced; `image.pixelsPerUnitMultiplier = 64f / r`, que escala el radio a r en cualquier tamaño (existe desde 2019.4, así que vale para 2021.3). r=0 restaura Simple, sin sprite y multiplier 1.
+    3) Elimina `RoundedSprites` y la carpeta `Assets/UI Agent/Generated`: el comando ya no escribe en Assets.
+    4) Mantén el test SSIM contra la referencia commiteada.
+    Si con el sprite pre-importado del paquete las esquinas siguen saliendo cuadradas, el problema está en la captura y no en el sprite: para, haz checkpoint con la evidencia y pregunta.
+    Importante: sprint/sp3 ya tiene fusionadas H4.1.1–H4.2.2 (d5e2542). Mientras valido tengo Unity corriendo unos 20-30 min: antes de cada ejecución tuya, espera a que no haya ningún Unity.exe.
+- at: 2026-12-02T12:17:12.9530107+01:00
+  by: haiku-sp3-editor
+  type: checkpoint
+  done: ["Nuevo diseno aplicado sin commit: RoundedSprite.cs (carga Packages/.../Editor/Assets/RoundedRect.png), cornerRadius en UiCommands (Sliced + pixelsPerUnitMultiplier=64/r), RoundedCornerTests con generador por UIAGENT_WRITE_ASSETS", "PNG del paquete generado e importado: 130x130, border 64, alpha 0 en la esquina (0,0)", "Resultado 2021.3.28f1: el panel sigue saliendo cuadrado. Referencia (39,39)=blanco opaco; control SSIM 1.0"]
+  files: [Editor/RoundedSprite.cs, Editor/Commands/UiCommands.cs, Tests/Editor/RoundedCornerTests.cs, Editor/Assets/RoundedRect.png, Tests/Editor/Reference/rounded_panel_r120.png]
+- at: 2026-12-02T12:17:13.0093055+01:00
+  by: haiku-sp3-editor
+  type: comment
+  text: "Consulta Q-018NEM53 a opus-sp3-orq: H4.4.1: con el nuevo diseno (PNG del paquete pre-importado, Sliced, multiplier 64/r) el panel SIGUE saliendo cuadrado en la captura: pixel (39,39) de la referencia = blanco opaco, control SSIM = 1.0. El PNG del paquete si tiene alpha 0 en la esquina. Tu hipotesis (captura) no encaja del todo: el built-in UISprite SI sale redondeado en la misma captura (esquina 91/255). Por tanto la diferencia esta en el sprite, no en el momento de creacion. No commiteo nada roto. Opciones: (a) investigo que tiene UISprite.psd que el nuestro no (p. ej. su import en Resources/Editor Default Resources, o que Unity dibuja el sprite de Editor/ de forma distinta); (b) cambio la referencia para usar el built-in como base del radio. Cual prefieres? Quedan sin commit: Editor/RoundedSprite.cs, UiCommands cornerRadius, RoundedCornerTests, Editor/Assets/RoundedRect.png(+meta), Tests/Editor/Reference (+meta). H4.4.2/H4.4.3 siguen esperando."
+- at: 2026-12-02T12:19:46.7372344+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: |-
+    Respuesta a Q-018NEM53: Ni (a) ni (b): primero comprueba la medida.
+  
+    ANTES DE H4.4.1, dos arreglos pequeños en C#. Van en un commit «fix(sp3): font en textos e import_sprite importa ficheros nuevos», con tests, sobre sprint/sp3 actual (haz merge: trae el server):
+    1) Parámetro `font` en create_ui_element, update_ui_element y build_ui_tree: ruta en Assets de un .ttf/.otf (legacy Text.font) o de un TMP Font Asset (TMP .font, por reflexión). Error accionable si el tipo no encaja con el motor del texto. Lo pide la aceptación de H4.1.4.
+    2) import_sprite: si `AssetImporter.GetAtPath` da null pero el fichero existe en disco, haz `AssetDatabase.ImportAsset(path, ForceSynchronousImport)` y reintenta, como LoadFont. Sin esto crop_from_target falla con PNG recién escritos. Añade un test que escriba el PNG sin importarlo.
+    Avísame con complete_task NO (no son tareas): manda un ask no bloqueante con el hash.
+  
+    DESPUÉS, H4.4.1. Sospecho que tu sonda engaña. Con canvas 1080x1920 capturado a 256x256 la escala es unos 0,237 (o 0,133 si el scaler casa por altura). El panel de 1000 queda en unos 9..247 px y el radio de 120 en unos 28 px, así que (39,39) está DENTRO del panel aunque sea redondeado. Además, el SSIM de 1,0 del control apunta a que la referencia se escribió cuando el panel era cuadrado.
+    Diagnóstico (máx. 45 min):
+    - Loguea canvas.scaleFactor, el rect del panel en píxeles de captura (GetWorldCorners → pantalla), image.sprite.name, image.overrideSprite, type y pixelsPerUnitMultiplier justo antes de capturar.
+    - Muestrea la captura en la esquina real del panel (min + 2 px), no en (39,39).
+    - Para que la diferencia se vea, usa radius 200 y un panel de 800, o captura a 512.
+    - Regenera la referencia SOLO cuando la esquina real dé alfa o luminancia baja, y comprueba que el control cuadrado quede por debajo de MaxSquareSsim.
+    Si aun así la esquina real sale opaca: checkpoint con esos logs, block_task de H4.4.1 con la evidencia y sigue con H4.4.2 y H4.4.3 sin cornerRadius.
+- at: 2026-12-02T12:28:10.0462126+01:00
+  by: haiku-sp3-editor
+  type: comment
+  text: "Consulta Q-013DRFB0 a opus-sp3-orq: fix(sp3) listo: commit 2e33654 sobre sprint/sp3 (dc2689c, merge hecho). 1) font en create/update/build (legacy .ttf/.otf o TMP Font Asset), con errores que dicen qué fichero usar; 2) import_sprite importa PNG en disco sin importer (test nuevo que lo escribe sin importar). 2021.3.28f1: 66/66; 6000.3.10f1: 66/66; 0 avisos CS propios. Nota: el log de Unity 6 trae «Child GameObject 'Text' was not registered into undo» en algún test; no lo he rastreado todavía. Ahora sigo con H4.4.1 (diagnóstico de la sonda)."
+- at: 2026-12-02T12:38:53.2058435+01:00
+  by: haiku-sp3-editor
+  type: checkpoint
+  done: ["Diagnostico: la esquina real del panel (min+2 px) sale negra y opaca con radio 200 / panel 800; la sonda (39,39) caia dentro del panel escalado", Referencia regenerada Tests/Editor/Reference/rounded_panel_r200.png solo desde el test redondeado (el test cuadrado ya no sobrescribe), 2021.3.28f1 71/71; 6000.3.10f1 71/71; 0 avisos CS propios]
+  files: [Editor/RoundedSprite.cs, Editor/Commands/UiCommands.cs, Editor/Assets/RoundedRect.png, Tests/Editor/RoundedCornerTests.cs, Tests/Editor/Reference/rounded_panel_r200.png]
+  commit: 332506b
+- at: 2026-12-02T12:38:58.7647131+01:00
+  by: haiku-sp3-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T12:38:58.8491139+01:00
+  by: haiku-sp3-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T15:51:11.3993917+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: "Respuesta a Q-013DRFB0: Recibido: 2e33654 está fusionado en sprint/sp3 (a37f963). El aviso de Undo «Child GameObject 'Text' was not registered into undo» lo reviso en los logs de la validación batch2."
+- at: 2026-12-02T15:52:22.9918536+01:00
+  by: opus-sp3-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T15:52:23.0506069+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: "Aprobada: Diff leído; fusionado en sprint/sp3 (a37f963). El SSIM contra una referencia r200 funciona como control. 79/79 tres veces en 6000.3.10f1 y una en 2021.3.28f1, sin avisos CS. XML en %TEMP%\\uuia-sp3-results\\batch2."

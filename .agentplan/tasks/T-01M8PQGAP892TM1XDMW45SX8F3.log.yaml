@@ -3,3 +3,28 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T10:57:49.1258267+01:00
+  by: haiku-sp3-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T11:05:40.7498458+01:00
+  by: haiku-sp3-editor
+  type: checkpoint
+  done: ["Editor/TextComponents.cs: textEngine auto|tmp|legacy para create_ui_element (text y label de button) y update/hierarchy", TMP por reflexion (sin referencia al asmdef de TMP) para que compile sin TextMeshPro, "Tests/Editor/TextEngineTests.cs: 6 tests", "2021.3.28f1: 49/49; 6000.3.10f1: 49/49; 0 avisos CS propios"]
+  files: [Editor/TextComponents.cs, Editor/Commands/UiCommands.cs, Editor/Commands/HierarchyCommands.cs, Tests/Editor/TextEngineTests.cs]
+  commit: 58324ee
+- at: 2026-12-02T11:05:40.8084699+01:00
+  by: haiku-sp3-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T12:14:47.8915347+01:00
+  by: opus-sp3-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T12:14:48.0117295+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: "Aprobada: Diff leído: TMP por reflexión, con Undo cubierto por RegisterFullObjectHierarchyUndo. 60/60 tres veces en 6000.3.10f1 y una en 2021.3.28f1 (batch1)."

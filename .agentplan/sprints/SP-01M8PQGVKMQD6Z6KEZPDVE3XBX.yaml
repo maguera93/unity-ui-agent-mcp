@@ -1,10 +1,33 @@
 id: SP-01M8PQGVKMQD6Z6KEZPDVE3XBX
 key: SP3
 title: Sprint 3 · Fidelidad visual
-status: planned
+status: closed
 goal: |-
   Historias E4 (H4.1–H4.4): TextMeshPro, sprites 9-slice, recortes del mockup, esquinas y sombras. Tareas con tag sprint-3.
 exit:
   - TMP, import_sprite, crop_from_target, corner_radius, outline y shadow funcionan
+tasks: [T-01M8PQGAP8MKC63RXWC4Q7QRDB, T-01M8PQGAP892TM1XDMW45SX8F3, T-01M8PQGAP8DAS2JGKX0NQ0F9C8, T-01M8PQGAR5X7EBV9NEERNMDWNC, T-01M8PQGAR5R4375MF1Z7F18RG8, T-01M8PQGASKRVP03WGMWZSRJMM3, T-01M8PQGASKF12C814S8XYKHASB, T-01M8PQGATWF65Y40J12RQ68B5T, T-01M8PQGATWVC9J85WPNSVMJCM8, T-01M8PQGATWWS5VN7FBRD4T8Z9Y, T-01M8PTX75PZPMXC7PGTWRRA0W9, T-01M8PTX776PYNRZD10RJ4EPNSX]
+report: |-
+  Sprint SP3 · Sprint 3 · Fidelidad visual cerrado.
+  objetivo: Historias E4 (H4.1–H4.4): TextMeshPro, sprites 9-slice, recortes del mockup, esquinas y sombras. Tareas con tag sprint-3.
+  criterios de cierre:
+    - TMP, import_sprite, crop_from_target, corner_radius, outline y shadow funcionan
+  hecho (12):
+    - T-01Q7QRDB · H4.1.1 · done · haiku-sp3-editor
+    - T-015SX8F3 · H4.1.2 · done · haiku-sp3-editor
+    - T-01Q0F9C8 · H4.1.3 · done · haiku-sp3-editor
+    - T-01NMDWNC · H4.2.1 · done · haiku-sp3-server
+    - T-01F18RG8 · H4.2.2 · done · haiku-sp3-editor
+    - T-01SRJMM3 · H4.3.1 · done · haiku-sp3-server
+    - T-01YKHASB · H4.3.2 · done · haiku-sp3-server
+    - T-01Q68B5T · H4.4.1 · done · haiku-sp3-editor
+    - T-01VMJCM8 · H4.4.2 · done · haiku-sp3-editor
+    - T-014T8Z9Y · H4.4.3 · done · haiku-sp3-editor
+    - T-01RRA0W9 · H4.1.4 · done · haiku-sp3-server
+    - T-014EPNSX · H4.4.4 · done · haiku-sp3-server
+  arrastrado (0):
 created_by: opus-planner-1
 created_at: 2026-11-30T18:19:57.0443568+01:00
+started_at: 2026-12-02T10:19:03.1851332+01:00
+closed_at: 2026-12-02T17:47:48.1727859+01:00
+closed_by: user

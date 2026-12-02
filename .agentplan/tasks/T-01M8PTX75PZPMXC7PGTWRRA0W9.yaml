@@ -2,7 +2,7 @@ id: T-01M8PTX75PZPMXC7PGTWRRA0W9
 key: H4.1.4
 story: S-01M8PQEE5HBPYX8WY2WCAPB6BS
 title: Exponer TMP y la importación de fuentes en las tools Python
-status: approved
+status: done
 priority: 1
 depends_on:
   - id: T-01M8PQGAP892TM1XDMW45SX8F3
@@ -15,5 +15,16 @@ acceptance:
   - create_ui_element, update_ui_element y build_ui_tree aceptan los campos de texto TMP (fuente, tamaño, estilo)
   - Hay una tool para importar una fuente y generar su Font Asset
   - Tests con el bridge falso
+assignee: haiku-sp3-server
+result:
+  commit: 02eb648f0408cb296726f189296b203da64a2f58
+  notes: "Rehecha por alcance: añadido font (str) a create_ui_element, update_ui_element y UiNode. Se envía tal cual al bridge como \"font\" (.ttf/.otf en Assets/ para legacy, '<name> SDF.asset' para tmp). Tests en tests/test_text_tmp.py. Ruff y pytest en verde. Riesgos: el servidor no valida la extensión ni la ruta, lo hace el bridge; no verificado contra Unity. Commit 02eb648 contiene solo font; textEngine y el resto ya estaban en fe29d6b."
+  usage:
+    duration_min: 2
+    review_min: 9
+    mcp_calls: 6
+    mcp_chars: 1928
+    attempts: 2
 created_by: planner
 created_at: 2026-11-30T19:19:07.8308094+01:00
+completed_at: 2026-12-02T15:51:04.7120435+01:00

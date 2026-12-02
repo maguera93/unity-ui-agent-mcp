@@ -192,6 +192,8 @@ namespace MarcAguera.UnityUiAgent
 
             var name = JsonParams.String(p, "name", char.ToUpperInvariant(type[0]) + type.Substring(1));
             var go = NewUiObject(name, parent);
+            // Register right away: if anything below throws, the revert must remove this object too.
+            Undo.RegisterCreatedObjectUndo(go, $"UI Agent: create {name}");
             var rect = (RectTransform)go.transform;
 
             switch (type)
@@ -207,7 +209,7 @@ namespace MarcAguera.UnityUiAgent
                     break;
 
                 case "text":
-                    AddText(go, "New Text");
+                    TextComponents.Create(go, "New Text", TextComponents.EngineOf(p));
                     rect.sizeDelta = new Vector2(400f, 80f);
                     break;
 
@@ -217,7 +219,8 @@ namespace MarcAguera.UnityUiAgent
                     rect.sizeDelta = new Vector2(400f, 120f);
 
                     var label = NewUiObject("Label", go.transform);
-                    AddText(label, "Button");
+                    Undo.RegisterCreatedObjectUndo(label, "UI Agent: create Label");
+                    TextComponents.Create(label, "Button", TextComponents.EngineOf(p));
                     Stretch((RectTransform)label.transform);
                     break;
 
@@ -226,9 +229,6 @@ namespace MarcAguera.UnityUiAgent
                     break;
             }
 
-            // Register before applying properties: ApplyContent may add components with Undo
-            // (layout groups), and if it throws, the half-built object must still be undoable.
-            Undo.RegisterCreatedObjectUndo(go, $"UI Agent: create {name}");
 
             ApplyRect(rect, p);
             ApplyContent(go, p);
@@ -360,28 +360,6 @@ namespace MarcAguera.UnityUiAgent
             }
         }
 
-        static Text AddText(GameObject go, string value)
-        {
-            var text = go.AddComponent<Text>();
-            text.font = DefaultFont();
-            text.text = value;
-            text.fontSize = 36;
-            text.color = new Color(0.12f, 0.12f, 0.12f, 1f);
-            text.alignment = TextAnchor.MiddleCenter;
-            text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            text.verticalOverflow = VerticalWrapMode.Truncate;
-            return text;
-        }
-
-        static Font DefaultFont()
-        {
-#if UNITY_2022_2_OR_NEWER
-            return Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-#else
-            return Resources.GetBuiltinResource<Font>("Arial.ttf");
-#endif
-        }
-
         static void Stretch(RectTransform rect)
         {
             rect.anchorMin = Vector2.zero;
@@ -417,6 +395,7 @@ namespace MarcAguera.UnityUiAgent
 
         static void ApplyContent(GameObject go, JObject p)
         {
+            ApplyEffects(go, p);
             if (JsonParams.Has(p, "color"))
             {
                 var graphic = go.GetComponent<Graphic>();
@@ -426,6 +405,51 @@ namespace MarcAguera.UnityUiAgent
                 }
 
                 graphic.color = JsonParams.Color(JsonParams.String(p, "color"));
+            }
+
+            if (JsonParams.Has(p, "preserveAspect"))
+            {
+                // Keeps the sprite's shape when the rect is not the sprite's proportion. Only meaningful on an Image.
+                var aspect = go.GetComponent<Image>();
+                if (aspect == null)
+                {
+                    throw new ArgumentException($"'{go.name}' has no Image for preserveAspect. Use type image or panel (text has no sprite to keep the proportion of).");
+                }
+
+                aspect.preserveAspect = JsonParams.Bool(p, "preserveAspect", false);
+            }
+            if (JsonParams.Has(p, "cornerRadius"))
+            {
+                if (JsonParams.Has(p, "sprite"))
+                {
+                    throw new ArgumentException($"'{go.name}': pass either sprite or cornerRadius, not both.");
+                }
+
+                var rounded = go.GetComponent<Image>();
+                if (rounded == null)
+                {
+                    throw new ArgumentException($"'{go.name}' has no Image for cornerRadius. Use type panel, image or button.");
+                }
+
+                var radius = JsonParams.Int(p, "cornerRadius", 0);
+                if (radius < 0)
+                {
+                    throw new ArgumentException($"cornerRadius must be 0 or a positive number of pixels, got {radius}.");
+                }
+
+                if (radius == 0)
+                {
+                    rounded.sprite = null;
+                    rounded.type = Image.Type.Simple;
+                    rounded.pixelsPerUnitMultiplier = 1f;
+                }
+                else
+                {
+                    // The package sprite has a 64 px corner; a multiplier of 64 / r makes the visible corner r pixels.
+                    rounded.sprite = RoundedSprite.Load();
+                    rounded.type = Image.Type.Sliced;
+                    rounded.pixelsPerUnitMultiplier = RoundedSprite.BaseRadius / (float)radius;
+                }
             }
 
             if (JsonParams.Has(p, "sprite"))
@@ -449,48 +473,18 @@ namespace MarcAguera.UnityUiAgent
                 image.type = sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
             }
 
-            // Text properties apply to the object's own Text or, for buttons, to the label inside.
-            var text = go.GetComponent<Text>();
-            if (text == null)
-            {
-                text = go.GetComponentInChildren<Text>(true);
-            }
+            // Text properties apply to the object's own text or, for buttons, to the label inside.
+            var text = TextComponents.Find(go, includeChildren: true);
 
-            var wantsText = new[] { "text", "fontSize", "textColor", "alignment", "fontStyle" }.Any(k => JsonParams.Has(p, k));
+            var wantsText = new[] { "text", "fontSize", "textColor", "alignment", "fontStyle", "font" }.Any(k => JsonParams.Has(p, k));
             if (wantsText && text == null)
             {
                 throw new ArgumentException($"'{go.name}' has no Text component.");
             }
 
-            if (JsonParams.Has(p, "text")) text.text = JsonParams.String(p, "text");
-            if (JsonParams.Has(p, "fontSize")) text.fontSize = JsonParams.Int(p, "fontSize", text.fontSize);
-            if (JsonParams.Has(p, "textColor")) text.color = JsonParams.Color(JsonParams.String(p, "textColor"));
-
-            if (JsonParams.Has(p, "alignment"))
+            if (text != null)
             {
-                var value = JsonParams.String(p, "alignment").Replace("-", "").Replace("_", "");
-                if (string.Equals(value, "center", StringComparison.OrdinalIgnoreCase))
-                {
-                    value = "MiddleCenter";
-                }
-
-                if (!Enum.TryParse(value, true, out TextAnchor anchor))
-                {
-                    throw new ArgumentException($"Unknown alignment '{value}'. Use values like upper-left, middle-center or lower-right.");
-                }
-
-                text.alignment = anchor;
-            }
-
-            if (JsonParams.Has(p, "fontStyle"))
-            {
-                var value = JsonParams.String(p, "fontStyle").Replace("-", "").Replace("_", "");
-                if (!Enum.TryParse(value, true, out FontStyle style))
-                {
-                    throw new ArgumentException($"Unknown fontStyle '{value}'. Use normal, bold, italic or bold-and-italic.");
-                }
-
-                text.fontStyle = style;
+                TextComponents.Apply(text, p);
             }
 
             if (JsonParams.Has(p, "layout"))
@@ -499,6 +493,78 @@ namespace MarcAguera.UnityUiAgent
             }
         }
 
+        /// <summary>
+        /// outline and shadow: {"color": "#000000", "distance": [2, -2]} adds or updates the component on a
+        /// graphic (Image or Text); false removes it. Only the exact type is matched, because Outline derives from Shadow.
+        /// </summary>
+        static void ApplyEffects(GameObject go, JObject p)
+        {
+            if (JsonParams.Has(p, "outline"))
+            {
+                ApplyEffect<Outline>(go, p["outline"], "outline");
+            }
+
+            if (JsonParams.Has(p, "shadow"))
+            {
+                ApplyEffect<Shadow>(go, p["shadow"], "shadow");
+            }
+        }
+
+        static void ApplyEffect<T>(GameObject go, JToken value, string name) where T : Shadow
+        {
+            var existing = ExactComponent<T>(go);
+
+            if (value.Type == JTokenType.Boolean)
+            {
+                if (!(bool)value && existing != null)
+                {
+                    Undo.DestroyObjectImmediate(existing);
+                }
+
+                return;
+            }
+
+            if (go.GetComponent<Graphic>() == null)
+            {
+                throw new ArgumentException($"'{go.name}' has no Graphic for {name}. Use type panel, image, text or button.");
+            }
+
+            if (!(value is JObject options))
+            {
+                throw new ArgumentException($"{name} must be an object like {{\"color\": \"#000000\", \"distance\": [2, -2]}}, or false to remove it.");
+            }
+
+            var effect = existing;
+            if (effect == null)
+            {
+                effect = Undo.AddComponent<T>(go);
+            }
+
+            if (JsonParams.Has(options, "color"))
+            {
+                effect.effectColor = JsonParams.Color(JsonParams.String(options, "color"));
+            }
+
+            if (JsonParams.Has(options, "distance"))
+            {
+                effect.effectDistance = JsonParams.Vector2(options["distance"]);
+            }
+
+            effect.useGraphicAlpha = JsonParams.Bool(options, "useGraphicAlpha", true);
+        }
+
+        static T ExactComponent<T>(GameObject go) where T : Shadow
+        {
+            foreach (var component in go.GetComponents<T>())
+            {
+                if (component.GetType() == typeof(T))
+                {
+                    return component;
+                }
+            }
+
+            return null;
+        }
         /// <summary>
         /// Adds or replaces a layout group: {"type": "vertical" | "horizontal" | "none",
         /// "spacing": 20, "padding": [left, right, top, bottom], "childAlignment": "upper-center"}.

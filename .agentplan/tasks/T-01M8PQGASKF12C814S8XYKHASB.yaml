@@ -2,7 +2,7 @@ id: T-01M8PQGASKF12C814S8XYKHASB
 key: H4.3.2
 story: S-01M8PQEE87K2Z62A9XH7F81BK2
 title: Importar el recorte como Sprite en Assets/
-status: approved
+status: done
 priority: 1
 depends_on:
   - id: T-01M8PQGASKRVP03WGMWZSRJMM3
@@ -13,5 +13,16 @@ tags: [sprint-3]
 files_hint: [Server~/src/unity_ui_agent_mcp/server.py, "Server~/tests/**"]
 spec: |-
   crop_from_target escribe el PNG recortado en Assets/ y llama al comando de importación de sprites de H4.2.
+assignee: haiku-sp3-server
+result:
+  commit: 2494cc0fd6207e710da7ea3ffd4898d4dcd6a1ff
+  notes: "crop_from_target ahora escribe el recorte en output_path, que debe ser un .png dentro de una carpeta Assets (ruta absoluta), deriva la ruta Assets/... y llama a import_sprite con pixels_per_unit (100) y border opcional. Rechaza fuera de Assets antes de escribir. Devuelve file, assetPath, x, y, width, height y sprite. Tests en tests/test_crop.py; ruff y pytest en verde (72). Riesgos: la ruta Assets/ se deduce de la ruta absoluta (el servidor no conoce la carpeta del proyecto); si hay dos carpetas llamadas Assets en la ruta se usa la última; no verificado contra Unity; si import_sprite falla, el PNG ya queda escrito en disco."
+  usage:
+    duration_min: 3
+    review_min: 1
+    mcp_calls: 1
+    mcp_chars: 58
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:39.8282883+01:00
+completed_at: 2026-12-02T12:18:51.5419099+01:00

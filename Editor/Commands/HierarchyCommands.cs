@@ -80,12 +80,10 @@ namespace MarcAguera.UnityUiAgent
                 node["color"] = JsonParams.ToHex(graphic.color);
             }
 
-            var text = go.GetComponent<Text>();
+            var text = TextComponents.Find(go, includeChildren: false);
             if (text != null)
             {
-                node["text"] = text.text;
-                node["fontSize"] = text.fontSize;
-                node["alignment"] = text.alignment.ToString();
+                TextComponents.Describe(text, node);
             }
 
             var image = go.GetComponent<Image>();

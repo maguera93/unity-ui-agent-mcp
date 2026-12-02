@@ -2,7 +2,7 @@ id: T-01M8PQGATWF65Y40J12RQ68B5T
 key: H4.4.1
 story: S-01M8PQEE9A5N6W06E1HCVS57YF
 title: Generar sprites redondeados para corner_radius
-status: approved
+status: done
 priority: 1
 depends_on:
   - id: T-01M8PQGAP892TM1XDMW45SX8F3
@@ -11,5 +11,16 @@ tags: [sprint-3]
 files_hint: [Editor/Commands/UiCommands.cs, "Tests/Editor/**"]
 acceptance:
   - "Un panel con corner_radius renderiza esquinas redondeadas: la captura supera un SSIM fijado contra una captura de referencia commiteada (test EditMode)"
+assignee: haiku-sp3-editor
+result:
+  commit: 332506b
+  notes: "corner_radius: un PNG del paquete (Editor/Assets/RoundedRect.png, esquina 64 px, 9-slice) para cualquier radio: Sliced y pixelsPerUnitMultiplier = 64/r; r=0 vuelve a Simple. Sin escritura en Assets en tiempo de comando. Diagnostico: la sonda antigua (39,39) estaba dentro del panel escalado; la esquina real (min+2 px, panel 800 con radio 200) sale negra y opaca; el control cuadrado sale blanco, SSIM 1.0. Riesgos: (1) el sprite vive en Editor/, asi que en un build no esta: un panel con cornerRadius no tendra sprite en el jugador; (2) la referencia depende del tamano de captura y del canvas; (3) corregido un bug donde el test cuadrado sobrescribia la referencia. Verificado: 2021.3.28f1 71/71, 6000.3.10f1 71/71, 0 avisos CS propios. Aviso sin rastrear: el log de Unity 6 trae «Child GameObject 'Text' was not registered into undo system»."
+  usage:
+    duration_min: 0
+    review_min: 193
+    mcp_calls: 1
+    mcp_chars: 58
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:39.8682476+01:00
+completed_at: 2026-12-02T15:52:22.9907996+01:00

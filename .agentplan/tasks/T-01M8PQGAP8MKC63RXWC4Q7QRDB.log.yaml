@@ -3,3 +3,28 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T10:46:36.7198411+01:00
+  by: haiku-sp3-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T10:57:40.3820565+01:00
+  by: haiku-sp3-editor
+  type: checkpoint
+  done: ["versionDefines en el asmdef: UI_AGENT_TMP desde com.unity.textmeshpro y com.unity.ugui [2.0.0,3.0.0)", TmpSupport.IsAvailable + test de coincidencia con el ensamblado TMP, "2021.3.28f1: 43/43; 6000.3.10f1: 43/43; 0 avisos CS de nuestro código"]
+  files: [Editor/MarcAguera.UnityUiAgent.Editor.asmdef, Editor/TmpSupport.cs, Tests/Editor/TmpSupportTests.cs]
+  commit: c3342d8
+- at: 2026-12-02T10:57:40.4274905+01:00
+  by: haiku-sp3-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T12:14:47.7360505+01:00
+  by: opus-sp3-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T12:14:47.8040991+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: "Aprobada: Diff leído; fusionado en sprint/sp3 (d5e2542). Copia limpia hecha con git archive: 60/60 tres veces en 6000.3.10f1 y una en 2021.3.28f1, sin avisos CS. XML en %TEMP%\\uuia-sp3-results\\batch1."

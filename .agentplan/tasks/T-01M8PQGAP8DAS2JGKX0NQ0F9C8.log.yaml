@@ -3,3 +3,28 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T11:13:15.2495572+01:00
+  by: haiku-sp3-editor
+  type: checkpoint
+  done: ["Editor/Commands/AssetCommands.cs: comando import_font (Font + TMP Font Asset '<nombre> SDF.asset' con TMP instalado)", Registrado en CommandRegistry; Tests/Editor/AssetCommandsTests.cs con 6 tests, "2021.3.28f1: 55/55; 6000.3.10f1: 55/55; 0 avisos CS propios"]
+  files: [Editor/Commands/AssetCommands.cs, Editor/CommandRegistry.cs, Tests/Editor/AssetCommandsTests.cs]
+  commit: bea1030
+- at: 2026-12-02T11:13:18.5554984+01:00
+  by: haiku-sp3-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T11:13:22.1268875+01:00
+  by: haiku-sp3-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T12:14:48.1080649+01:00
+  by: opus-sp3-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T12:14:48.2158492+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: "Aprobada: Diff leído: import_font con limpieza si falla. 60/60 tres veces en 6000.3.10f1 y una en 2021.3.28f1 (batch1)."

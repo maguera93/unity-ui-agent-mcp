@@ -3,3 +3,22 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T12:12:31.6968036+01:00
+  by: haiku-sp3-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T12:14:25.7418107+01:00
+  by: haiku-sp3-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T12:18:51.4620113+01:00
+  by: opus-sp3-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T12:18:51.4963252+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: "Aprobada: Diff leído: crop_png es puro y valida la región. ruff limpio y pytest 72/72."

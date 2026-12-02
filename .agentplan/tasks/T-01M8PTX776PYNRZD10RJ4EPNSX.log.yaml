@@ -3,3 +3,22 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T15:49:47.6108675+01:00
+  by: haiku-sp3-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T15:49:51.4615607+01:00
+  by: haiku-sp3-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T15:51:05.1890127+01:00
+  by: opus-sp3-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T15:51:05.3364638+01:00
+  by: opus-sp3-orq
+  type: comment
+  text: "Aprobada: Diff leído: los nombres camelCase coinciden con ApplyContent y ApplyEffects del C#. ruff limpio y pytest 85/85."

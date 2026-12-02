@@ -12,3 +12,7 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# Unity creates these when it imports the package; scripts/ holds only PowerShell tools
+/scripts.meta
+/scripts/*.meta
