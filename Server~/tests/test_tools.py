@@ -661,3 +661,72 @@ def test_layout_options_reject_unknown_key_and_bad_values() -> None:
         server.LayoutOptions(child_alignment="top-middle")  # type: ignore[arg-type]
     with pytest.raises(pydantic.ValidationError):
         server.LayoutOptions(size_fit="diagonal")  # type: ignore[arg-type]
+
+
+def test_create_ui_element_sends_layout_element_and_aspect_ratio_in_camel_case(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Card"})
+
+    asyncio.run(
+        server.create_ui_element(
+            type="panel", name="Card",
+            layout_element=server.LayoutElementOptions(min_width=100.0, flexible_width=1.0, ignore_layout=False),
+            aspect_ratio_fitter=server.AspectRatioOptions(mode="envelope-parent", ratio=1.5),
+        )
+    )
+
+    assert _sent(fake_bridge) == (
+        "create_ui_element",
+        {
+            "type": "panel", "name": "Card",
+            "layoutElement": {"minWidth": 100.0, "flexibleWidth": 1.0, "ignoreLayout": False},
+            "aspectRatioFitter": {"mode": "envelope-parent", "ratio": 1.5},
+        },
+    )
+
+
+def test_update_ui_element_removes_components_with_false_and_sets_mask(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Card"})
+
+    asyncio.run(
+        server.update_ui_element(
+            path="Canvas/Card", layout_element=False, aspect_ratio_fitter=False, rect_mask_2d=True,
+        )
+    )
+
+    assert _sent(fake_bridge) == (
+        "update_ui_element",
+        {"path": "Canvas/Card", "layoutElement": False, "aspectRatioFitter": False, "rectMask2D": True},
+    )
+
+
+def test_create_ui_element_sends_rect_mask_false(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Frame"})
+
+    asyncio.run(server.create_ui_element(type="panel", name="Frame", rect_mask_2d=False))
+
+    assert _sent(fake_bridge) == ("create_ui_element", {"type": "panel", "name": "Frame", "rectMask2D": False})
+
+
+def test_build_ui_tree_sends_component_keys_in_camel_case(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"created": []})
+
+    root = server.UiNode(
+        type="panel", name="Frame", rect_mask_2d=True,
+        children=[server.UiNode(type="image", name="Icon", layout_element=server.LayoutElementOptions(preferred_width=64.0))],
+    )
+    asyncio.run(server.build_ui_tree(root=root))
+
+    _, params = _sent(fake_bridge)
+    assert params["root"]["rectMask2D"] is True
+    assert params["root"]["children"][0]["layoutElement"] == {"preferredWidth": 64.0}
+
+
+def test_layout_component_models_reject_bad_values() -> None:
+    with pytest.raises(pydantic.ValidationError):
+        server.LayoutElementOptions(min_width=-1.0)
+    with pytest.raises(pydantic.ValidationError):
+        server.LayoutElementOptions.model_validate({"minWidthTypo": 1})
+    with pytest.raises(pydantic.ValidationError):
+        server.AspectRatioOptions(mode="stretchy")  # type: ignore[arg-type]
+    with pytest.raises(pydantic.ValidationError):
+        server.AspectRatioOptions(ratio=0.0)

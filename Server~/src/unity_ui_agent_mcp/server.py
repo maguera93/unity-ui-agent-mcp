@@ -95,7 +95,7 @@ class LayoutOptions(BaseModel):
         extra="forbid",
     )
 
-    type: Literal["vertical", "horizontal", "grid", "none"] | None = Field(default=None, description="Layout group type. 'none' removes the group. Default vertical.")
+    type: Literal["vertical", "horizontal", "grid", "none"] | None = Field(default=None, description="Group type: vertical, horizontal, grid, or none to remove the group. Omit it to keep the object's current group: the other keys then change that group, and without a group only size_fit applies. Group keys on an object with no group are an error.")
     spacing: float | None = Field(default=None, ge=0, description="Gap between children in pixels, for every group type (grid uses it on both axes). 0 or more.")
     padding: Annotated[list[float], Field(min_length=4, max_length=4)] | None = Field(default=None, description="[left, right, top, bottom] in pixels.")
     size_fit: Literal["none", "horizontal", "vertical", "both"] | None = Field(default=None, description="Grow the object with its children (ContentSizeFitter). Ignored on a scroll rect's Content.")
@@ -112,6 +112,38 @@ class LayoutOptions(BaseModel):
         if self.cell_size is not None and (self.cell_size[0] <= 0 or self.cell_size[1] <= 0):
             raise ValueError("cell_size must be two positive numbers.")
         return self
+
+
+class LayoutElementOptions(BaseModel):
+    """A LayoutElement on one element: sizes in pixels (0 or more) and the ignoreLayout flag."""
+
+    model_config = ConfigDict(
+        alias_generator=AliasGenerator(serialization_alias=to_camel),
+        extra="forbid",
+    )
+
+    min_width: float | None = Field(default=None, ge=0, description="Smallest width the layout gives the element.")
+    min_height: float | None = Field(default=None, ge=0, description="Smallest height the layout gives the element.")
+    preferred_width: float | None = Field(default=None, ge=0, description="Width the layout tries to give the element.")
+    preferred_height: float | None = Field(default=None, ge=0, description="Height the layout tries to give the element.")
+    flexible_width: float | None = Field(default=None, ge=0, description="Share of spare width the element takes.")
+    flexible_height: float | None = Field(default=None, ge=0, description="Share of spare height the element takes.")
+    ignore_layout: bool | None = Field(default=None, description="The parent layout group ignores this element.")
+
+
+AspectMode = Literal["none", "width-controls-height", "height-controls-width", "fit-in-parent", "envelope-parent"]
+
+
+class AspectRatioOptions(BaseModel):
+    """An AspectRatioFitter on one element: a mode and a width/height ratio above 0."""
+
+    model_config = ConfigDict(
+        alias_generator=AliasGenerator(serialization_alias=to_camel),
+        extra="forbid",
+    )
+
+    mode: AspectMode = Field(default="none", description="How the ratio is kept inside the parent.")
+    ratio: float | None = Field(default=None, gt=0, description="Width divided by height, above 0.")
 
 
 class UiNode(BaseModel):
@@ -147,6 +179,9 @@ class UiNode(BaseModel):
     shadow: Effect | None = Field(default=None, description='Shadow {"color": "#00000080", "distance": [2, -2]}, or false to remove it.')
     preserve_aspect: bool | None = Field(default=None, description="Keep the sprite's proportions when the rect has another shape (images only).")
     layout: LayoutOptions | None = Field(default=None, description="Layout group or sizeFit: type vertical/horizontal/grid/none, spacing, padding, size_fit, child_alignment, cell_size, columns.")
+    layout_element: LayoutElementOptions | Literal[False] | None = Field(default=None, description='LayoutElement on this element, e.g. {"min_width": 100, "flexible_width": 1}, or false to remove it.')
+    aspect_ratio_fitter: AspectRatioOptions | Literal[False] | None = Field(default=None, description='AspectRatioFitter, e.g. {"mode": "envelope-parent", "ratio": 1.5}, or false to remove it.')
+    rect_mask_2d: bool | None = Field(default=None, serialization_alias="rectMask2D", description="true adds a RectMask2D that clips children to this rect; false removes it.")
     is_on: bool | None = Field(default=None, description="toggle only: initial on/off state.")
     min_value: float | None = Field(default=None, description="slider only: minimum value.")
     max_value: float | None = Field(default=None, description="slider only: maximum value.")
@@ -222,6 +257,9 @@ def _ui_params(
     alignment: str | None = None,
     font_style: str | None = None,
     layout: LayoutOptions | dict[str, Any] | None = None,
+    layout_element: LayoutElementOptions | Literal[False] | None = None,
+    aspect_ratio_fitter: AspectRatioOptions | Literal[False] | None = None,
+    rect_mask_2d: bool | None = None,
     text_engine: str | None = None,
     font: str | None = None,
     corner_radius: int | None = None,
@@ -247,6 +285,9 @@ def _ui_params(
         "alignment": alignment,
         "fontStyle": font_style,
         "layout": _layout_params(layout),
+        "layoutElement": _component_params(layout_element),
+        "aspectRatioFitter": _component_params(aspect_ratio_fitter),
+        "rectMask2D": rect_mask_2d,
         "textEngine": text_engine,
         "font": font,
         "cornerRadius": corner_radius,
@@ -266,6 +307,13 @@ def _ui_params(
         "vertical": vertical,
     }
     return {key: item for key, item in values.items() if item is not None}
+
+
+def _component_params(value: BaseModel | bool | None) -> dict[str, Any] | bool | None:
+    """A per-element component in camelCase (only the options that were set), or False/None as given."""
+    if isinstance(value, BaseModel):
+        return value.model_dump(by_alias=True, exclude_none=True)
+    return value
 
 
 def _layout_params(layout: LayoutOptions | dict[str, Any] | None) -> dict[str, Any] | None:
@@ -340,6 +388,9 @@ async def create_ui_element(
     selected_index: Annotated[int | None, Field(ge=0, description="dropdown only: index of the initially selected option.")] = None,
     horizontal: Annotated[bool | None, Field(description="scrollrect only: scroll horizontally.")] = None,
     vertical: Annotated[bool | None, Field(description="scrollrect only: scroll vertically.")] = None,
+    layout_element: Annotated[LayoutElementOptions | Literal[False] | None, Field(description='LayoutElement, e.g. {"min_width": 100, "flexible_width": 1}, or false to remove it.')] = None,
+    aspect_ratio_fitter: Annotated[AspectRatioOptions | Literal[False] | None, Field(description='AspectRatioFitter, e.g. {"mode": "envelope-parent", "ratio": 1.5}, or false to remove it.')] = None,
+    rect_mask_2d: Annotated[bool | None, Field(description="true adds a RectMask2D that clips children to this element; false removes it.")] = None,
 ) -> dict[str, Any]:
     """Create a uGUI element and return its path and RectTransform.
 
@@ -366,6 +417,7 @@ async def create_ui_element(
             is_on=is_on, min_value=min_value, max_value=max_value, value=value,
             whole_numbers=whole_numbers, placeholder=placeholder, character_limit=character_limit,
             options=options, selected_index=selected_index, horizontal=horizontal, vertical=vertical,
+            layout_element=layout_element, aspect_ratio_fitter=aspect_ratio_fitter, rect_mask_2d=rect_mask_2d,
         )
     )
     return await _call("create_ui_element", params)
@@ -433,6 +485,9 @@ async def update_ui_element(
     selected_index: Annotated[int | None, Field(ge=0, description="dropdown only: index of the selected option.")] = None,
     horizontal: Annotated[bool | None, Field(description="scrollrect only: scroll horizontally.")] = None,
     vertical: Annotated[bool | None, Field(description="scrollrect only: scroll vertically.")] = None,
+    layout_element: Annotated[LayoutElementOptions | Literal[False] | None, Field(description='LayoutElement, e.g. {"min_width": 100, "flexible_width": 1}, or false to remove it.')] = None,
+    aspect_ratio_fitter: Annotated[AspectRatioOptions | Literal[False] | None, Field(description='AspectRatioFitter, e.g. {"mode": "envelope-parent", "ratio": 1.5}, or false to remove it.')] = None,
+    rect_mask_2d: Annotated[bool | None, Field(description="true adds a RectMask2D that clips children to this element; false removes it.")] = None,
 ) -> dict[str, Any]:
     """Change an existing element: RectTransform, colour, sprite, text, layout group, name, parent, active state
     or the state of an interactive control (toggle on/off, slider value, input field placeholder and limit,
@@ -456,6 +511,7 @@ async def update_ui_element(
             is_on=is_on, min_value=min_value, max_value=max_value, value=value,
             whole_numbers=whole_numbers, placeholder=placeholder, character_limit=character_limit,
             options=options, selected_index=selected_index, horizontal=horizontal, vertical=vertical,
+            layout_element=layout_element, aspect_ratio_fitter=aspect_ratio_fitter, rect_mask_2d=rect_mask_2d,
         )
     )
     return await _call("update_ui_element", params)
