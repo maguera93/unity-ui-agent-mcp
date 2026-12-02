@@ -441,3 +441,105 @@ def test_ui_node_rejects_unknown_fields() -> None:
 def test_ui_node_rejects_unknown_anchor_preset() -> None:
     with pytest.raises(pydantic.ValidationError):
         server.UiNode(type="panel", anchor_preset="middle-somewhere")  # type: ignore[arg-type]
+
+
+def test_create_ui_element_sends_slider_and_toggle_options_in_camel_case(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Volume"})
+
+    asyncio.run(
+        server.create_ui_element(
+            type="slider", name="Volume", min_value=0.0, max_value=10.0, value=4.0, whole_numbers=True,
+        )
+    )
+    assert _sent(fake_bridge) == (
+        "create_ui_element",
+        {"type": "slider", "name": "Volume", "minValue": 0.0, "maxValue": 10.0, "value": 4.0, "wholeNumbers": True},
+    )
+
+
+def test_create_ui_element_keeps_false_toggle_state(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Music"})
+
+    asyncio.run(server.create_ui_element(type="toggle", name="Music", is_on=False))
+
+    assert _sent(fake_bridge) == ("create_ui_element", {"type": "toggle", "name": "Music", "isOn": False})
+
+
+def test_create_ui_element_sends_input_field_and_dropdown_options(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Name"})
+
+    asyncio.run(
+        server.create_ui_element(
+            type="inputfield", name="Name", placeholder="Your name", character_limit=0, text="",
+        )
+    )
+    assert _sent(fake_bridge) == (
+        "create_ui_element",
+        {"type": "inputfield", "name": "Name", "placeholder": "Your name", "characterLimit": 0, "text": ""},
+    )
+
+    fake_bridge.requests.clear()
+    asyncio.run(
+        server.create_ui_element(type="dropdown", name="Quality", options=["Low", "High"], selected_index=1)
+    )
+    assert _sent(fake_bridge) == (
+        "create_ui_element",
+        {"type": "dropdown", "name": "Quality", "options": ["Low", "High"], "selectedIndex": 1},
+    )
+
+
+def test_create_ui_element_sends_scroll_rect_axes(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/List"})
+
+    asyncio.run(server.create_ui_element(type="scrollrect", name="List", horizontal=False, vertical=True))
+
+    assert _sent(fake_bridge) == (
+        "create_ui_element",
+        {"type": "scrollrect", "name": "List", "horizontal": False, "vertical": True},
+    )
+
+
+def test_create_ui_element_rejects_input_field_with_tmp_engine(fake_bridge: FakeBridge) -> None:
+    with pytest.raises(ToolError, match="legacy"):
+        asyncio.run(server.create_ui_element(type="inputfield", text_engine="tmp"))
+    assert fake_bridge.requests == []
+
+
+def test_build_ui_tree_sends_interactive_controls_in_camel_case(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"created": []})
+
+    root = server.UiNode(
+        type="scrollrect",
+        name="Credits",
+        vertical=True,
+        horizontal=False,
+        children=[
+            server.UiNode(type="toggle", name="Fullscreen", is_on=True),
+            server.UiNode(type="dropdown", name="Quality", options=["Low", "High"], selected_index=0),
+            server.UiNode(type="slider", name="Volume", min_value=0.0, max_value=1.0, value=0.5),
+        ],
+    )
+    asyncio.run(server.build_ui_tree(root=root))
+
+    _, params = _sent(fake_bridge)
+    assert params["root"] == {
+        "type": "scrollrect",
+        "name": "Credits",
+        "vertical": True,
+        "horizontal": False,
+        "children": [
+            {"type": "toggle", "name": "Fullscreen", "isOn": True, "children": []},
+            {"type": "dropdown", "name": "Quality", "options": ["Low", "High"], "selectedIndex": 0, "children": []},
+            {"type": "slider", "name": "Volume", "minValue": 0.0, "maxValue": 1.0, "value": 0.5, "children": []},
+        ],
+    }
+
+
+def test_ui_node_rejects_input_field_with_tmp_engine() -> None:
+    with pytest.raises(pydantic.ValidationError):
+        server.UiNode(type="inputfield", text_engine="tmp")
+
+
+def test_ui_node_rejects_negative_character_limit() -> None:
+    with pytest.raises(pydantic.ValidationError):
+        server.UiNode(type="inputfield", character_limit=-1)
