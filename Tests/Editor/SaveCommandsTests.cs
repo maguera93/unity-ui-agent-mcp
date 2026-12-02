@@ -39,6 +39,11 @@ namespace MarcAguera.UnityUiAgent.Tests
         [TearDown]
         public void TearDown()
         {
+            if (PrefabStageUtility.GetCurrentPrefabStage() != null)
+            {
+                StageUtility.GoToMainStage();
+            }
+
             if (_root != null)
             {
                 UnityEngine.Object.DestroyImmediate(_root.transform.root.gameObject);
@@ -205,6 +210,48 @@ namespace MarcAguera.UnityUiAgent.Tests
             }));
 
             StringAssert.Contains("'Assets/DoesNotExist'", ex.Message);
+        }
+
+        [Test]
+        public void SaveAsPrefab_InPrefabMode_IsRejectedAndWritesNothing()
+        {
+            OpenPrefabStage();
+            var target = Folder + "/FromStage.prefab";
+
+            var ex = Assert.Throws<ArgumentException>(() => Exec("save_as_prefab", new JObject
+            {
+                ["path"] = "Canvas/Card",
+                ["prefabPath"] = target,
+            }));
+
+            StringAssert.Contains("Prefab Mode", ex.Message);
+            Assert.IsNull(AssetDatabase.LoadAssetAtPath<GameObject>(target), "no prefab is written");
+            Assert.IsFalse(System.IO.File.Exists(System.IO.Path.GetFullPath(target)), "no file is written on disk");
+        }
+
+        [Test]
+        public void SaveScene_InPrefabMode_IsRejectedAndWritesNothing()
+        {
+            OpenPrefabStage();
+            var target = Folder + "/FromStage.unity";
+
+            var ex = Assert.Throws<ArgumentException>(() => Exec("save_scene", new JObject { ["path"] = target }));
+
+            StringAssert.Contains("Prefab Mode", ex.Message);
+            Assert.IsNull(AssetDatabase.LoadAssetAtPath<SceneAsset>(target), "no scene is written");
+            Assert.IsFalse(System.IO.File.Exists(System.IO.Path.GetFullPath(target)), "no file is written on disk");
+        }
+
+        /// <summary>Saves a small prefab and opens it, so the commands run while a Prefab is open in Prefab Mode.</summary>
+        static void OpenPrefabStage()
+        {
+            var source = new GameObject("Stage", typeof(RectTransform), typeof(Image));
+            var stagePath = Folder + "/Stage.prefab";
+            PrefabUtility.SaveAsPrefabAsset(source, stagePath);
+            UnityEngine.Object.DestroyImmediate(source);
+
+            AssetDatabase.OpenAsset(AssetDatabase.LoadAssetAtPath<GameObject>(stagePath));
+            Assert.IsNotNull(PrefabStageUtility.GetCurrentPrefabStage(), "the prefab stage is open");
         }
 
         static JToken Exec(string command, JObject parameters)
