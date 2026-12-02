@@ -64,22 +64,62 @@ def test_crop_png_rejects_regions_outside_or_empty(x: int, y: int, width: int, h
         crop_png(_mockup(), x, y, width, height)
 
 
-def test_crop_from_target_writes_the_png_and_reports_the_region(tmp_path: Path, fake_bridge: FakeBridge) -> None:
+def _assets_dir(tmp_path: Path) -> Path:
+    folder = tmp_path / "MyGame" / "Assets" / "UI" / "Crops"
+    folder.mkdir(parents=True)
+    return folder
+
+
+def test_crop_from_target_writes_the_png_and_imports_it_as_a_sprite(tmp_path: Path, fake_bridge: FakeBridge) -> None:
     mockup = tmp_path / "menu.png"
     mockup.write_bytes(_mockup())
-    output = tmp_path / "icon.png"
+    output = _assets_dir(tmp_path) / "icon.png"
+    fake_bridge.respond_with(lambda command, params: {"sprite": params["path"], "sliced": False})
 
     result = asyncio.run(server.crop_from_target(reference_path=str(mockup), region=[1, 2, 3, 4], output_path=str(output)))
 
-    assert result == {"file": str(output), "x": 1, "y": 2, "width": 3, "height": 4}
     assert _decode(output.read_bytes()).shape == (4, 3, 4)
-    assert fake_bridge.requests == []
+    assert fake_bridge.requests == [("import_sprite", {"path": "Assets/UI/Crops/icon.png", "pixelsPerUnit": 100})]
+    assert result["assetPath"] == "Assets/UI/Crops/icon.png"
+    assert result["x"] == 1 and result["y"] == 2 and result["width"] == 3 and result["height"] == 4
+    assert result["sprite"] == {"sprite": "Assets/UI/Crops/icon.png", "sliced": False}
 
 
-def test_crop_from_target_accepts_the_object_region(tmp_path: Path) -> None:
+def test_crop_from_target_sends_border_and_pixels_per_unit(tmp_path: Path, fake_bridge: FakeBridge) -> None:
+    mockup = tmp_path / "menu.png"
+    mockup.write_bytes(_mockup())
+    output = _assets_dir(tmp_path) / "panel.png"
+    fake_bridge.respond_with(lambda command, params: {"sprite": params["path"]})
+
+    asyncio.run(
+        server.crop_from_target(
+            reference_path=str(mockup), region=[0, 0, 5, 5], output_path=str(output),
+            pixels_per_unit=50, border=[1, 1, 1, 1],
+        )
+    )
+
+    assert fake_bridge.requests == [
+        ("import_sprite", {"path": "Assets/UI/Crops/panel.png", "pixelsPerUnit": 50, "border": [1, 1, 1, 1]})
+    ]
+
+
+def test_crop_from_target_refuses_an_output_outside_assets(tmp_path: Path, fake_bridge: FakeBridge) -> None:
     mockup = tmp_path / "menu.png"
     mockup.write_bytes(_mockup())
     output = tmp_path / "icon.png"
+
+    with pytest.raises(ToolError, match="inside the project's Assets folder"):
+        asyncio.run(server.crop_from_target(reference_path=str(mockup), region=[0, 0, 2, 2], output_path=str(output)))
+
+    assert not output.exists()
+    assert fake_bridge.requests == []
+
+
+def test_crop_from_target_accepts_the_object_region(tmp_path: Path, fake_bridge: FakeBridge) -> None:
+    mockup = tmp_path / "menu.png"
+    mockup.write_bytes(_mockup())
+    output = _assets_dir(tmp_path) / "icon.png"
+    fake_bridge.respond_with(lambda command, params: {"sprite": params["path"]})
 
     asyncio.run(
         server.crop_from_target(
@@ -99,7 +139,7 @@ def test_crop_from_target_reports_a_region_outside_the_mockup(tmp_path: Path) ->
     with pytest.raises(ToolError, match="does not fit"):
         asyncio.run(
             server.crop_from_target(
-                reference_path=str(mockup), region=[9, 0, 5, 1], output_path=str(tmp_path / "x.png")
+                reference_path=str(mockup), region=[9, 0, 5, 1], output_path=str(_assets_dir(tmp_path) / "x.png")
             )
         )
 
@@ -108,6 +148,6 @@ def test_crop_from_target_reports_an_unreadable_mockup(tmp_path: Path) -> None:
     with pytest.raises(ToolError, match="Cannot read the mockup"):
         asyncio.run(
             server.crop_from_target(
-                reference_path=str(tmp_path / "missing.png"), region=[0, 0, 1, 1], output_path=str(tmp_path / "x.png")
+                reference_path=str(tmp_path / "missing.png"), region=[0, 0, 1, 1], output_path=str(_assets_dir(tmp_path) / "x.png")
             )
         )

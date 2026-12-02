@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -430,12 +431,18 @@ def _region_list(region: list[int] | RegionBox) -> list[int]:
 async def crop_from_target(
     reference_path: Annotated[str, Field(description="Absolute path of the mockup on disk (PNG or JPG), the same image given to set_target_design.")],
     region: Annotated[CropRegion, Field(description="Rectangle to cut out, [x, y, width, height] or {x, y, width, height}, in pixels of the mockup, origin top-left.")],
-    output_path: Annotated[str, Field(description="Absolute path of the PNG to write. Its folder must exist.")],
+    output_path: Annotated[str, Field(description="Absolute path of the PNG to write inside the Unity project's Assets folder, e.g. 'D:/Game/Assets/UI/Crops/icon.png'. Its folder must exist.")],
+    pixels_per_unit: Annotated[int, Field(ge=1, description="Sprite Pixels Per Unit of the imported sprite.")] = 100,
+    border: Annotated[Vec4 | None, Field(description="Nine-slice borders in pixels: [left, bottom, right, top]. Omit for a plain sprite.")] = None,
 ) -> dict[str, Any]:
-    """Cut a rectangle out of the mockup and save it as a PNG (for example an icon or a texture).
+    """Cut a rectangle out of the mockup, save it under Assets/ and import it as a Sprite.
 
-    The region is in mockup pixels, not in the Unity capture. Returns the written file and its size.
+    The region is in mockup pixels, not in the Unity capture. The file must be inside an
+    Assets folder; the Unity path (Assets/...) is derived from it and imported with import_sprite.
+    Returns the written file, its size, the Unity asset path and the import result. Use the
+    returned sprite path as the sprite argument of create_ui_element or build_ui_tree.
     """
+    asset_path = _assets_path_of(output_path)
     try:
         data = Path(reference_path).read_bytes()
     except OSError as exc:
@@ -451,7 +458,24 @@ async def crop_from_target(
         Path(output_path).write_bytes(png)
     except OSError as exc:
         raise ToolError(f"Cannot write the crop to '{output_path}': {exc}.") from exc
-    return {"file": output_path, "x": x, "y": y, "width": width, "height": height}
+
+    params: dict[str, Any] = {"path": asset_path, "pixelsPerUnit": pixels_per_unit}
+    if border is not None:
+        params["border"] = border
+    sprite = await _call("import_sprite", params)
+    return {"file": output_path, "assetPath": asset_path, "x": x, "y": y, "width": width, "height": height, "sprite": sprite}
+
+
+def _assets_path_of(output_path: str) -> str:
+    """Turn '.../MyGame/Assets/UI/icon.png' into 'Assets/UI/icon.png'. Raises ToolError otherwise."""
+    parts = [part for part in re.split(r"[\\/]+", output_path) if part]
+    if not parts or not parts[-1].lower().endswith(".png") or "Assets" not in parts[:-1]:
+        raise ToolError(
+            f"output_path '{output_path}' must be a .png inside the project's Assets folder, "
+            "e.g. 'D:/Game/Assets/UI/Crops/icon.png'."
+        )
+    index = len(parts) - 1 - parts[::-1].index("Assets")
+    return "/".join(["Assets", *parts[index + 1:]])
 
 
 # structured_output=False: the result mixes text and an image, which has no JSON schema.
