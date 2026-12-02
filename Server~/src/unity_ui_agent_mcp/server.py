@@ -17,6 +17,7 @@ from pydantic.alias_generators import to_camel
 
 from . import __version__
 from .compare import align_reference, diff_heatmap, pixel_diff, ssim_unit, worst_regions
+from .crop import crop_png
 from .unity_client import UnityClient, UnityError
 
 # Stop criteria of the design loop. The agent reads them in INSTRUCTIONS.
@@ -423,6 +424,34 @@ def _region_list(region: list[int] | RegionBox) -> list[int]:
         return [region.x, region.y, region.width, region.height]
     x, y, width, height = region
     return [x, y, width, height]
+
+
+@server.tool()
+async def crop_from_target(
+    reference_path: Annotated[str, Field(description="Absolute path of the mockup on disk (PNG or JPG), the same image given to set_target_design.")],
+    region: Annotated[CropRegion, Field(description="Rectangle to cut out, [x, y, width, height] or {x, y, width, height}, in pixels of the mockup, origin top-left.")],
+    output_path: Annotated[str, Field(description="Absolute path of the PNG to write. Its folder must exist.")],
+) -> dict[str, Any]:
+    """Cut a rectangle out of the mockup and save it as a PNG (for example an icon or a texture).
+
+    The region is in mockup pixels, not in the Unity capture. Returns the written file and its size.
+    """
+    try:
+        data = Path(reference_path).read_bytes()
+    except OSError as exc:
+        raise ToolError(f"Cannot read the mockup at '{reference_path}': {exc}. Pass an absolute path to the PNG or JPG.") from exc
+
+    x, y, width, height = _region_list(region)
+    try:
+        png = crop_png(data, x, y, width, height)
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
+
+    try:
+        Path(output_path).write_bytes(png)
+    except OSError as exc:
+        raise ToolError(f"Cannot write the crop to '{output_path}': {exc}.") from exc
+    return {"file": output_path, "x": x, "y": y, "width": width, "height": height}
 
 
 # structured_output=False: the result mixes text and an image, which has no JSON schema.
