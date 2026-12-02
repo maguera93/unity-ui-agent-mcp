@@ -1051,6 +1051,11 @@ namespace MarcAguera.UnityUiAgent
                 throw new ArgumentException($"columns must be 1 or more, got {JsonParams.Int(layout, "columns", 1)}.");
             }
 
+            if (JsonParams.Has(layout, "childAlignment"))
+            {
+                ParseChildAlignment(layout);
+            }
+
             var sizeFit = ParseSizeFit(layout);
             var existingGroups = go.GetComponents<LayoutGroup>();
 
@@ -1464,18 +1469,22 @@ namespace MarcAguera.UnityUiAgent
 
         static void ApplyChildAlignment(LayoutGroup group, JObject layout)
         {
-            if (!JsonParams.Has(layout, "childAlignment"))
+            if (JsonParams.Has(layout, "childAlignment"))
             {
-                return;
+                group.childAlignment = ParseChildAlignment(layout);
             }
+        }
 
+        /// <summary>"upper-center", "middle_left", "LowerRight"... to a TextAnchor. Throws on an unknown name.</summary>
+        static TextAnchor ParseChildAlignment(JObject layout)
+        {
             var value = JsonParams.String(layout, "childAlignment").Replace("-", "").Replace("_", "");
             if (!Enum.TryParse(value, true, out TextAnchor anchor))
             {
                 throw new ArgumentException($"Unknown childAlignment '{value}'.");
             }
 
-            group.childAlignment = anchor;
+            return anchor;
         }
 
         static JObject Summary(GameObject go)

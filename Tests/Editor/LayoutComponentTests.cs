@@ -287,6 +287,18 @@ namespace MarcAguera.UnityUiAgent.Tests
             Assert.AreEqual(new Vector2(100, 100), grid.cellSize, "cellSize is not applied either");
         }
 
+        [Test]
+        public void InvalidChildAlignment_OnExistingGroup_LeavesPaddingIntact()
+        {
+            Exec("create_ui_element", @"{""type"": ""panel"", ""name"": ""Stack"", ""layout"": {""type"": ""vertical"", ""padding"": [1, 2, 3, 4]}}");
+
+            var error = ExecError("update_ui_element", @"{""path"": ""Canvas/Stack"", ""layout"": {""padding"": [9, 9, 9, 9], ""childAlignment"": ""sideways""}}");
+
+            StringAssert.Contains("Unknown childAlignment 'sideways'", error);
+            var padding = GameObject.Find("Canvas/Stack").GetComponent<VerticalLayoutGroup>().padding;
+            Assert.AreEqual(new[] { 1, 2, 3, 4 }, new[] { padding.left, padding.right, padding.top, padding.bottom }, "padding is not changed");
+        }
+
         static JToken Exec(string command, string json)
         {
             return CommandRegistry.Execute(command, JObject.Parse(json));
