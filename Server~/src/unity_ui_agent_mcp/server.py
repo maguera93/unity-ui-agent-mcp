@@ -80,6 +80,39 @@ class EffectOptions(BaseModel):
 
 Effect = EffectOptions | Literal[False]
 
+ChildAlignment = Literal[
+    "upper-left", "upper-center", "upper-right",
+    "middle-left", "middle-center", "middle-right",
+    "lower-left", "lower-center", "lower-right",
+]
+
+
+class LayoutOptions(BaseModel):
+    """A layout group (vertical, horizontal or grid) or a ContentSizeFitter (sizeFit): camelCase for the bridge."""
+
+    model_config = ConfigDict(
+        alias_generator=AliasGenerator(serialization_alias=to_camel),
+        extra="forbid",
+    )
+
+    type: Literal["vertical", "horizontal", "grid", "none"] | None = Field(default=None, description="Layout group type. 'none' removes the group. Default vertical.")
+    spacing: float | None = Field(default=None, ge=0, description="vertical/horizontal: gap between children in pixels.")
+    padding: Annotated[list[float], Field(min_length=4, max_length=4)] | None = Field(default=None, description="[left, right, top, bottom] in pixels.")
+    size_fit: Literal["none", "horizontal", "vertical", "both"] | None = Field(default=None, description="Grow the object with its children (ContentSizeFitter). Ignored on a scroll rect's Content.")
+    child_alignment: ChildAlignment | None = Field(default=None, description="Where children sit inside the group.")
+    child_force_expand_width: bool | None = Field(default=None, description="vertical/horizontal: children take the extra width.")
+    child_force_expand_height: bool | None = Field(default=None, description="vertical/horizontal: children take the extra height.")
+    child_control_width: bool | None = Field(default=None, description="vertical/horizontal: the group sets each child's width.")
+    child_control_height: bool | None = Field(default=None, description="vertical/horizontal: the group sets each child's height.")
+    cell_size: Vec2 | None = Field(default=None, description="grid only: [width, height] of each cell, both positive.")
+    columns: int | None = Field(default=None, ge=1, description="grid only: fixed number of columns.")
+
+    @model_validator(mode="after")
+    def _check_cell_size(self) -> LayoutOptions:
+        if self.cell_size is not None and (self.cell_size[0] <= 0 or self.cell_size[1] <= 0):
+            raise ValueError("cell_size must be two positive numbers.")
+        return self
+
 
 class UiNode(BaseModel):
     """One element of a build_ui_tree spec: the create_ui_element properties plus children."""
@@ -113,7 +146,7 @@ class UiNode(BaseModel):
     outline: Effect | None = Field(default=None, description='Outline {"color": "#000000", "distance": [2, -2]}, or false to remove it.')
     shadow: Effect | None = Field(default=None, description='Shadow {"color": "#00000080", "distance": [2, -2]}, or false to remove it.')
     preserve_aspect: bool | None = Field(default=None, description="Keep the sprite's proportions when the rect has another shape (images only).")
-    layout: dict[str, Any] | None = Field(default=None, description='e.g. {"type": "vertical", "spacing": 24, "padding": [40, 40, 40, 40], "childAlignment": "upper-center"}.')
+    layout: LayoutOptions | None = Field(default=None, description="Layout group or sizeFit: type vertical/horizontal/grid/none, spacing, padding, size_fit, child_alignment, cell_size, columns.")
     is_on: bool | None = Field(default=None, description="toggle only: initial on/off state.")
     min_value: float | None = Field(default=None, description="slider only: minimum value.")
     max_value: float | None = Field(default=None, description="slider only: maximum value.")
@@ -188,7 +221,7 @@ def _ui_params(
     text_color: str | None = None,
     alignment: str | None = None,
     font_style: str | None = None,
-    layout: dict[str, Any] | None = None,
+    layout: LayoutOptions | dict[str, Any] | None = None,
     text_engine: str | None = None,
     font: str | None = None,
     corner_radius: int | None = None,
@@ -213,7 +246,7 @@ def _ui_params(
         "textColor": text_color,
         "alignment": alignment,
         "fontStyle": font_style,
-        "layout": layout,
+        "layout": _layout_params(layout),
         "textEngine": text_engine,
         "font": font,
         "cornerRadius": corner_radius,
@@ -233,6 +266,13 @@ def _ui_params(
         "vertical": vertical,
     }
     return {key: item for key, item in values.items() if item is not None}
+
+
+def _layout_params(layout: LayoutOptions | dict[str, Any] | None) -> dict[str, Any] | None:
+    """A layout in camelCase for the bridge: only the options that were set."""
+    if isinstance(layout, LayoutOptions):
+        return layout.model_dump(by_alias=True, exclude_none=True)
+    return layout
 
 
 def _effect_params(effect: EffectOptions | Literal[False] | None) -> dict[str, Any] | bool | None:
@@ -281,7 +321,7 @@ async def create_ui_element(
     text_color: Annotated[str | None, Field(description="#RRGGBB or #RRGGBBAA.")] = None,
     alignment: Annotated[str | None, Field(description="upper-left, middle-center, lower-right, ...")] = None,
     font_style: Annotated[str | None, Field(description="normal, bold, italic or bold-and-italic.")] = None,
-    layout: Annotated[dict[str, Any] | None, Field(description='Layout group, e.g. {"type": "vertical", "spacing": 24, "padding": [40, 40, 40, 40], "childAlignment": "upper-center"}.')] = None,
+    layout: Annotated[LayoutOptions | None, Field(description='Layout group or sizeFit, e.g. {"type": "vertical", "spacing": 24, "padding": [40, 40, 40, 40], "child_alignment": "upper-center"}.')] = None,
     reference_resolution: Annotated[Vec2 | None, Field(description="Canvas Scaler reference resolution if a Canvas has to be created. Default [1080, 1920].")] = None,
     text_engine: Annotated[TextEngine | None, Field(description="Text elements only, at creation: tmp (TextMeshPro), legacy (uGUI Text) or auto (TMP if installed). Default auto.")] = None,
     font: Annotated[str | None, Field(description="Text only. A .ttf/.otf in Assets/ for legacy Text, or the '<name> SDF.asset' made by import_font for tmp.")] = None,
@@ -376,7 +416,7 @@ async def update_ui_element(
     text_color: str | None = None,
     alignment: str | None = None,
     font_style: str | None = None,
-    layout: Annotated[dict[str, Any] | None, Field(description='Add or replace a layout group; {"type": "none"} removes it.')] = None,
+    layout: Annotated[LayoutOptions | None, Field(description='Add or replace a layout group, or set size_fit; {"type": "none"} removes the group.')] = None,
     font: Annotated[str | None, Field(description="Text only. A .ttf/.otf in Assets/ for legacy Text, or the '<name> SDF.asset' made by import_font for tmp.")] = None,
     corner_radius: Annotated[int | None, Field(ge=0, description="Rounded corners in pixels for panel, image or button. Not together with sprite.")] = None,
     outline: Annotated[EffectOptions | Literal[False] | None, Field(description='Outline {"color": "#000000", "distance": [2, -2]}, or false to remove it.')] = None,

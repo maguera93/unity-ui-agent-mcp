@@ -594,3 +594,70 @@ def test_update_ui_element_sends_control_state_in_camel_case(fake_bridge: FakeBr
             "placeholder": "Name", "characterLimit": 0, "horizontal": True, "vertical": False,
         },
     )
+
+
+def test_create_ui_element_sends_grid_layout_in_camel_case(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Icons"})
+
+    layout = server.LayoutOptions(type="grid", cell_size=[100.0, 50.0], columns=3, child_alignment="upper-left")
+    asyncio.run(server.create_ui_element(type="panel", name="Icons", layout=layout))
+
+    assert _sent(fake_bridge) == (
+        "create_ui_element",
+        {
+            "type": "panel", "name": "Icons",
+            "layout": {"type": "grid", "cellSize": [100.0, 50.0], "columns": 3, "childAlignment": "upper-left"},
+        },
+    )
+
+
+def test_create_ui_element_sends_size_fit_and_child_control_options(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Menu"})
+
+    layout = server.LayoutOptions(
+        spacing=8, padding=[4.0, 4.0, 4.0, 4.0], size_fit="vertical",
+        child_force_expand_width=True, child_control_height=False,
+    )
+    asyncio.run(server.create_ui_element(type="panel", name="Menu", layout=layout))
+
+    _, params = _sent(fake_bridge)
+    assert params["layout"] == {
+        "spacing": 8, "padding": [4.0, 4.0, 4.0, 4.0], "sizeFit": "vertical",
+        "childForceExpandWidth": True, "childControlHeight": False,
+    }
+
+
+def test_update_ui_element_sends_layout_removal(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Menu"})
+
+    asyncio.run(server.update_ui_element(path="Canvas/Menu", layout=server.LayoutOptions(type="none")))
+
+    assert _sent(fake_bridge) == ("update_ui_element", {"path": "Canvas/Menu", "layout": {"type": "none"}})
+
+
+def test_build_ui_tree_sends_nested_layout_in_camel_case(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"created": []})
+
+    root = server.UiNode(
+        type="panel", name="Grid",
+        layout=server.LayoutOptions(type="grid", cell_size=[10.0, 10.0], columns=2),
+    )
+    asyncio.run(server.build_ui_tree(root=root))
+
+    _, params = _sent(fake_bridge)
+    assert params["root"]["layout"] == {"type": "grid", "cellSize": [10.0, 10.0], "columns": 2}
+
+
+def test_layout_options_reject_unknown_key_and_bad_values() -> None:
+    with pytest.raises(pydantic.ValidationError):
+        server.LayoutOptions.model_validate({"type": "vertical", "spacng": 2})
+    with pytest.raises(pydantic.ValidationError):
+        server.LayoutOptions(padding=[1.0, 2.0, 3.0])
+    with pytest.raises(pydantic.ValidationError):
+        server.LayoutOptions(type="grid", cell_size=[0.0, 10.0])
+    with pytest.raises(pydantic.ValidationError):
+        server.LayoutOptions(columns=0)
+    with pytest.raises(pydantic.ValidationError):
+        server.LayoutOptions(child_alignment="top-middle")  # type: ignore[arg-type]
+    with pytest.raises(pydantic.ValidationError):
+        server.LayoutOptions(size_fit="diagonal")  # type: ignore[arg-type]
