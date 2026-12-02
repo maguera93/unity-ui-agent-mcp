@@ -77,6 +77,12 @@ namespace MarcAguera.UnityUiAgent
                     throw new ArgumentException($"path '{path}' must be a project path under Assets/ that ends in .unity.");
                 }
 
+                var folder = path.Substring(0, path.LastIndexOf('/'));
+                if (!AssetDatabase.IsValidFolder(folder))
+                {
+                    throw new ArgumentException($"The folder '{folder}' does not exist. Create it first (for example in the Project window), or choose another path.");
+                }
+
                 if (!JsonParams.Bool(p, "overwrite", false) && AssetDatabase.LoadAssetAtPath<SceneAsset>(path) != null)
                 {
                     throw new ArgumentException($"A scene already exists at '{path}'. Pass \"overwrite\": true to replace it.");

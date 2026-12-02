@@ -187,6 +187,26 @@ namespace MarcAguera.UnityUiAgent.Tests
             StringAssert.Contains("never been saved", ex.Message);
         }
 
+        [Test]
+        public void SaveScene_MissingFolderIsRejectedWithAClearError()
+        {
+            var ex = Assert.Throws<ArgumentException>(() => Exec("save_scene", new JObject { ["path"] = "Assets/DoesNotExist/Extra.unity" }));
+
+            StringAssert.Contains("The folder 'Assets/DoesNotExist' does not exist", ex.Message);
+        }
+
+        [Test]
+        public void SaveAsPrefab_MissingFolderNamesTheFolder()
+        {
+            var ex = Assert.Throws<ArgumentException>(() => Exec("save_as_prefab", new JObject
+            {
+                ["path"] = "Canvas/Card",
+                ["prefabPath"] = "Assets/DoesNotExist/Card.prefab",
+            }));
+
+            StringAssert.Contains("'Assets/DoesNotExist'", ex.Message);
+        }
+
         static JToken Exec(string command, JObject parameters)
         {
             return CommandRegistry.Execute(command, parameters);
