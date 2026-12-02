@@ -36,3 +36,26 @@
   by: haiku-sp4-server
   type: checkpoint
   done: ["Nit de spacing corregido (d7670e1, aplica a grid también). Pendiente: cuando H5.2.2 esté fusionada, añadir layout_element, aspect_ratio_fitter y rect_mask_2d por elemento (no dentro de layout) en create, update y UiNode, con mapeo explícito de rectMask2D y nombres verificados contra el C# de H5.2.2. Esperando el aviso del orquestador."]
+- at: 2026-12-02T23:03:58.7686619+01:00
+  by: haiku-sp4-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T23:07:11.9719378+01:00
+  by: haiku-sp4-server
+  type: checkpoint
+  done: ["Añadidos layout_element, aspect_ratio_fitter y rect_mask_2d (rectMask2D explícito) en create, update y UiNode; descripción de layout actualizada (sin type conserva el grupo; claves de grupo sin grupo dan error). Verificado contra ApplyLayoutElement, ApplyAspectRatioFitter, ApplyRectMask2D. Commit 6057a15. ruff OK, 107 tests OK."]
+- at: 2026-12-02T23:07:12.0257504+01:00
+  by: haiku-sp4-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T23:08:48.4989175+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-02T23:08:48.544511+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Aprobada: Aprobada sobre 6057a15 (incluye 4df475b y d7670e1). Diff leído. En una copia limpia con git archive: ruff sin errores y pytest 107/107. Cumple el criterio: grid y content_size_fitter vía layout (type grid y size_fit), y layout_element, aspect_ratio_fitter y rect_mask_2d por elemento (rectMask2D explícito), en create, update y UiNode."

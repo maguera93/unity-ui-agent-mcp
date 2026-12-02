@@ -2,7 +2,7 @@ id: T-01M8PTXY5VDJDBNTJM5KBEMKKA
 key: H5.3.3
 story: S-01M8PQEEDW3SZ2CC5FR03W61MX
 title: Registrar la tool MCP set_component_property
-status: approved
+status: in_progress
 priority: 1
 depends_on:
   - id: T-01M8PQGAZN6AF72W6YHJF7ZTGD

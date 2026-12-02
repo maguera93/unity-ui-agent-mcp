@@ -3,3 +3,8 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T23:04:09.4995309+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: approved
+  to: in_progress
