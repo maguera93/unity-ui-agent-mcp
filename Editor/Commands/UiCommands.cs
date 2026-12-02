@@ -192,6 +192,8 @@ namespace MarcAguera.UnityUiAgent
 
             var name = JsonParams.String(p, "name", char.ToUpperInvariant(type[0]) + type.Substring(1));
             var go = NewUiObject(name, parent);
+            // Register right away: if anything below throws, the revert must remove this object too.
+            Undo.RegisterCreatedObjectUndo(go, $"UI Agent: create {name}");
             var rect = (RectTransform)go.transform;
 
             switch (type)
@@ -217,6 +219,7 @@ namespace MarcAguera.UnityUiAgent
                     rect.sizeDelta = new Vector2(400f, 120f);
 
                     var label = NewUiObject("Label", go.transform);
+                    Undo.RegisterCreatedObjectUndo(label, "UI Agent: create Label");
                     TextComponents.Create(label, "Button", TextComponents.EngineOf(p));
                     Stretch((RectTransform)label.transform);
                     break;
@@ -226,9 +229,6 @@ namespace MarcAguera.UnityUiAgent
                     break;
             }
 
-            // Register before applying properties: ApplyContent may add components with Undo
-            // (layout groups), and if it throws, the half-built object must still be undoable.
-            Undo.RegisterCreatedObjectUndo(go, $"UI Agent: create {name}");
 
             ApplyRect(rect, p);
             ApplyContent(go, p);
