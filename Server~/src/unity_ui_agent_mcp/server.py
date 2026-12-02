@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from pydantic import AliasGenerator, BaseModel, ConfigDict, Field
+from pydantic import AliasGenerator, BaseModel, ConfigDict, Field, model_validator
 from pydantic.alias_generators import to_camel
 
 from . import __version__
@@ -50,7 +50,10 @@ pivot, sizes are in reference-resolution pixels of the Canvas Scaler, and +y poi
 Every change is registered with Undo, so the user can revert it with Ctrl+Z.
 """
 
-ElementType = Literal["panel", "image", "text", "button", "empty"]
+ElementType = Literal[
+    "panel", "image", "text", "button", "empty",
+    "toggle", "slider", "inputfield", "dropdown", "scrollrect",
+]
 TextEngine = Literal["auto", "tmp", "legacy"]
 AnchorPreset = Literal[
     "center", "top", "bottom", "left", "right",
@@ -87,7 +90,7 @@ class UiNode(BaseModel):
         extra="forbid",
     )
 
-    type: ElementType = Field(default="empty", description="panel/image = Image, text = Text, button = Image + Button + Text label, empty = RectTransform only.")
+    type: ElementType = Field(default="empty", description="panel/image = Image, text = Text, button = Image + Button + Text label, empty = RectTransform only, toggle, slider, inputfield, dropdown, scrollrect = interactive controls.")
     name: str | None = Field(default=None, description="Descriptive, unique among siblings, e.g. 'PlayButton'.")
     anchor_preset: AnchorPreset | None = None
     anchored_position: Vec2 | None = None
@@ -111,7 +114,23 @@ class UiNode(BaseModel):
     shadow: Effect | None = Field(default=None, description='Shadow {"color": "#00000080", "distance": [2, -2]}, or false to remove it.')
     preserve_aspect: bool | None = Field(default=None, description="Keep the sprite's proportions when the rect has another shape (images only).")
     layout: dict[str, Any] | None = Field(default=None, description='e.g. {"type": "vertical", "spacing": 24, "padding": [40, 40, 40, 40], "childAlignment": "upper-center"}.')
-    children: list[UiNode] = Field(default_factory=list)
+    is_on: bool | None = Field(default=None, description="toggle only: initial on/off state.")
+    min_value: float | None = Field(default=None, description="slider only: minimum value.")
+    max_value: float | None = Field(default=None, description="slider only: maximum value.")
+    value: float | None = Field(default=None, description="slider only: initial value.")
+    whole_numbers: bool | None = Field(default=None, description="slider only: snap to whole numbers.")
+    placeholder: str | None = Field(default=None, description="inputfield only: hint shown while empty.")
+    character_limit: int | None = Field(default=None, ge=0, description="inputfield only: maximum characters, 0 for no limit.")
+    options: list[str] | None = Field(default=None, description="dropdown only: the option labels, in order.")
+    selected_index: int | None = Field(default=None, ge=0, description="dropdown only: index of the initially selected option.")
+    horizontal: bool | None = Field(default=None, description="scrollrect only: scroll horizontally.")
+    vertical: bool | None = Field(default=None, description="scrollrect only: scroll vertically.")
+    children: list[UiNode] = Field(default_factory=list, description="Content of a scrollrect goes here; for other types, child elements.")
+
+    @model_validator(mode="after")
+    def _check_control(self) -> UiNode:
+        _check_legacy_text_engine(self.type, self.text_engine)
+        return self
 
     def to_bridge(self) -> dict[str, Any]:
         return self.model_dump(by_alias=True, exclude_none=True)
@@ -132,9 +151,29 @@ async def _call(command: str, params: dict[str, Any] | None = None) -> Any:
         raise ToolError(str(exc)) from exc
 
 
+LEGACY_TEXT_ONLY_TYPES = ("inputfield", "dropdown")
+
+
+def _check_legacy_text_engine(element_type: str | None, text_engine: str | None) -> None:
+    """Input fields and dropdowns use legacy Text; the bridge only accepts text_engine legacy or auto for them."""
+    if element_type in LEGACY_TEXT_ONLY_TYPES and text_engine == "tmp":
+        raise ValueError(f"type '{element_type}' supports text_engine 'legacy' or 'auto', not 'tmp'.")
+
+
 def _ui_params(
     *,
     anchor_preset: str | None = None,
+    is_on: bool | None = None,
+    min_value: float | None = None,
+    max_value: float | None = None,
+    value: float | None = None,
+    whole_numbers: bool | None = None,
+    placeholder: str | None = None,
+    character_limit: int | None = None,
+    options: list[str] | None = None,
+    selected_index: int | None = None,
+    horizontal: bool | None = None,
+    vertical: bool | None = None,
     anchored_position: list[float] | None = None,
     size_delta: list[float] | None = None,
     anchor_min: list[float] | None = None,
@@ -181,8 +220,19 @@ def _ui_params(
         "outline": _effect_params(outline),
         "shadow": _effect_params(shadow),
         "preserveAspect": preserve_aspect,
+        "isOn": is_on,
+        "minValue": min_value,
+        "maxValue": max_value,
+        "value": value,
+        "wholeNumbers": whole_numbers,
+        "placeholder": placeholder,
+        "characterLimit": character_limit,
+        "options": options,
+        "selectedIndex": selected_index,
+        "horizontal": horizontal,
+        "vertical": vertical,
     }
-    return {key: value for key, value in values.items() if value is not None}
+    return {key: item for key, item in values.items() if item is not None}
 
 
 def _effect_params(effect: EffectOptions | Literal[False] | None) -> dict[str, Any] | bool | None:
@@ -239,12 +289,30 @@ async def create_ui_element(
     outline: Annotated[EffectOptions | Literal[False] | None, Field(description='Outline {"color": "#000000", "distance": [2, -2]}, or false to remove it.')] = None,
     shadow: Annotated[EffectOptions | Literal[False] | None, Field(description='Shadow {"color": "#00000080", "distance": [2, -2]}, or false to remove it.')] = None,
     preserve_aspect: Annotated[bool | None, Field(description="Keep the sprite's proportions when the rect has another shape (images only).")] = None,
+    is_on: Annotated[bool | None, Field(description="toggle only: initial on/off state.")] = None,
+    min_value: Annotated[float | None, Field(description="slider only: minimum value.")] = None,
+    max_value: Annotated[float | None, Field(description="slider only: maximum value.")] = None,
+    value: Annotated[float | None, Field(description="slider only: initial value.")] = None,
+    whole_numbers: Annotated[bool | None, Field(description="slider only: snap to whole numbers.")] = None,
+    placeholder: Annotated[str | None, Field(description="inputfield only: hint shown while empty.")] = None,
+    character_limit: Annotated[int | None, Field(ge=0, description="inputfield only: maximum characters, 0 for no limit.")] = None,
+    options: Annotated[list[str] | None, Field(description="dropdown only: the option labels, in order.")] = None,
+    selected_index: Annotated[int | None, Field(ge=0, description="dropdown only: index of the initially selected option.")] = None,
+    horizontal: Annotated[bool | None, Field(description="scrollrect only: scroll horizontally.")] = None,
+    vertical: Annotated[bool | None, Field(description="scrollrect only: scroll vertically.")] = None,
 ) -> dict[str, Any]:
-    """Create a uGUI element (panel, image, text, button or empty container) and return its path and RectTransform.
+    """Create a uGUI element and return its path and RectTransform.
 
-    For text, font_size, font_style, alignment and text_color apply to TextMeshPro or legacy Text.
-    Import a font with import_font first to get a TMP Font Asset.
+    Types: panel, image, text, button, empty (container), and the interactive controls toggle,
+    slider, inputfield, dropdown and scrollrect. A scrollrect's content goes in its Content child,
+    created by the Editor. For text, font_size, font_style, alignment and text_color apply to
+    TextMeshPro or legacy Text. Import a font with import_font first to get a TMP Font Asset.
+    An inputfield or a dropdown supports text_engine legacy or auto only.
     """
+    try:
+        _check_legacy_text_engine(type, text_engine)
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
     params = {"type": type, "name": name, "parent": parent, "referenceResolution": reference_resolution}
     params = {key: value for key, value in params.items() if value is not None}
     params.update(
@@ -255,6 +323,9 @@ async def create_ui_element(
             text=text, font_size=font_size, text_color=text_color, alignment=alignment,
             font_style=font_style, layout=layout, text_engine=text_engine, font=font,
             corner_radius=corner_radius, outline=outline, shadow=shadow, preserve_aspect=preserve_aspect,
+            is_on=is_on, min_value=min_value, max_value=max_value, value=value,
+            whole_numbers=whole_numbers, placeholder=placeholder, character_limit=character_limit,
+            options=options, selected_index=selected_index, horizontal=horizontal, vertical=vertical,
         )
     )
     return await _call("create_ui_element", params)
@@ -270,7 +341,10 @@ async def build_ui_tree(
 
     Prefer this over many create_ui_element calls when building a screen from a design. If any
     element fails, nothing is created and the error names the failing node. Returns the paths
-    of all created elements, for later update_ui_element calls.
+    of all created elements, for later update_ui_element calls. Interactive controls: toggle
+    (is_on), slider (min_value, max_value, value, whole_numbers), inputfield (text, placeholder,
+    character_limit), dropdown (options, selected_index) and scrollrect (horizontal, vertical; its
+    children go into the Content).
     """
     params: dict[str, Any] = {"root": root.to_bridge()}
     if parent is not None:
@@ -308,8 +382,21 @@ async def update_ui_element(
     outline: Annotated[EffectOptions | Literal[False] | None, Field(description='Outline {"color": "#000000", "distance": [2, -2]}, or false to remove it.')] = None,
     shadow: Annotated[EffectOptions | Literal[False] | None, Field(description='Shadow {"color": "#00000080", "distance": [2, -2]}, or false to remove it.')] = None,
     preserve_aspect: Annotated[bool | None, Field(description="Keep the sprite's proportions when the rect has another shape (images only).")] = None,
+    is_on: Annotated[bool | None, Field(description="toggle only: on/off state.")] = None,
+    min_value: Annotated[float | None, Field(description="slider only: minimum value.")] = None,
+    max_value: Annotated[float | None, Field(description="slider only: maximum value.")] = None,
+    value: Annotated[float | None, Field(description="slider only: current value.")] = None,
+    whole_numbers: Annotated[bool | None, Field(description="slider only: snap to whole numbers.")] = None,
+    placeholder: Annotated[str | None, Field(description="inputfield only: hint shown while empty.")] = None,
+    character_limit: Annotated[int | None, Field(ge=0, description="inputfield only: maximum characters, 0 for no limit.")] = None,
+    options: Annotated[list[str] | None, Field(description="dropdown only: replaces the option labels.")] = None,
+    selected_index: Annotated[int | None, Field(ge=0, description="dropdown only: index of the selected option.")] = None,
+    horizontal: Annotated[bool | None, Field(description="scrollrect only: scroll horizontally.")] = None,
+    vertical: Annotated[bool | None, Field(description="scrollrect only: scroll vertically.")] = None,
 ) -> dict[str, Any]:
-    """Change an existing element: RectTransform, colour, sprite, text, layout group, name, parent or active state."""
+    """Change an existing element: RectTransform, colour, sprite, text, layout group, name, parent, active state
+    or the state of an interactive control (toggle on/off, slider value, input field placeholder and limit,
+    dropdown options and selection, scroll rect axes)."""
     params = {
         "path": path,
         "name": new_name,
@@ -326,6 +413,9 @@ async def update_ui_element(
             text=text, font_size=font_size, text_color=text_color, alignment=alignment,
             font_style=font_style, layout=layout, font=font,
             corner_radius=corner_radius, outline=outline, shadow=shadow, preserve_aspect=preserve_aspect,
+            is_on=is_on, min_value=min_value, max_value=max_value, value=value,
+            whole_numbers=whole_numbers, placeholder=placeholder, character_limit=character_limit,
+            options=options, selected_index=selected_index, horizontal=horizontal, vertical=vertical,
         )
     )
     return await _call("update_ui_element", params)
