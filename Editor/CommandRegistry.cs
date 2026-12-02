@@ -28,6 +28,7 @@ namespace MarcAguera.UnityUiAgent
             ["import_sprite"] = AssetCommands.ImportSprite,
             ["save_as_prefab"] = SaveCommands.SaveAsPrefab,
             ["save_scene"] = SaveCommands.SaveScene,
+            ["check_layout"] = LayoutCheck.Check,
         };
 
         public static IEnumerable<string> Names => Commands.Keys;

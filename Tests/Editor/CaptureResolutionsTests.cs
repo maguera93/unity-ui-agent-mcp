@@ -124,7 +124,7 @@ namespace MarcAguera.UnityUiAgent.Tests
         {
             Assert.Throws<ArgumentException>(() => CommandRegistry.Execute("capture_game_view", new JObject
             {
-                ["resolutions"] = new JArray(new JArray(64.5, 64)),
+                ["resolutions"] = new JArray { new JArray(64.5, 64) },
             }));
         }
 
@@ -144,7 +144,7 @@ namespace MarcAguera.UnityUiAgent.Tests
         {
             foreach (var key in new[] { "width", "height", "region", "maxSide" })
             {
-                var parameters = new JObject { ["resolutions"] = new JArray(new JArray(64, 64)) };
+                var parameters = new JObject { ["resolutions"] = new JArray { new JArray(64, 64) } };
                 parameters[key] = key == "region" ? new JArray(0, 0, 8, 8) : (JToken)32;
 
                 var ex = Assert.Throws<ArgumentException>(() => CommandRegistry.Execute("capture_game_view", parameters));
