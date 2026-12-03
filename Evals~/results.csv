@@ -1,0 +1,11 @@
+case,passed,ssim,rounds,tool_calls,duration_s,tokens_total
+case-01-login-movil,yes,0.9572,0,8,45.6,212023
+case-02-ajustes-escritorio,yes,0.9721,0,6,48.7,146942
+case-03-inventario-tableta,yes,0.9518,2,17,118.3,474139
+case-04-hud-escritorio,yes,0.9762,0,9,55.5,249330
+case-05-tienda-movil,yes,0.9711,0,6,40.9,210331
+case-06-menu-principal-escritorio,yes,0.9580,0,6,33.4,133821
+case-07-dialogo-tableta-apaisada,yes,0.9525,0,7,40.3,179915
+case-08-mensajes-movil-compacto,yes,0.9602,0,6,59.7,149543
+case-09-perfil-movil-alto,yes,0.9580,0,9,73.5,269765
+case-10-pausa-hd,yes,0.9591,0,7,30.2,194840

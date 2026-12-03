@@ -1,7 +1,7 @@
 {
   "name": "com.marcaguera.unity-ui-agent",
   "displayName": "Unity UI Agent (MCP)",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "unity": "2021.3",
   "description": "Lets AI agents such as Claude Code build and inspect uGUI layouts in the Unity Editor through the Model Context Protocol (MCP). Includes an Editor bridge and a Python MCP server.",
   "keywords": [
@@ -19,6 +19,12 @@
     "email": "magueracoras@gmail.com"
   },
   "license": "MIT",
+  "documentationUrl": "https://github.com/maguera93/unity-ui-agent-mcp#readme",
+  "changelogUrl": "https://github.com/maguera93/unity-ui-agent-mcp/blob/master/CHANGELOG.md",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/maguera93/unity-ui-agent-mcp.git"
+  },
   "dependencies": {
     "com.unity.ugui": "1.0.0",
     "com.unity.nuget.newtonsoft-json": "3.2.1"
