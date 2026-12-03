@@ -2,7 +2,7 @@ id: T-01M8PTXY89DCG6316011HVKMX4
 key: H5.5.3
 story: S-01M8PQEEGTNDEPYDTNZN0NKE5R
 title: Registrar la tool MCP de comprobación multirresolución
-status: approved
+status: done
 priority: 1
 depends_on:
   - id: T-01M8PQGB29V2HZYAM3C9BEA31V
@@ -14,5 +14,17 @@ files_hint: [Server~/src/unity_ui_agent_mcp/server.py, "Server~/tests/**"]
 acceptance:
   - La tool devuelve, por resolución, la lista de elementos solapados o fuera de pantalla (test con el bridge falso)
 assignee: haiku-sp4-server
+result:
+  commit: cfb3a2c
+  notes: |-
+    Implementado check_layout(resolutions, return_images=false) en server.py (commit cfb3a2c). Llama a check_layout y capture_game_view con los mismos resolutions (1-8 pares, lados 16-4096, validados con pydantic mediante el alias Resolutions). Devuelve {"resolutions":[{width,height,file,elements,issues}]}; con return_images=true devuelve [report, Image...]. Tests con bridge falso: 6 nuevos (issues por resolución, parámetros enviados, sin imágenes por defecto, imágenes con return_images, límites del alias, discrepancia de tamaño). ruff OK, pytest 122/122.
+    Autocrítica: (1) Hace dos llamadas al bridge y cada una renderiza; si el editor cambia la escena entre ambas, lo detecto por tamaño, no por contenido. (2) capture_game_view devuelve pngBase64 aunque return_images sea false: el coste de transferencia existe igual, solo no se envía al cliente. (3) El nombre de la tool es check_layout, elegido por coincidir con el comando del bridge; el spec no lo fijaba. (4) No probado contra Unity real: solo con el bridge falso. (5) Si check_layout falla en el bridge, no se llama a capture (la excepción sale antes).
+  usage:
+    duration_min: 2
+    review_min: 1
+    mcp_calls: 2
+    mcp_chars: 270
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T19:19:31.4651591+01:00
+completed_at: 2026-12-03T08:55:58.1864867+01:00

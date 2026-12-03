@@ -3,3 +3,22 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-03T08:52:40.0817491+01:00
+  by: haiku-sp4-server
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-03T08:54:35.1155737+01:00
+  by: haiku-sp4-server
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-03T08:55:58.1875918+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-03T08:55:58.2570611+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Aprobada: Validada sobre cfb3a2c: diff leído; ruff OK y pytest 122/122 sobre copia limpia con git archive. Mejora menor: el error de recuento distinto no dice qué hacer (p. ej., «repite la llamada; si persiste, revisa read_console»)."
