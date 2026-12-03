@@ -13,7 +13,7 @@ Lo que el agente ha preparado (todo en la rama del sprint, sin publicar):
 
 1. Fusiona la rama del sprint en `master` (lo decides tú; el agente no fusiona).
 2. Confirma la fecha de `## [0.3.0] - 2026-12-03` en `CHANGELOG.md`: pon la fecha real de la release.
-3. ~~Graba la demo~~ Hecho: grabada el 2026-12-03 en Unity 6 (SSIM 0.962 en la primera pasada), en `docs/demo/demo.gif` y enlazada en la sección «Demo» del README.
+3. ~~Graba la demo~~ Hecho: grabada el 2026-12-03 en Unity 6 (SSIM 0.962 en la primera pasada), en `Documentation~/demo/demo.gif` y enlazada en la sección «Demo» del README.
 4. Confirma que el nombre `unity-ui-agent-mcp` sigue libre en PyPI (la comprobación automática no fue concluyente).
 
 ## 2. PyPI (trusted publishing, una sola vez)

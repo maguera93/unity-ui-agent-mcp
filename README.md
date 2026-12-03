@@ -105,9 +105,9 @@ Both thresholds are constants in `Server~/src/unity_ui_agent_mcp/server.py` (`SI
 
 ## Demo
 
-Claude Code builds a main menu from a mockup in Unity 6, compares the render with the design and reads the Console. In this run the first build reached SSIM 0.962, above the 0.95 target, so no correction rounds were needed. The GIF plays at twice the real speed. The recording script (prompt, mockup and steps) is in [`docs/demo/guion.md`](docs/demo/guion.md), and the mockup is [`docs/demo/mockup-menu-principal.png`](docs/demo/mockup-menu-principal.png).
+Claude Code builds a main menu from a mockup in Unity 6, compares the render with the design and reads the Console. In this run the first build reached SSIM 0.962, above the 0.95 target, so no correction rounds were needed. The GIF plays at twice the real speed. The recording script (prompt, mockup and steps) is in [`Documentation~/demo/guion.md`](Documentation~/demo/guion.md), and the mockup is [`Documentation~/demo/mockup-menu-principal.png`](Documentation~/demo/mockup-menu-principal.png).
 
-![Demo: Claude Code builds a main menu from a mockup in Unity](docs/demo/demo.gif)
+![Demo: Claude Code builds a main menu from a mockup in Unity](Documentation~/demo/demo.gif)
 
 ## Example prompt
 
@@ -158,6 +158,7 @@ Editor/
   Commands/                  Hierarchy, UI, capture and console commands
 Server~/                     Python MCP server (ignored by Unity)
   src/unity_ui_agent_mcp/    server.py (tools), compare.py (SSIM and heat map)
+Documentation~/              Demo recording, its script and the release checklist (ignored by Unity)
 ```
 
 ## Development and CI

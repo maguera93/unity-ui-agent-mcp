@@ -1,6 +1,6 @@
 # Guion de la demo (GIF o vídeo corto)
 
-Objetivo: en unos 60–90 s, mostrar el bucle diseño → construcción → comparación → corrección con un menú principal real. La grabación la hace el humano siguiendo estos pasos; el resultado se guarda en `docs/demo/demo.gif` (o `demo.mp4`) y se enlaza desde el README.
+Objetivo: en unos 60–90 s, mostrar el bucle diseño → construcción → comparación → corrección con un menú principal real. La grabación la hace el humano siguiendo estos pasos; el resultado se guarda en `Documentation~/demo/demo.gif` (o `demo.mp4`) y se enlaza desde el README.
 
 ## Material
 
@@ -13,7 +13,7 @@ Objetivo: en unos 60–90 s, mostrar el bucle diseño → construcción → comp
 ## Prompt
 
 ```
-Reproduce the design in the mockup at C:/ruta/absoluta/docs/demo/mockup-menu-principal.png.
+Reproduce the design in the mockup at C:/ruta/absoluta/Documentation~/demo/mockup-menu-principal.png.
 Use set_target_design with that absolute path first. Build the main menu with build_ui_tree:
 a full-screen dark blue gradient background, the title "AURORA" centred near the top,
 the subtitle "Cronicas del puerto" below it, and four stacked buttons (Nueva partida, Continuar,
@@ -42,7 +42,7 @@ Corta la grabación en el paso 7 y mete un rótulo con el `ssim` final. Si una e
 
 - [ ] Escena limpia, Game View 1920×1080, sin ventanas de Unity encima.
 - [ ] Ruta absoluta del mockup correcta en el prompt.
-- [ ] Exportar a `docs/demo/demo.gif` (≤ 10 MB) o `docs/demo/demo.mp4`.
+- [ ] Exportar a `Documentation~/demo/demo.gif` (≤ 10 MB) o `Documentation~/demo/demo.mp4`.
 - [ ] Anotar el `ssim` final real y actualizar la frase del README si es distinto.
 - [ ] Enlazar el fichero en el README (sección «Demo»).
 
