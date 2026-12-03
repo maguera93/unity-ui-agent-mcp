@@ -5,96 +5,96 @@
   "source": {
     "format_version": 2,
     "dry_run": false,
-    "started_at": "2026-12-02T08:48:28+00:00"
+    "started_at": "2026-12-03T08:47:12+00:00"
   },
   "cases": {
     "case-01-login-movil": {
-      "ssim": 0.9614826880343285,
-      "rounds": 2.0,
-      "duration_s": 91.906,
-      "tool_calls": 28.0,
-      "tokens_total": 803822.0,
+      "ssim": 0.957208583830116,
+      "rounds": 0.0,
+      "duration_s": 45.562,
+      "tool_calls": 8.0,
+      "tokens_total": 212023.0,
       "passed": true
     },
     "case-02-ajustes-escritorio": {
-      "ssim": 0.959946961934969,
+      "ssim": 0.9720897537066554,
       "rounds": 0.0,
-      "duration_s": 61.203,
-      "tool_calls": 7.0,
-      "tokens_total": 265990.0,
+      "duration_s": 48.688,
+      "tool_calls": 6.0,
+      "tokens_total": 146942.0,
       "passed": true
     },
     "case-03-inventario-tableta": {
-      "ssim": 0.9412846731566064,
-      "rounds": 8.0,
-      "duration_s": 625.796,
-      "tool_calls": 160.0,
-      "tokens_total": 4884021.0,
-      "passed": false
+      "ssim": 0.9518172585790329,
+      "rounds": 2.0,
+      "duration_s": 118.265,
+      "tool_calls": 17.0,
+      "tokens_total": 474139.0,
+      "passed": true
     },
     "case-04-hud-escritorio": {
-      "ssim": 0.9669052482287798,
+      "ssim": 0.9761664599725589,
       "rounds": 0.0,
-      "duration_s": 52.281,
-      "tool_calls": 7.0,
-      "tokens_total": 212656.0,
+      "duration_s": 55.531,
+      "tool_calls": 9.0,
+      "tokens_total": 249330.0,
       "passed": true
     },
     "case-05-tienda-movil": {
-      "ssim": 0.9720806165825683,
+      "ssim": 0.971133526017407,
       "rounds": 0.0,
-      "duration_s": 47.391,
-      "tool_calls": 9.0,
-      "tokens_total": 354737.0,
+      "duration_s": 40.907,
+      "tool_calls": 6.0,
+      "tokens_total": 210331.0,
       "passed": true
     },
     "case-06-menu-principal-escritorio": {
-      "ssim": 0.9527830182292617,
+      "ssim": 0.958005895745214,
       "rounds": 0.0,
-      "duration_s": 31.765,
-      "tool_calls": 7.0,
-      "tokens_total": 246987.0,
+      "duration_s": 33.359,
+      "tool_calls": 6.0,
+      "tokens_total": 133821.0,
       "passed": true
     },
     "case-07-dialogo-tableta-apaisada": {
-      "ssim": 0.9507303678393476,
-      "rounds": 4.0,
-      "duration_s": 108.516,
-      "tool_calls": 22.0,
-      "tokens_total": 776838.0,
+      "ssim": 0.9524687607565768,
+      "rounds": 0.0,
+      "duration_s": 40.296,
+      "tool_calls": 7.0,
+      "tokens_total": 179915.0,
       "passed": true
     },
     "case-08-mensajes-movil-compacto": {
-      "ssim": 0.95447215545006,
-      "rounds": 2.0,
-      "duration_s": 126.594,
-      "tool_calls": 56.0,
-      "tokens_total": 924126.0,
+      "ssim": 0.9602113038619485,
+      "rounds": 0.0,
+      "duration_s": 59.719,
+      "tool_calls": 6.0,
+      "tokens_total": 149543.0,
       "passed": true
     },
     "case-09-perfil-movil-alto": {
-      "ssim": 0.9457275481960599,
-      "rounds": 8.0,
-      "duration_s": 256.422,
-      "tool_calls": 94.0,
-      "tokens_total": 2032164.0,
-      "passed": false
+      "ssim": 0.9579656521646367,
+      "rounds": 0.0,
+      "duration_s": 73.531,
+      "tool_calls": 9.0,
+      "tokens_total": 269765.0,
+      "passed": true
     },
     "case-10-pausa-hd": {
-      "ssim": 0.9603573710492638,
+      "ssim": 0.959114631035923,
       "rounds": 0.0,
-      "duration_s": 30.422,
-      "tool_calls": 6.0,
-      "tokens_total": 191420.0,
+      "duration_s": 30.203,
+      "tool_calls": 7.0,
+      "tokens_total": 194840.0,
       "passed": true
     }
   },
   "aggregate": {
-    "success_rate": 0.8,
-    "ssim_mean": 0.956577,
-    "rounds_mean": 2.4,
-    "duration_s_mean": 143.2296,
-    "tool_calls_mean": 39.6,
-    "tokens_total_mean": 1069276.1
+    "success_rate": 1.0,
+    "ssim_mean": 0.961618,
+    "rounds_mean": 0.2,
+    "duration_s_mean": 54.6061,
+    "tool_calls_mean": 8.1,
+    "tokens_total_mean": 222064.9
   }
 }
