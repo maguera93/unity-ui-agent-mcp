@@ -6,7 +6,7 @@ Let AI agents such as **Claude Code** build, inspect and visually check **uGUI**
 
 The goal is a design-to-UI loop: the agent reads a mockup, builds the layout with real Unity components, renders it, compares the render with the design and fixes the differences until they match.
 
-> **Status:** early prototype (v0.1). The tools for the design loop (mockup → build → compare → fix) are in place; the evaluation suite and Figma input are on the roadmap below.
+> **Status:** early release (v0.3). The tools for the design loop (mockup → build → compare → fix) are in place and measured by the evaluation suite; Figma input is on the roadmap below.
 
 <!-- Add a GIF here: Claude Code building a main menu from a mockup. -->
 
