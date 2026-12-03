@@ -1,8 +1,8 @@
 ---
 title: Material para el README final
 tags: [readme, documentacion]
-updated_by: opus-main-sp4cierre
-updated_at: 2026-12-03T09:25:27.4575921+01:00
+updated_by: opus-main-sp5cierre
+updated_at: 2026-12-03T15:28:12.2007435+01:00
 ---
 # Material para el README final
 
@@ -156,7 +156,37 @@ The create, update and build tools now also create and configure:
 - Known limitations: `capture_game_view` with `resolutions` can return very large responses (base64 per size); `check_layout` only checks siblings for overlap; saving is not undoable.
 
 ### Left for the human (Spanish)
-1. **Evaluación real** contra `Evals~/baseline.json` para ver si los controles y el layout mejoran los casos 03 y 09.
+1. **Evaluación real** contra `Evals~/baseline.json` para ver si los controles y el layout mejoran los casos 03 y 09. (Hecha tras el SP4 con el arnés corregido: 10/10, SSIM medio 0.962; es la línea base actual.)
 2. **Puerto 6400 compartido (H1.1.5):** en el SP4 dos rondas de tests se invalidaron por choques y una ejecución de Unity 6 se colgó toda la noche. Se resolvió con un bloqueo en `%TEMP%\uuia-unity.lock` y un timeout de 25 min por ejecución; falta resolver H1.1.5.
 3. Mejoras menores: el error «Expected N results…» de `check_layout` no dice qué hacer; `update_ui_element` no revierte cambios parciales al fallar; la tarea H5.1.2 quedó con `commit: HEAD` en AgentPlan (su código está fusionado y validado sobre `f399749`).
 4. Sigue pendiente lo de `scripts/` sin `.meta` (SP2).
+
+---
+
+## SP5 · Release (closed 2026-12-03)
+
+This sprint wrote the final README sections from this page. What it added:
+
+### Installation
+- **Server from PyPI:** `uvx unity-ui-agent-mcp` (works once 0.3.0 is published). `Server~/README.md` is the PyPI project page.
+- **Unity package from OpenUPM:** `openupm add com.marcaguera.unity-ui-agent` (works once the package is registered). The git URL install still works.
+
+### Versioning and release
+- Semantic versioning from **0.3.0**, kept in sync in `package.json`, `Server~/pyproject.toml` and `__init__.py`; `Server~/tests/test_version.py` fails if they drift.
+- `CHANGELOG.md` has a `[0.3.0]` section.
+- `.github/workflows/pypi.yml` publishes to PyPI with trusted publishing (OIDC, no token) when a GitHub release is published, and fails if the tag is not `v{version}`.
+- `Documentation~/release-v0.3.md` is the step-by-step release checklist for the human.
+
+### Demo and results
+- `Documentation~/demo/demo.gif`, recorded in Unity 6 (SSIM 0.962 on the first pass), linked from the README's Demo section. The script is in `Documentation~/demo/guion.md`.
+- Evaluation results table in the README and `Evals~/results.csv`, exported from `Evals~/baseline.json` (10/10, mean SSIM 0.962).
+- Docs live in `Documentation~/` (not `docs/`) so Unity does not import them into users' projects.
+
+### Development and testing
+- 124 server tests, `ruff` clean, `uv build` gives 0.3.0, `twine check` passes, and `uvx` runs from the built wheel. No Editor code changed, so no Unity run was needed.
+
+### Left for the human (Spanish)
+1. Fecha real en `CHANGELOG.md` `[0.3.0]`, PyPI (trusted publisher + environment `pypi` en GitHub), etiqueta `v0.3.0` y release en GitHub, y registro en OpenUPM. Detalle en `Documentation~/release-v0.3.md`.
+2. `actionlint` no se pudo ejecutar en local: `pypi.yml` se verá por primera vez al publicar la release.
+3. **`scripts/` sin `.meta` y 5 `.meta` con GUID inválido** (LayoutCheck, SaveCommands y 3 de test): la Console los muestra al instalar el paquete. Sigue pendiente desde el SP2; renombrar a `scripts~/` o versionar los `.meta`.
+4. El commit de plan `dde64c0` arrastró cambios de `.agentplan` anteriores ajenos al SP5 (project.yaml, H1.1.5 T-01M8RE6M).

@@ -1,13 +1,32 @@
 id: SP-01M8PQGVNWTQ182YEKP07R34T9
 key: SP5
 title: Sprint 5 · Publicación
-status: active
+status: closed
 goal: |-
   Historias E6 (H6.1–H6.4): PyPI, OpenUPM, demo y release v0.3. Tareas con tag sprint-5.
 exit:
   - Instalable con uvx y desde OpenUPM
   - Release v0.3 publicada con demo y métricas
 tasks: [T-01M8PQGB3SHJJ7TJJZMF0SFM0K, T-01M8PQGB3SRW4K55G59TFB5FR8, T-01M8PQGB4YAQFAYG21YXGFTKHD, T-01M8PQGB4YMKKKXAA62WTT91XG, T-01M8PQGB6HEQM9SQ6E4CCXH4QH, T-01M8PQGB7P4MZQ61KG0P3BE535, T-01M8PQGB7PDJ338HTT97KY8T3K, T-01M8PQGB7PVBGNRC9VJMJY9JBV, T-01M8PTYSFBSP33VZ8HZFCZDJAN]
+report: |-
+  Sprint SP5 · Sprint 5 · Publicación cerrado.
+  objetivo: Historias E6 (H6.1–H6.4): PyPI, OpenUPM, demo y release v0.3. Tareas con tag sprint-5.
+  criterios de cierre:
+    - Instalable con uvx y desde OpenUPM
+    - Release v0.3 publicada con demo y métricas
+  hecho (9):
+    - T-010SFM0K · H6.1.1 · done · haiku-sp5-release
+    - T-01FB5FR8 · H6.1.2 · done · haiku-sp5-release
+    - T-01GFTKHD · H6.2.1 · done · haiku-sp5-release
+    - T-01TT91XG · H6.2.2 · done · haiku-sp5-release
+    - T-01CXH4QH · H6.3.1 · done · haiku-sp5-release
+    - T-013BE535 · H6.4.1 · done · haiku-sp5-release
+    - T-01KY8T3K · H6.4.2 · done · haiku-sp5-release
+    - T-01JY9JBV · H6.4.3 · done · haiku-sp5-release
+    - T-01CZDJAN · H6.1.3 · done · haiku-sp5-release
+  arrastrado (0):
 created_by: opus-planner-1
 created_at: 2026-11-30T18:19:57.1166067+01:00
 started_at: 2026-12-03T10:10:51.0564768+01:00
+closed_at: 2026-12-03T15:27:20.0199926+01:00
+closed_by: opus-main-sp5cierre
