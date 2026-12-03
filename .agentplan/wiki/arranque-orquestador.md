@@ -1,8 +1,8 @@
 ---
 title: "Arranque en frío: orquestador"
 tags: [runbook, orquestador]
-updated_by: opus-planner-sp2prep
-updated_at: 2026-12-01T17:02:22.1509832+01:00
+updated_by: opus-main-sp4cierre
+updated_at: 2026-12-03T09:25:55.7273261+01:00
 ---
 # Arranque en frío: orquestador
 
@@ -31,7 +31,7 @@ Léelo entero antes de actuar. Vale para el orquestador principal y para los orq
 - Reparte con `update_task(assignee)`. Nunca en paralelo tareas con los mismos `files_hint`. Una tool nueva = tarea C# y luego tarea Python (dependencia `implementation`).
 - `Tests/Editor/**` es un glob compartido por todas las tareas C#: con un solo implementador de editor no hay choque; si pones dos, dales ficheros de test concretos.
 - Las tareas con tag `humano` necesitan una acción del humano (publicar, grabar, etiquetar, lanzar la evaluación real): el agente prepara y pide.
-- Valida cada tarea en review: build sin avisos, tests en verde, lectura del diff completo. Rechaza con motivo concreto (`validate_task(approve=false, notes)`).
+- Valida cada tarea en review: build sin avisos, tests en verde, lectura del diff completo. Rechaza con motivo concreto (`validate_task(approve=false, notes)`). Si la tarea no tiene criterios de aceptación propios, valida contra los de su historia.
 - Tests de Unity: valida con **3 ejecuciones seguidas** en Unity 6 y 1 en 2021.3 sobre una copia limpia de `sprint/spN` (`git archive`) con `scripts/run_editor_tests.ps1`. Una sola ejecución verde no basta (SP0: un 17/17 aislado no se reprodujo).
 - Si cambias el plan de una tarea en curso, avisa al implementador y comprueba que lo aplica (SP0: H1.1.4 se entregó con el plan antiguo).
 - Fusiona las ramas de los implementadores en `sprint/spN`, nunca en master. Commit «plan: …» de `.agentplan/` en `sprint/spN`.
@@ -44,6 +44,7 @@ Léelo entero antes de actuar. Vale para el orquestador principal y para los orq
 - Archivar una sesión no siempre borra su worktree: revisa `git worktree list`.
 - Solo el humano aprueba (draft→approved), descarta, reabre y cambia settings en la UI de AgentPlan. A veces la aprobación en la UI no llega a guardarse: comprueba el estado con `get_task` antes de seguir.
 - Los comandos de build/test del proyecto y los criterios de cierre de un sprint no se pueden cambiar por MCP.
+- Todas las sesiones comparten el límite de uso de la cuenta (ventana de 5 h): al agotarse se paran todas a la vez y hay que reanudarlas tras el reinicio.
 
 ## 5. Acuse de reglas
 - Cada tarea tiene su acuse según sus `files_hint`; los valores cambian al editar una regla (editor-csharp está en la revisión 2). Ante `rules_changed`, usa el `rules` y `rulesVersion` que devuelve el error, o pídelos antes con `get_rules(taskId)`.
@@ -52,7 +53,7 @@ Léelo entero antes de actuar. Vale para el orquestador principal y para los orq
 ## 6. Específico de este proyecto
 - Unity no se ve «a ojo»: los criterios visuales se comprueban con métricas (SSIM, diferencia de píxeles) o con una prueba manual documentada para el humano.
 - Tests de Unity: `scripts/run_editor_tests.ps1` (copia `TestHost~` fuera del paquete; D-01EGF616). Con `TestHost~` dentro del paquete, Unity 6 falla 5 tests de Prefab Mode y Undo. Resultados siempre fuera del repo.
-- Los tests HTTP usan el puerto fijo 6400 del bridge: ningún otro Unity abierto durante las ejecuciones. Mejora pendiente: H1.1.5.
+- Los tests HTTP usan el puerto fijo 6400 del bridge: **una sola ejecución de Unity a la vez en toda la máquina**, de cualquier sesión. Protocolo (SP4): antes de lanzar Unity, crea `%TEMP%\uuia-unity.lock` con tu alias y el commit; si existe, espera; bórralo en un `finally`. Lanza cada ejecución en segundo plano con timeout (25 min) que mata Unity y libera el bloqueo. Mejora pendiente: H1.1.5.
 - CI de Unity: game-ci corre en Docker y solo monta `$GITHUB_WORKSPACE`; el checkout va a `package/` y el host se copia a `unity-host/`. Necesita los secretos UNITY_LICENSE, UNITY_EMAIL y UNITY_PASSWORD (los crea el humano).
 - Tests Python: `uv run pytest` en `Server~/`.
 - El MCP del propio proyecto necesita el Editor abierto con el bridge: los implementadores no dependen de él para los tests.
@@ -65,3 +66,7 @@ Léelo entero antes de actuar. Vale para el orquestador principal y para los orq
 - Otras sesiones (p. ej. la que escribió la prueba de humo) pueden responder consultas en nombre del «orquestador principal»: comprueba de dónde viene un dato antes de darlo por confirmado.
 - SP0 se fusionó directamente en master local; desde entonces, rama por sprint y PR (D-012XAVXQ).
 - SP2: el orquestador de sprint no puede abrir las sesiones de sus implementadores si el humano no escribe en su sesión. Un turno que empieza por la nota de otra sesión o por un evento no basta: el modo auto deniega `start_session`. Hizo falta un mensaje del humano por cada implementador, y el runner estuvo parado mientras tanto. Al aprovisionar, pide al humano en un solo mensaje que diga «abre las sesiones de los implementadores» y ábrelas todas en ese turno.
+- SP4: si el humano pide arrancar el sprint en la sesión del orquestador principal, este puede abrir las sesiones de los implementadores con el reparto del orquestador de sprint y pasarle sus ids. Sus notas llegan entonces al principal, que las reenvía.
+- SP4: dos rondas de validación se invalidaron por choques en el puerto 6400 entre orquestador e implementador, y una ejecución de Unity 6 se colgó tras cargar el proyecto (licencia) y bloqueó el sprint toda la noche. De ahí el protocolo de bloqueo y timeout del §6.
+- SP4: H5.2.1 y H5.3.1 se validaron sin mirar los criterios de su historia y hubo que ampliar H5.2.2 y H5.3.2.
+- SP4: un implementador completó una tarea con `commit=HEAD` en vez del hash: exige el hash real en `complete_task`.

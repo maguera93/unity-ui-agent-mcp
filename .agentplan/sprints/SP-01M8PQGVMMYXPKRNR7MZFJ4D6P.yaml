@@ -1,13 +1,41 @@
 id: SP-01M8PQGVMMYXPKRNR7MZFJ4D6P
 key: SP4
 title: Sprint 4 · Componentes y persistencia
-status: active
+status: closed
 goal: |-
   Historias E5 (H5.1–H5.5): controles interactivos, layout, set_component_property, guardado y multirresolución. Tareas con tag sprint-4.
 exit:
   - Los nuevos componentes y tools tienen tests en verde
   - Se puede guardar el resultado como prefab o escena
 tasks: [T-01M8PQGAWB399BBN59T5MC2VTQ, T-01M8PQGAWBY8QSJFE4V77XRACZ, T-01M8PQGAY2C4E7FJ0DBJW516ZA, T-01M8PQGAY21T3RXGZYFWB8G88Q, T-01M8PQGAZN43R51V62SF944HZE, T-01M8PQGAZN6AF72W6YHJF7ZTGD, T-01M8PQGB0WHS6MPFA40RCWM6E1, T-01M8PQGB0WGYTKSZZMXDQJF5N0, T-01M8PQGB29TPXQTX78CWNFG4NC, T-01M8PQGB29V2HZYAM3C9BEA31V, T-01M8PTXY3CEV78RKN3KXPJP9Z2, T-01M8PTXY3DH05AY791BYX4DRGM, T-01M8PTXY3DS8EVCPRP5GGQ0G4W, T-01M8PTXY4H0G0MBDA829BJH6WD, T-01M8PTXY5VDJDBNTJM5KBEMKKA, T-01M8PTXY6WEREJBX9JPGV9PQXF, T-01M8PTXY89DCG6316011HVKMX4]
+report: |-
+  Sprint SP4 · Sprint 4 · Componentes y persistencia cerrado.
+  objetivo: Historias E5 (H5.1–H5.5): controles interactivos, layout, set_component_property, guardado y multirresolución. Tareas con tag sprint-4.
+  criterios de cierre:
+    - Los nuevos componentes y tools tienen tests en verde
+    - Se puede guardar el resultado como prefab o escena
+  hecho (17):
+    - T-01MC2VTQ · H5.1.1 · done · haiku-sp4-editor
+    - T-017XRACZ · H5.1.2 · done · haiku-sp4-editor
+    - T-01W516ZA · H5.2.1 · done · haiku-sp4-editor
+    - T-01B8G88Q · H5.2.2 · done · haiku-sp4-editor
+    - T-01944HZE · H5.3.1 · done · haiku-sp4-editor
+    - T-01F7ZTGD · H5.3.2 · done · haiku-sp4-editor
+    - T-01CWM6E1 · H5.4.1 · done · haiku-sp4-editor
+    - T-01QJF5N0 · H5.4.2 · done · haiku-sp4-editor
+    - T-01NFG4NC · H5.5.1 · done · haiku-sp4-editor
+    - T-01BEA31V · H5.5.2 · done · haiku-sp4-editor
+    - T-01PJP9Z2 · H5.1.3 · done · haiku-sp4-editor
+    - T-01X4DRGM · H5.1.4 · done · haiku-sp4-editor
+    - T-01GQ0G4W · H5.1.5 · done · haiku-sp4-server
+    - T-01BJH6WD · H5.2.3 · done · haiku-sp4-server
+    - T-01BEMKKA · H5.3.3 · done · haiku-sp4-server
+    - T-01V9PQXF · H5.4.3 · done · haiku-sp4-server
+    - T-01HVKMX4 · H5.5.3 · done · haiku-sp4-server
+  arrastrado (0):
+  aviso: no se pudo comprobar con git el commit HEAD de T-017XRACZ
 created_by: opus-planner-1
 created_at: 2026-11-30T18:19:57.0760283+01:00
 started_at: 2026-12-02T18:41:26.3796591+01:00
+closed_at: 2026-12-03T09:24:31.2763063+01:00
+closed_by: opus-main-sp4cierre
