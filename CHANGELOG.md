@@ -4,7 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
 ### Added
+- The Python MCP server is packaged for PyPI, so it can run with `uvx unity-ui-agent-mcp` without a manual install of its dependencies.
+- Semantic versioning: the Unity package and the Python package share one version number.
 - `build_ui_tree`: creates a whole UI hierarchy in one call, as a single Undo step. If any node fails, nothing is created and the error names the node.
 
 ### Fixed
