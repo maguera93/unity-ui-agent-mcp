@@ -8,8 +8,6 @@ The goal is a design-to-UI loop: the agent reads a mockup, builds the layout wit
 
 > **Status:** early release (v0.3). The tools for the design loop (mockup → build → compare → fix) are in place and measured by the evaluation suite; Figma input is on the roadmap below.
 
-<!-- Add a GIF here: Claude Code building a main menu from a mockup. -->
-
 ## How it works
 
 ```mermaid
