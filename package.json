@@ -19,6 +19,12 @@
     "email": "magueracoras@gmail.com"
   },
   "license": "MIT",
+  "documentationUrl": "https://github.com/maguera93/unity-ui-agent-mcp#readme",
+  "changelogUrl": "https://github.com/maguera93/unity-ui-agent-mcp/blob/master/CHANGELOG.md",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/maguera93/unity-ui-agent-mcp.git"
+  },
   "dependencies": {
     "com.unity.ugui": "1.0.0",
     "com.unity.nuget.newtonsoft-json": "3.2.1"

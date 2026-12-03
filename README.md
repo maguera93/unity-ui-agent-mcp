@@ -58,11 +58,19 @@ Requirements: Unity 2021.3 or newer, [uv](https://docs.astral.sh/uv/) (it instal
 
 ### 1. Add the Unity package
 
-In Unity, open **Window > Package Manager > + > Add package from git URL…** and enter:
+Pick one of these options:
 
-```
-https://github.com/maguera93/unity-ui-agent-mcp.git
-```
+- **From OpenUPM** (once the package is listed there), with the [openupm-cli](https://openupm.com/docs/getting-started.html):
+
+  ```bash
+  openupm add com.marcaguera.unity-ui-agent
+  ```
+
+- **From Git**: in Unity, open **Window > Package Manager > + > Add package from git URL…** and enter:
+
+  ```
+  https://github.com/maguera93/unity-ui-agent-mcp.git
+  ```
 
 Then open **Window > UI Agent (MCP)**. The status should read *Running on http://127.0.0.1:6400/*.
 
