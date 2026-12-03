@@ -792,6 +792,58 @@ async def capture_game_view(
     return [summary, Image(data=png, format="png")]
 
 
+SideSize = Annotated[int, Field(ge=16, le=4096)]
+ResolutionPair = tuple[SideSize, SideSize]
+Resolutions = Annotated[
+    list[ResolutionPair],
+    Field(min_length=1, max_length=8, description="1 to 8 [width, height] pairs, e.g. [[1920, 1080], [1280, 720]]. Each side 16 to 4096 pixels."),
+]
+
+
+@server.tool()
+async def check_layout(
+    resolutions: Resolutions,
+    return_images: Annotated[bool, Field(description="Attach the PNG of each resolution. Off by default because the captures are large.")] = False,
+) -> Any:
+    """Check the UI at several screen sizes and report, per size, the elements that overlap a sibling,
+    extend past the screen edge ("outOfBounds") or lie fully off screen ("offScreen").
+
+    Read-only: it does not change the scene. Each entry also gives the file of the saved capture.
+    The "other" field of an overlap issue names the element it overlaps.
+    """
+    params: dict[str, Any] = {"resolutions": [[w, h] for w, h in resolutions]}
+    checked = await _call("check_layout", params)
+    captured = await _call("capture_game_view", params)
+    checks = checked.get("checks", [])
+    captures = captured.get("captures", [])
+    if len(checks) != len(resolutions) or len(captures) != len(resolutions):
+        raise ToolError(
+            f"Expected {len(resolutions)} results, got {len(checks)} layout checks and {len(captures)} captures."
+        )
+
+    entries: list[dict[str, Any]] = []
+    images: list[Image] = []
+    for check, capture in zip(checks, captures, strict=True):
+        if (check["width"], check["height"]) != (capture["width"], capture["height"]):
+            raise ToolError("check_layout and capture_game_view disagree on a size; the scene may have changed between the two calls.")
+        entries.append(
+            {
+                "width": check["width"],
+                "height": check["height"],
+                "file": capture["file"],
+                "elements": check["elements"],
+                "issues": check["issues"],
+            }
+        )
+        if return_images:
+            images.append(Image(data=base64.b64decode(capture["pngBase64"]), format="png"))
+
+    report = {"resolutions": entries}
+    if return_images:
+        return [report, *images]
+    return report
+
+
 @server.tool()
 async def read_console(
     count: Annotated[int, Field(ge=1, le=300)] = 50,

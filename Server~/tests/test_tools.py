@@ -830,3 +830,97 @@ def test_save_scene_sends_path_and_overwrite(fake_bridge: FakeBridge) -> None:
         "save_scene",
         {"overwrite": True, "path": "Assets/Scenes/Copy.unity"},
     )
+
+
+def _layout_and_capture_handler(check_sizes: list[tuple[int, int]], issues: list[list[dict[str, Any]]]):
+    def handler(command: str, params: dict[str, Any]) -> dict[str, Any]:
+        if command == "check_layout":
+            return {
+                "checks": [
+                    {"width": w, "height": h, "elements": 3, "issues": issues[i]}
+                    for i, (w, h) in enumerate(check_sizes)
+                ]
+            }
+        assert command == "capture_game_view"
+        return {
+            "captures": [
+                {
+                    "width": w,
+                    "height": h,
+                    "file": f"Temp/ui-agent/capture_{i}.png",
+                    "pngBase64": base64.b64encode(b"\x89PNG\r\n\x1a\nfake").decode("ascii"),
+                }
+                for i, (w, h) in enumerate(check_sizes)
+            ]
+        }
+
+    return handler
+
+
+def test_check_layout_reports_overlap_and_off_screen_per_resolution(fake_bridge: FakeBridge) -> None:
+    issues = [
+        [{"type": "overlap", "path": "Canvas/A", "other": "Canvas/B"}],
+        [{"type": "offScreen", "path": "Canvas/C"}, {"type": "outOfBounds", "path": "Canvas/D"}],
+    ]
+    fake_bridge.respond_with(_layout_and_capture_handler([(1920, 1080), (1280, 720)], issues))
+
+    result = asyncio.run(server.check_layout(resolutions=[[1920, 1080], [1280, 720]]))
+
+    assert [(e["width"], e["height"]) for e in result["resolutions"]] == [(1920, 1080), (1280, 720)]
+    assert result["resolutions"][0]["issues"] == issues[0]
+    assert result["resolutions"][1]["issues"] == issues[1]
+    assert result["resolutions"][0]["file"] == "Temp/ui-agent/capture_0.png"
+    assert result["resolutions"][0]["elements"] == 3
+
+
+def test_check_layout_sends_the_same_resolutions_to_both_commands(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(_layout_and_capture_handler([(1920, 1080)], [[]]))
+
+    asyncio.run(server.check_layout(resolutions=[(1920, 1080)]))
+
+    assert fake_bridge.requests == [
+        ("check_layout", {"resolutions": [[1920, 1080]]}),
+        ("capture_game_view", {"resolutions": [[1920, 1080]]}),
+    ]
+
+
+def test_check_layout_omits_images_by_default(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(_layout_and_capture_handler([(800, 600)], [[]]))
+
+    result = asyncio.run(server.check_layout(resolutions=[[800, 600]]))
+
+    assert isinstance(result, dict)
+    assert "pngBase64" not in str(result)
+
+
+def test_check_layout_attaches_one_png_per_resolution_when_asked(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(_layout_and_capture_handler([(800, 600), (400, 300)], [[], []]))
+
+    result = asyncio.run(server.check_layout(resolutions=[[800, 600], [400, 300]], return_images=True))
+
+    assert isinstance(result, list)
+    report, first, second = result
+    assert len(report["resolutions"]) == 2
+    assert isinstance(first, Image) and isinstance(second, Image)
+    assert first.data == b"\x89PNG\r\n\x1a\nfake"
+
+
+def test_check_layout_resolution_limits_match_the_bridge() -> None:
+    adapter = pydantic.TypeAdapter(server.Resolutions)
+
+    assert adapter.validate_python([[16, 16], [4096, 4096]]) == [(16, 16), (4096, 4096)]
+    for bad in ([[8, 600]], [[800, 4097]], [], [[800, 600]] * 9, [[800]], [[800, 600, 1]]):
+        with pytest.raises(pydantic.ValidationError):
+            adapter.validate_python(bad)
+
+
+def test_check_layout_reports_a_size_mismatch_as_tool_error(fake_bridge: FakeBridge) -> None:
+    def handler(command: str, params: dict[str, Any]) -> dict[str, Any]:
+        if command == "check_layout":
+            return {"checks": [{"width": 800, "height": 600, "elements": 1, "issues": []}]}
+        return {"captures": [{"width": 1024, "height": 768, "file": "x.png", "pngBase64": ""}]}
+
+    fake_bridge.respond_with(handler)
+
+    with pytest.raises(ToolError, match="disagree on a size"):
+        asyncio.run(server.check_layout(resolutions=[[800, 600]]))
