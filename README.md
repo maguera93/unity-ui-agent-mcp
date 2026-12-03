@@ -105,9 +105,9 @@ Both thresholds are constants in `Server~/src/unity_ui_agent_mcp/server.py` (`SI
 
 ## Demo
 
-The demo is a menu built from a mockup, compared and corrected by the agent until it reaches SSIM 0.95. The recording script (prompt, mockup and steps) is in [`docs/demo/guion.md`](docs/demo/guion.md), and the mockup is [`docs/demo/mockup-menu-principal.png`](docs/demo/mockup-menu-principal.png).
+Claude Code builds a main menu from a mockup in Unity 6, compares the render with the design and reads the Console. In this run the first build reached SSIM 0.962, above the 0.95 target, so no correction rounds were needed. The GIF plays at twice the real speed. The recording script (prompt, mockup and steps) is in [`docs/demo/guion.md`](docs/demo/guion.md), and the mockup is [`docs/demo/mockup-menu-principal.png`](docs/demo/mockup-menu-principal.png).
 
-<!-- Pending: when the recording exists, add it here, e.g. ![Demo: a menu built from a mockup](docs/demo/demo.gif) -->
+![Demo: Claude Code builds a main menu from a mockup in Unity](docs/demo/demo.gif)
 
 ## Example prompt
 
