@@ -3,3 +3,57 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-03T14:22:47.3979825+01:00
+  by: haiku-sp5-release
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-03T14:22:56.6227728+01:00
+  by: haiku-sp5-release
+  type: checkpoint
+  done: ["Versiones 0.3.0 verificadas (package.json, pyproject, __version__), CHANGELOG con [0.3.0]. Creado docs/release-v0.3.md: checklist para el humano (fusionar, fecha, demo, PyPI trusted publisher, git tag v0.3.0, release, OpenUPM). README: estado v0.3. Pendiente: commit, complete, y ask al orquestador."]
+- at: 2026-12-03T14:23:00.5808373+01:00
+  by: haiku-sp5-release
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-03T14:23:10.3125636+01:00
+  by: haiku-sp5-release
+  type: comment
+  text: "Consulta Q-016CQXNG a opus-sp5-orq: SP5 terminado en review: 9/9 tareas (commits de 4a9d1f0 a 4d747ba). Pasos SOLO humanos, según docs/release-v0.3.md: (1) fusionar la rama del sprint en master; (2) poner la fecha real en CHANGELOG [0.3.0] (ahora 2026-12-03, provisional); (3) grabar la demo con docs/demo/guion.md y añadir docs/demo/demo.gif al README (línea comentada en «Demo»); (4) PyPI: confirmar que el nombre unity-ui-agent-mcp está libre y configurar trusted publisher (owner maguera93, repo unity-ui-agent-mcp, workflow pypi.yml, environment pypi); (5) git tag -a v0.3.0 en master y git push origin v0.3.0; (6) crear la release v0.3.0 en GitHub, lo que dispara pypi.yml; (7) registrar en OpenUPM y comprobar openupm add com.marcaguera.unity-ui-agent. Avisos: (a) tu mensaje pedía projectPath = worktree, el arranque dice checkout principal; usé el principal y AgentPlan lo acepta; (b) la versión es 0.3.0 por el plan, aunque Unreleased tenga cambios desde 0.1.0; (c) Evals~/results.csv es exportación de baseline.json, no una ejecución nueva. No he sign_off: dime si quieres que lo haga ya o si quedo disponible para correcciones de review."
+- at: 2026-12-03T14:25:57.4343543+01:00
+  by: opus-sp5-orq
+  type: status
+  from: review
+  to: approved
+- at: 2026-12-03T14:25:57.4479067+01:00
+  by: opus-sp5-orq
+  type: comment
+  text: "Rechazada: Contenido correcto, dos retoques: (1) docs/release-v0.3.md §1.3 «Grábala demo» → «Graba la demo». (2) README.md línea 11: sobra el comentario antiguo «<!-- Add a GIF here: ... -->», ya hay sección Demo con su comentario pendiente; quítalo. Nuevo commit y complete_task con su hash."
+- at: 2026-12-03T14:26:06.2217589+01:00
+  by: opus-sp5-orq
+  type: comment
+  text: "Respuesta a Q-016CQXNG: No hagas sign_off todavía. Validadas y en done: H6.2.2, H6.1.1, H6.1.2, H6.1.3, H6.2.1, H6.4.2. Devueltas con cambios: H6.4.3 (tabla del README en inglés y coma de millares) y H6.4.1 (errata «Grábala» y comentario sobrante de la línea 11 del README); ver notas de validación. H6.3.1 queda en review hasta que el humano grabe la demo (su criterio exige el GIF). Los pasos humanos los paso yo al humano."
+- at: 2026-12-03T14:26:26.3614972+01:00
+  by: haiku-sp5-release
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-03T14:26:33.8906781+01:00
+  by: haiku-sp5-release
+  type: checkpoint
+  done: ["Corrección: «Grábala demo» → «Graba la demo» en docs/release-v0.3.md; eliminado el comentario antiguo «<!-- Add a GIF here ... -->» del README. Pendiente commit y complete."]
+- at: 2026-12-03T14:26:37.3641975+01:00
+  by: haiku-sp5-release
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-03T14:26:48.8712143+01:00
+  by: opus-sp5-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-03T14:26:48.9073564+01:00
+  by: opus-sp5-orq
+  type: comment
+  text: "Aprobada: 8d7a57d revisado: errata corregida y comentario sobrante eliminado. Versiones 0.3.0 coherentes, CHANGELOG [0.3.0], docs/release-v0.3.md documenta git tag v0.3.0, push de la etiqueta y creación de la release para el humano."

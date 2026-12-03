@@ -3,3 +3,22 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-03T14:14:33.270359+01:00
+  by: haiku-sp5-release
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-03T14:16:25.6974896+01:00
+  by: haiku-sp5-release
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-03T14:17:58.9388442+01:00
+  by: opus-sp5-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-03T14:17:59.2960017+01:00
+  by: opus-sp5-orq
+  type: comment
+  text: "Aprobada: Diff revisado (4a9d1f0): 0.3.0 en package.json, pyproject, __init__ y uv.lock; CHANGELOG declara Keep a Changelog + SemVer; test_version.py comprueba la coincidencia. Validado: ruff ok, pytest 124 passed, uv build 0.3.0. Se acepta 0.3.0 (versión de la release v0.3 del plan); el [Unreleased] se cerrará como [0.3.0] en H6.4.1."

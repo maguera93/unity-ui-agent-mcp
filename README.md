@@ -6,9 +6,7 @@ Let AI agents such as **Claude Code** build, inspect and visually check **uGUI**
 
 The goal is a design-to-UI loop: the agent reads a mockup, builds the layout with real Unity components, renders it, compares the render with the design and fixes the differences until they match.
 
-> **Status:** early prototype (v0.1). The tools for the design loop (mockup → build → compare → fix) are in place; the evaluation suite and Figma input are on the roadmap below.
-
-<!-- Add a GIF here: Claude Code building a main menu from a mockup. -->
+> **Status:** early release (v0.3). The tools for the design loop (mockup → build → compare → fix) are in place and measured by the evaluation suite; Figma input is on the roadmap below.
 
 ## How it works
 
@@ -58,31 +56,38 @@ Requirements: Unity 2021.3 or newer, [uv](https://docs.astral.sh/uv/) (it instal
 
 ### 1. Add the Unity package
 
-In Unity, open **Window > Package Manager > + > Add package from git URL…** and enter:
+Pick one of these options:
 
-```
-https://github.com/maguera93/unity-ui-agent-mcp.git
-```
+- **From OpenUPM** (once the package is listed there), with the [openupm-cli](https://openupm.com/docs/getting-started.html):
+
+  ```bash
+  openupm add com.marcaguera.unity-ui-agent
+  ```
+
+- **From Git**: in Unity, open **Window > Package Manager > + > Add package from git URL…** and enter:
+
+  ```
+  https://github.com/maguera93/unity-ui-agent-mcp.git
+  ```
 
 Then open **Window > UI Agent (MCP)**. The status should read *Running on http://127.0.0.1:6400/*.
 
-### 2. Get the MCP server
+### 2. Register the MCP server in Claude Code
 
-Clone the same repository anywhere on your machine; the server lives in `Server~/`, a folder Unity ignores:
-
-```bash
-git clone https://github.com/maguera93/unity-ui-agent-mcp.git
-```
-
-### 3. Register it in Claude Code
-
-From your Unity project folder:
+The server is published on PyPI as `unity-ui-agent-mcp`. `uv` downloads and runs it, so there is nothing else to install. From your Unity project folder:
 
 ```bash
-claude mcp add unity-ui-agent -- uv run --directory "/path/to/unity-ui-agent-mcp/Server~" unity-ui-agent-mcp
+claude mcp add unity-ui-agent -- uvx unity-ui-agent-mcp
 ```
 
 If you changed the port in the Unity window, add `-e UNITY_UI_AGENT_PORT=<port>` after the server name. Other MCP clients can launch the same command over stdio.
+
+**Developing the server?** Clone this repository and run the server from its source instead:
+
+```bash
+git clone https://github.com/maguera93/unity-ui-agent-mcp.git
+claude mcp add unity-ui-agent -- uv run --directory "/path/to/unity-ui-agent-mcp/Server~" unity-ui-agent-mcp
+```
 
 **Tip:** in Unity, set **Preferences > General > Interaction Mode** to *No Throttling*, so commands run quickly while the Editor is in the background.
 
@@ -98,6 +103,12 @@ Give the agent a mockup and it reproduces the screen, checking itself until the 
 
 Both thresholds are constants in `Server~/src/unity_ui_agent_mcp/server.py` (`SIMILARITY_THRESHOLD`, `MAX_ITERATIONS`). Comparison uses numpy, scikit-image and Pillow, which `uv` installs with the server. The mockup and the render must have at least 7 px on each side for SSIM.
 
+## Demo
+
+Claude Code builds a main menu from a mockup in Unity 6, compares the render with the design and reads the Console. In this run the first build reached SSIM 0.962, above the 0.95 target, so no correction rounds were needed. The GIF plays at twice the real speed. The recording script (prompt, mockup and steps) is in [`Documentation~/demo/guion.md`](Documentation~/demo/guion.md), and the mockup is [`Documentation~/demo/mockup-menu-principal.png`](Documentation~/demo/mockup-menu-principal.png).
+
+![Demo: Claude Code builds a main menu from a mockup in Unity](Documentation~/demo/demo.gif)
+
 ## Example prompt
 
 ```
@@ -107,11 +118,29 @@ and three stacked buttons (Play, Shop, Settings) in a vertical layout group, cen
 right and fix anything that doesn't.
 ```
 
+## Evaluation results
+
+The evaluation suite (`Evals~/`) gives the agent 10 reference mockups and runs it on each one until the SSIM reaches **0.95** or it gives up. Results come from the committed baseline [`Evals~/baseline.json`](Evals~/baseline.json), also exported to [`Evals~/results.csv`](Evals~/results.csv). Each row is one case: SSIM is the measured score (1 = identical), rounds are correction rounds after the first build, and tokens are the total used by the run.
+
+| Case | Result | SSIM | Rounds | Tool calls | Time (s) | Tokens |
+|---|---|---:|---:|---:|---:|---:|
+| case-01-login-movil | passed | 0.957 | 0 | 8 | 45.6 | 212,023 |
+| case-02-ajustes-escritorio | passed | 0.972 | 0 | 6 | 48.7 | 146,942 |
+| case-03-inventario-tableta | passed | 0.952 | 2 | 17 | 118.3 | 474,139 |
+| case-04-hud-escritorio | passed | 0.976 | 0 | 9 | 55.5 | 249,330 |
+| case-05-tienda-movil | passed | 0.971 | 0 | 6 | 40.9 | 210,331 |
+| case-06-menu-principal-escritorio | passed | 0.958 | 0 | 6 | 33.4 | 133,821 |
+| case-07-dialogo-tableta-apaisada | passed | 0.952 | 0 | 7 | 40.3 | 179,915 |
+| case-08-mensajes-movil-compacto | passed | 0.960 | 0 | 6 | 59.7 | 149,543 |
+| case-09-perfil-movil-alto | passed | 0.958 | 0 | 9 | 73.5 | 269,765 |
+| case-10-pausa-hd | passed | 0.959 | 0 | 7 | 30.2 | 194,840 |
+| **Mean** (10/10 passed) | | **0.962** | 0.2 | 8.1 | 54.6 | 222,065 |
+
 ## Roadmap
 
 - [ ] **Design input:** read a Figma frame or a mockup image as the target.
 - [x] **Visual diff:** score each capture against the target (pixel and structural similarity) so the agent knows when to stop.
-- [ ] **Evaluation suite:** about 10 reference designs with recorded scores, time and tool calls per run, to measure each change to prompts and tools.
+- [x] **Evaluation suite:** about 10 reference designs with recorded scores, time and tool calls per run, to measure each change to prompts and tools.
 - [ ] TextMeshPro support.
 - [ ] Save the result as a prefab.
 - [ ] Unit tests for the Editor commands (Unity Test Framework).
@@ -129,13 +158,15 @@ Editor/
   Commands/                  Hierarchy, UI, capture and console commands
 Server~/                     Python MCP server (ignored by Unity)
   src/unity_ui_agent_mcp/    server.py (tools), compare.py (SSIM and heat map)
+Documentation~/              Demo recording, its script and the release checklist (ignored by Unity)
 ```
 
 ## Development and CI
 
-Two GitHub Actions workflows run on pushes and pull requests:
+GitHub Actions workflows:
 
-- **Python server** (`.github/workflows/python.yml`): `ruff` and `pytest` in `Server~/`, on Python 3.10 and 3.12. It needs no secrets.
+- **Python server** (`.github/workflows/python.yml`): `ruff` and `pytest` in `Server~/`, on Python 3.10 and 3.12, on pushes and pull requests. It needs no secrets.
+- **Publish to PyPI** (`.github/workflows/pypi.yml`): when a GitHub release is published, builds the server and uploads it to PyPI with trusted publishing. The release tag must match the version in `Server~/pyproject.toml`. It needs no stored token.
 - **Unity Editor tests** (`.github/workflows/unity.yml`): EditMode tests in `TestHost~/`, on Unity 2021.3 and Unity 6. It needs these repository secrets, which the repository owner creates in **Settings > Secrets and variables > Actions**:
 
 | Secret | Value |

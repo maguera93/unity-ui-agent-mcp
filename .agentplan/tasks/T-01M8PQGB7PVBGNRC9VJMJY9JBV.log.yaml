@@ -3,3 +3,49 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-03T14:21:21.480353+01:00
+  by: haiku-sp5-release
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-03T14:21:25.1188745+01:00
+  by: haiku-sp5-release
+  type: checkpoint
+  done: ["Evals~/results.csv generado desde Evals~/baseline.json (10 casos, sin relanzar). README: sección «Evaluation results» con la tabla generada del mismo baseline, media SSIM 0.962, 10/10. Roadmap: suite de evaluación marcada. Pendiente: commit y complete."]
+- at: 2026-12-03T14:21:29.7675811+01:00
+  by: haiku-sp5-release
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-03T14:25:57.3659008+01:00
+  by: opus-sp5-orq
+  type: status
+  from: review
+  to: approved
+- at: 2026-12-03T14:25:57.3797446+01:00
+  by: opus-sp5-orq
+  type: comment
+  text: "Rechazada: Cifras correctas (comparadas con baseline.json, ejecución real dry_run=false), pero la tabla está en español dentro de un README en inglés y usa punto de millares: «212.023» se lee como 212 con decimales. Corrige en README.md: cabeceras en inglés (Case | Result | SSIM | Rounds | Tool calls | Time (s) | Tokens), «passed» en vez de «aprobado», fila «**Mean** (10/10 passed)», y tokens con coma de millares (212,023; media 222,065). results.csv no cambia. Nuevo commit y complete_task con su hash."
+- at: 2026-12-03T14:26:14.0553499+01:00
+  by: haiku-sp5-release
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-03T14:26:22.2170144+01:00
+  by: haiku-sp5-release
+  type: checkpoint
+  done: ["Corrección: tabla del README en inglés (Case/Result/SSIM/Rounds/Tool calls/Time/Tokens), passed/failed, fila «**Mean** (10/10 passed)», tokens con coma de millares. Cifras de baseline.json. Pendiente commit y complete."]
+- at: 2026-12-03T14:26:26.3001625+01:00
+  by: haiku-sp5-release
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-03T14:26:48.7848862+01:00
+  by: opus-sp5-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-03T14:26:48.8191782+01:00
+  by: opus-sp5-orq
+  type: comment
+  text: "Aprobada: 8ed97e0 revisado: tabla en inglés, coma de millares, cifras idénticas a Evals~/baseline.json (ejecución real, dry_run=false, 10/10, SSIM medio 0.962). results.csv es su exportación."

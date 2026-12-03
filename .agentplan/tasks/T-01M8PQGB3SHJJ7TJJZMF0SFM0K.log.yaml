@@ -3,3 +3,26 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-03T14:16:31.6696405+01:00
+  by: haiku-sp5-release
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-03T14:18:31.0429785+01:00
+  by: haiku-sp5-release
+  type: checkpoint
+  done: ["Hecho: metadatos PyPI (keywords, classifiers, urls) en Server~/pyproject.toml. Build sin avisos, twine check PASSED en wheel y sdist, ruff ok, pytest 124 passed, uvx arranca el entry point desde el wheel. Pendiente: commit y complete."]
+- at: 2026-12-03T14:18:34.7356818+01:00
+  by: haiku-sp5-release
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-03T14:25:56.9080596+01:00
+  by: opus-sp5-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-03T14:25:56.9436267+01:00
+  by: opus-sp5-orq
+  type: comment
+  text: "Aprobada: 14da3a0 revisado. Reproducido: uv build sin avisos (sdist+wheel 0.3.0), twine check PASSED en ambos, ruff ok, pytest 124 passed. URLs a maguera93/unity-ui-agent-mcp coinciden con origin."

@@ -1,0 +1,69 @@
+name: Publish to PyPI
+
+# Builds the Python server and publishes it to PyPI when a GitHub release is published.
+# Uses PyPI trusted publishing (OIDC): no API token is stored in the repository.
+# Setup that only the maintainer can do: add a trusted publisher on PyPI for this repository,
+# workflow "pypi.yml", environment "pypi". See the checklist in the release notes.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build sdist and wheel
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Server~
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Check that the release tag matches the package version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          VERSION=$(uv run --no-project --python 3.12 python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::Release tag $TAG does not match pyproject.toml version $VERSION"
+            exit 1
+          fi
+
+      - name: Build
+        run: uv build
+
+      - name: Check the built metadata
+        run: uvx twine check dist/*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: Server~/dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/unity-ui-agent-mcp/
+    permissions:
+      id-token: write   # trusted publishing; no password or token is used
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@release/v1

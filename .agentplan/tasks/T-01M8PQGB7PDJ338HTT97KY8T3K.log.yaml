@@ -3,3 +3,26 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-03T14:18:55.033458+01:00
+  by: haiku-sp5-release
+  type: checkpoint
+  done: ["CHANGELOG: sección [0.3.0] con Added (PyPI/uvx, versionado), Fixed y Security; [Unreleased] vacío encima. Pendiente: commit y complete."]
+- at: 2026-12-03T14:19:02.9039081+01:00
+  by: haiku-sp5-release
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-03T14:19:05.4879666+01:00
+  by: haiku-sp5-release
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-03T14:25:57.2686627+01:00
+  by: opus-sp5-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-03T14:25:57.3030462+01:00
+  by: opus-sp5-orq
+  type: comment
+  text: "Aprobada: 1bcc6b1 revisado: [Unreleased] vacío, [0.3.0] con Added/Fixed heredados y las dos entradas nuevas; [0.1.0] intacto. Fecha provisional: el humano la ajusta al etiquetar."

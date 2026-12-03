@@ -3,3 +3,26 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-03T14:19:08.9306483+01:00
+  by: haiku-sp5-release
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-03T14:20:17.400843+01:00
+  by: haiku-sp5-release
+  type: checkpoint
+  done: ["Creado .github/workflows/pypi.yml: se dispara al publicar release, comprueba que el tag es v<version>, build + twine check, y publica con trusted publishing (id-token, entorno pypi, sin token). YAML parsea. actionlint no pudo descargar su binario (red). Pendiente: commit, complete y ask al humano con los pasos de PyPI."]
+- at: 2026-12-03T14:20:21.8003588+01:00
+  by: haiku-sp5-release
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-03T14:25:57.0088293+01:00
+  by: opus-sp5-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-03T14:25:57.0500273+01:00
+  by: opus-sp5-orq
+  type: comment
+  text: "Aprobada: a372f45 revisado línea a línea: trigger release published + workflow_dispatch, build y publish separados, id-token: write solo en publish, environment pypi, comprobación tag == v{version}, twine check. uvx --from wheel unity-ui-agent-mcp --help arranca (exit 0). actionlint no ejecutable en local (descarga de GitHub bloqueada): queda como comprobación en la primera ejecución de CI. Pendiente humano: trusted publisher y environment pypi."
