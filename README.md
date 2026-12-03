@@ -66,23 +66,22 @@ https://github.com/maguera93/unity-ui-agent-mcp.git
 
 Then open **Window > UI Agent (MCP)**. The status should read *Running on http://127.0.0.1:6400/*.
 
-### 2. Get the MCP server
+### 2. Register the MCP server in Claude Code
 
-Clone the same repository anywhere on your machine; the server lives in `Server~/`, a folder Unity ignores:
-
-```bash
-git clone https://github.com/maguera93/unity-ui-agent-mcp.git
-```
-
-### 3. Register it in Claude Code
-
-From your Unity project folder:
+The server is published on PyPI as `unity-ui-agent-mcp`. `uv` downloads and runs it, so there is nothing else to install. From your Unity project folder:
 
 ```bash
-claude mcp add unity-ui-agent -- uv run --directory "/path/to/unity-ui-agent-mcp/Server~" unity-ui-agent-mcp
+claude mcp add unity-ui-agent -- uvx unity-ui-agent-mcp
 ```
 
 If you changed the port in the Unity window, add `-e UNITY_UI_AGENT_PORT=<port>` after the server name. Other MCP clients can launch the same command over stdio.
+
+**Developing the server?** Clone this repository and run the server from its source instead:
+
+```bash
+git clone https://github.com/maguera93/unity-ui-agent-mcp.git
+claude mcp add unity-ui-agent -- uv run --directory "/path/to/unity-ui-agent-mcp/Server~" unity-ui-agent-mcp
+```
 
 **Tip:** in Unity, set **Preferences > General > Interaction Mode** to *No Throttling*, so commands run quickly while the Editor is in the background.
 
@@ -133,9 +132,10 @@ Server~/                     Python MCP server (ignored by Unity)
 
 ## Development and CI
 
-Two GitHub Actions workflows run on pushes and pull requests:
+GitHub Actions workflows:
 
-- **Python server** (`.github/workflows/python.yml`): `ruff` and `pytest` in `Server~/`, on Python 3.10 and 3.12. It needs no secrets.
+- **Python server** (`.github/workflows/python.yml`): `ruff` and `pytest` in `Server~/`, on Python 3.10 and 3.12, on pushes and pull requests. It needs no secrets.
+- **Publish to PyPI** (`.github/workflows/pypi.yml`): when a GitHub release is published, builds the server and uploads it to PyPI with trusted publishing. The release tag must match the version in `Server~/pyproject.toml`. It needs no stored token.
 - **Unity Editor tests** (`.github/workflows/unity.yml`): EditMode tests in `TestHost~/`, on Unity 2021.3 and Unity 6. It needs these repository secrets, which the repository owner creates in **Settings > Secrets and variables > Actions**:
 
 | Secret | Value |
