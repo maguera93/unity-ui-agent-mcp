@@ -2,10 +2,21 @@ id: T-01M8PQGB0WGYTKSZZMXDQJF5N0
 key: H5.4.2
 story: S-01M8PQEEF533J6RB2EF399BJGD
 title: Escribir tests de save_as_prefab y save_scene
-status: approved
+status: done
 priority: 1
 depends_on: [T-01M8PQGB0WHS6MPFA40RCWM6E1]
 tags: [sprint-4]
 files_hint: ["Tests/Editor/**"]
+assignee: haiku-sp4-editor
+result:
+  commit: f399749
+  notes: "H5.4.2: save_scene y save_as_prefab con comprobación de carpeta inexistente (error claro) y rechazo en Prefab Mode sin escribir nada. Tests de Prefab Mode añadidos encima de c3718f8 (commit f399749). EditMode: 2021.3.28f1 196/196; 6000.3.10f1 196/196 (segunda ronda; la primera se colgó en licencias y no llegó a los tests, bloqueo liberado por otra sesión). Autocrítica: la comprobación de carpeta de save_scene está fuera de files_hint por petición del orquestador; los tests de Prefab Mode dependen de que Unity abra el prefab en stage en el runner."
+  usage:
+    duration_min: 556
+    review_min: 9
+    mcp_calls: 6
+    mcp_chars: 3065
+    attempts: 2
 created_by: planner
 created_at: 2026-11-30T18:19:40.0619228+01:00
+completed_at: 2026-12-03T08:52:13.9336924+01:00

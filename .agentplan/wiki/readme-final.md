@@ -1,8 +1,8 @@
 ---
 title: Material para el README final
 tags: [readme, documentacion]
-updated_by: opus-main-sp3prep
-updated_at: 2026-12-02T17:50:51.3493066+01:00
+updated_by: opus-main-sp4cierre
+updated_at: 2026-12-03T09:25:27.4575921+01:00
 ---
 # Material para el README final
 
@@ -124,3 +124,39 @@ The create, update and build tools (`create_ui_element`, `update_ui_element`, `b
 1. **Evaluación real tras el SP3** contra `Evals~/baseline.json` (unos 800k tokens por caso): sin ella no está confirmado que no haya regresiones de fidelidad.
 2. Revisar en la PR #5: TMP por reflexión (`enableWordWrapping` obsoleto en Unity 6), la ruta del PNG de `corner_radius` y la escritura a disco de `crop_from_target`.
 3. Sigue pendiente lo de `scripts/` sin `.meta` (SP2).
+
+---
+
+## SP4 · Components and persistence (closed 2026-12-03)
+
+### Tools
+| Tool | What it does |
+|---|---|
+| `set_component_property` | Set any serialized field of any component on a UI element, by component type and property path, through `SerializedObject` with Undo. Supports numbers, booleans, strings, enums, colours, `Vector2/3/4`, `Vector2Int/3Int`, `Rect` and object references (an asset path under `Assets/`, type-checked; `null` clears it). Unsupported types fail with the list of supported ones. |
+| `save_as_prefab` | Save a UI element as a prefab asset under `Assets/`. |
+| `save_scene` | Save the open scene. |
+| `check_layout` | Render the UI at several resolutions and report, per resolution, elements that leave the screen and siblings that overlap. Images are returned only with `return_images=true`. |
+
+The create, update and build tools now also create and configure:
+- **Interactive controls:** `toggle`, `slider`, `inputfield`, `dropdown` and `scrollrect` (with viewport, content and scrollbars).
+- **Layout:** horizontal, vertical and grid layout groups (padding, spacing, alignment, child control), `ContentSizeFitter`, `LayoutElement`, `AspectRatioFitter` and `RectMask2D`, with validation of incompatible combinations.
+
+`capture_game_view` takes `resolutions` to capture several sizes in one call.
+
+### How it works
+- **Saving cannot be undone:** `save_as_prefab` and `save_scene` write to disk, return `undoable=false` and refuse to run in Prefab Mode.
+- **`check_layout`** temporarily switches Screen Space Overlay canvases to a camera with a RenderTexture and restores them afterwards. Overlap detection is between siblings only, with a 0.5 px tolerance.
+
+### Development and testing
+- 196 EditMode tests pass on Unity 6 (6000.3.10f1, three runs) and 2021.3.28f1, on a clean `git archive` copy.
+- 122 server tests (`uv run pytest`) and `ruff` clean in `Server~/`.
+
+### Notes for the final README
+- Roadmap: "Interactive controls", "Layout groups", "Generic property editing", "Save as prefab/scene" and "Multi-resolution check" are done.
+- Known limitations: `capture_game_view` with `resolutions` can return very large responses (base64 per size); `check_layout` only checks siblings for overlap; saving is not undoable.
+
+### Left for the human (Spanish)
+1. **Evaluación real** contra `Evals~/baseline.json` para ver si los controles y el layout mejoran los casos 03 y 09.
+2. **Puerto 6400 compartido (H1.1.5):** en el SP4 dos rondas de tests se invalidaron por choques y una ejecución de Unity 6 se colgó toda la noche. Se resolvió con un bloqueo en `%TEMP%\uuia-unity.lock` y un timeout de 25 min por ejecución; falta resolver H1.1.5.
+3. Mejoras menores: el error «Expected N results…» de `check_layout` no dice qué hacer; `update_ui_element` no revierte cambios parciales al fallar; la tarea H5.1.2 quedó con `commit: HEAD` en AgentPlan (su código está fusionado y validado sobre `f399749`).
+4. Sigue pendiente lo de `scripts/` sin `.meta` (SP2).

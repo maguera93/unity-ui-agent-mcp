@@ -35,6 +35,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -45,6 +46,10 @@ from typing import Any, Callable
 
 FORMAT_VERSION = 2  # v2: stream-json, Read del mockup, SSIM medido por measure_case.py
 HERE = Path(__file__).resolve().parent
+# Fuente con la que generate_mockups.py dibuja el texto (la de Pillow), ya incluida en UnityProject.
+EVAL_FONT = "Assets/Fonts/Aileron-Regular.ttf"
+# Assets del proyecto de evaluacion: antes de cada caso se borra lo que no este versionado.
+EVAL_ASSETS = HERE / "UnityProject" / "Assets"
 DEFAULT_CASES = HERE / "cases"
 DEFAULT_RUNS = HERE / "runs"
 SERVER_DIR = HERE.parent / "Server~"
@@ -103,18 +108,24 @@ def load_cases(cases_dir: Path, only: list[str] | None = None) -> list[Case]:
     return cases
 
 
-def build_prompt(case: Case) -> str:
-    """Prompt del agente para un caso. Pide una ultima linea JSON con el resultado."""
+def build_prompt(case: Case, mockup: Path | None = None) -> str:
+    """Prompt del agente para un caso. Pide una ultima linea JSON con el resultado.
+
+    mockup es la copia que ve el agente (por defecto, el mockup del caso).
+    """
+    mockup = mockup or case.mockup
     return (
         "Reproduce en la escena abierta de Unity el diseno de referencia de este caso.\n"
         f"Caso: {case.id}\n"
-        f"Mockup (ruta absoluta): {case.mockup}\n"
+        f"Mockup (ruta absoluta): {mockup}\n"
         f"Resolucion: {case.width}x{case.height}\n"
-        f"Notas: {case.notes}\n\n"
+        f"Notas: {case.notes}\n"
+        f"Fuente del diseno: {EVAL_FONT} (ya esta en el proyecto). Usala en todos los textos: "
+        f"font=\"{EVAL_FONT}\" con text_engine legacy, o import_font y su Font Asset con tmp.\n\n"
         "La escena empieza solo con la camara principal: no hay UI previa que aprovechar.\n\n"
         "Pasos:\n"
-        f"0. Abre el mockup con Read (ruta absoluta) y describe su estructura antes de construir nada.\n"
-        f"1. Llama a set_target_design con la ruta absoluta del mockup.\n"
+        "0. Abre el mockup con Read (ruta absoluta) y describe su estructura antes de construir nada.\n"
+        "1. Llama a set_target_design con la ruta absoluta del mockup.\n"
         "2. Revisa get_hierarchy y construye la UI completa con build_ui_tree, en un solo arbol, con anclajes y layout groups.\n"
         f"3. Llama a compare_to_target con la misma ruta. Si ssim < {SIMILARITY_THRESHOLD}, corrige con update_ui_element, "
         "create_ui_element o delete_object y vuelve a comparar.\n"
@@ -286,6 +297,35 @@ def _root_paths(post: Callable[[str, dict[str, Any]], Any]) -> list[str]:
     return [node["path"] for node in hierarchy.get("nodes", [])]
 
 
+def tracked_assets(assets_dir: Path = EVAL_ASSETS) -> set[Path] | None:
+    """Ficheros de assets_dir versionados en git (rutas resueltas), o None si git no responde."""
+    try:
+        # Sin pathspec y con cwd=assets_dir, git lista las rutas relativas a esa carpeta.
+        proc = subprocess.run(["git", "ls-files", "-z"], cwd=assets_dir, capture_output=True, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return {(assets_dir / name).resolve() for name in proc.stdout.decode("utf-8").split("\0") if name}
+
+
+def clean_assets(keep: set[Path], assets_dir: Path = EVAL_ASSETS) -> list[str]:
+    """Borra de assets_dir los ficheros que no estan en keep y las carpetas que quedan vacias.
+
+    Asi los sprites, fuentes o prefabs que guarda un agente no pasan al caso siguiente ni se quedan
+    sin seguimiento en el repo. Unity registra el borrado en su siguiente refresco de assets.
+    Devuelve las rutas borradas, relativas a assets_dir.
+    """
+    removed: list[str] = []
+    for path in sorted(assets_dir.rglob("*"), reverse=True):
+        if path.is_file() and path.resolve() not in keep:
+            path.unlink()
+            removed.append(path.relative_to(assets_dir).as_posix())
+    for folder in sorted((p for p in assets_dir.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
+        if not any(folder.iterdir()):
+            folder.rmdir()
+            removed.append(folder.relative_to(assets_dir).as_posix() + "/")
+    return sorted(removed)
+
+
 def reset_scene(post: Callable[[str, dict[str, Any]], Any], keep: tuple[str, ...] = KEEP_ROOTS) -> dict[str, Any]:
     """Borra los GameObjects raiz que no estan en keep y comprueba que la escena queda solo con keep.
 
@@ -387,11 +427,11 @@ class ClaudeAgent:
             }
         }
 
-    def command(self, case: Case, config_path: Path) -> list[str]:
+    def command(self, case: Case, config_path: Path, mockup: Path | None = None) -> list[str]:
         cmd = [
             self.claude_bin,
             "-p",
-            build_prompt(case),
+            build_prompt(case, mockup),
             "--output-format",
             "stream-json",
             "--verbose",
@@ -401,7 +441,10 @@ class ClaudeAgent:
         ]
         if self.model:
             cmd += ["--model", self.model]
-        # Read para que el agente mire el mockup; el resto, solo las tools del servidor MCP.
+        # --tools deja Read como unica tool integrada (sin Glob, Grep, Bash...): el agente mira el
+        # mockup y usa las tools del servidor MCP, pero no puede explorar el repo ni leer el
+        # generador de mockups. --allowedTools solo aprueba de antemano; no restringe.
+        cmd += ["--tools", "Read"]
         cmd += ["--allowedTools", f"mcp__{MCP_SERVER_NAME}", "Read"]
         return cmd
 
@@ -409,7 +452,12 @@ class ClaudeAgent:
         result = empty_case_result(case, "real")
         config_path = out_dir / f"{case.id}.mcp.json"
         config_path.write_text(json.dumps(self.mcp_config(), indent=2), encoding="utf-8")
-        cmd = self.command(case, config_path)
+        # El agente trabaja en una carpeta temporal fuera del repo que solo contiene una copia del
+        # mockup: asi no ve el repo (ni generate_mockups.py) ni su CLAUDE.md.
+        workdir = Path(tempfile.mkdtemp(prefix=f"uuia-eval-{case.id}-"))
+        mockup = workdir / case.mockup.name
+        shutil.copy2(case.mockup, mockup)
+        cmd = self.command(case, config_path, mockup)
 
         started = time.monotonic()
         try:
@@ -421,6 +469,7 @@ class ClaudeAgent:
                 errors="replace",
                 timeout=self.timeout,
                 check=False,
+                cwd=workdir,
             )
             stdout, stderr = proc.stdout or "", proc.stderr or ""
             result["exit_code"] = proc.returncode
@@ -434,6 +483,8 @@ class ClaudeAgent:
             result["success"] = False
             result["duration_s"] = round(time.monotonic() - started, 3)
             return result
+        finally:
+            shutil.rmtree(workdir, ignore_errors=True)
         result["duration_s"] = round(time.monotonic() - started, 3)
 
         (out_dir / f"{case.id}.claude.jsonl").write_text(stdout, encoding="utf-8")
@@ -553,6 +604,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help=f"puerto del bridge del Editor (por defecto $UNITY_UI_AGENT_PORT o {DEFAULT_BRIDGE_PORT})",
     )
+    parser.add_argument(
+        "--keep-assets",
+        action="store_true",
+        help="no borrar de UnityProject/Assets lo que no esta versionado (por defecto se borra antes de cada caso y al final)",
+    )
     return parser
 
 
@@ -585,11 +641,29 @@ def main(argv: list[str] | None = None) -> int:
     port = args.bridge_port or int(os.environ.get("UNITY_UI_AGENT_PORT", DEFAULT_BRIDGE_PORT))
     base_url = f"http://{BRIDGE_HOST}:{port}"
 
+    keep_assets = None if args.keep_assets else tracked_assets()
+    if not args.keep_assets and keep_assets is None:
+        print("error: git no lista los assets versionados de UnityProject (usa --keep-assets)", file=sys.stderr)
+        return 2
+
     def reset_hook(case: Case) -> dict[str, Any]:
-        return reset_scene(lambda command, params: bridge_post(command, params, base_url))
+        report = reset_scene(lambda command, params: bridge_post(command, params, base_url))
+        if report["ok"] and keep_assets is not None:
+            try:
+                report["assets_removed"] = clean_assets(keep_assets)
+            except OSError as exc:
+                report["ok"] = False
+                report["error"] = f"no se pudieron borrar los assets del caso anterior: {exc}"
+        return report
 
     agent = ClaudeAgent(claude_path, uv_path, args.timeout, args.model, measure=make_measure_hook(uv_path, port))
-    return run(cases, agent, out_dir, dry_run=False, reset=reset_hook)
+    code = run(cases, agent, out_dir, dry_run=False, reset=reset_hook)
+    if keep_assets is not None:
+        # Tambien lo que dejo el ultimo caso: el repo queda como estaba.
+        removed = clean_assets(keep_assets)
+        if removed:
+            print(f"Assets del ultimo caso borrados: {len(removed)}", flush=True)
+    return code
 
 
 if __name__ == "__main__":

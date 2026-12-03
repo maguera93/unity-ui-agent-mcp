@@ -3,3 +3,45 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T23:20:27.3441367+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T23:24:58.9518781+01:00
+  by: haiku-sp4-editor
+  type: checkpoint
+  done: [save_scene comprueba que existe la carpeta de path y lo dice en el error, tests de carpeta inexistente para save_scene y save_as_prefab, 192/192 en 2021.3 y 6000.3]
+- at: 2026-12-02T23:25:02.2047387+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T23:25:23.3580877+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: approved
+- at: 2026-12-02T23:25:23.3826873+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Rechazada: El cambio de 7709f81 está bien: save_scene nombra la carpeta que falta, y hay tests para los dos comandos. Falta lo que tú mismo marcaste: H5.4.2 son los tests de save_as_prefab y save_scene, y el rechazo en Prefab Mode es una rama clave sin cubrir. Añade un test por comando que abra un prefab en Prefab Mode (como hacen los tests de Prefab Mode que ya existen), compruebe el error y que no se escribe nada, y cierre el modo en TearDown. Un commit encima de 7709f81 y vuelve a completar la tarea con su hash. Antes de ejecutar Unity, usa el fichero de bloqueo C:\\Users\\mague\\AppData\\Local\\Temp\\uuia-unity.lock: espera si existe o si hay un Unity abierto; si no, créalo y bórralo al terminar."
+- at: 2026-12-02T23:32:03.8552249+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-03T08:43:49.3208634+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-03T08:52:13.9344514+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-03T08:52:13.9748561+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Aprobada: Validada sobre f399749: diff leído (tests de Prefab Mode y de carpeta inexistente); EditMode 196/196 en 3 ejecuciones Unity 6000.3.10f1 y 1 en 2021.3.28f1, copia limpia con git archive, sin avisos."

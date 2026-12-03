@@ -135,4 +135,43 @@ agents:
     left_at: 2026-12-02T15:49:54.0905003+01:00
     left_reason: Las 5 tareas de SP3 (capa server) en review, cada una con su commit en claude/sp3-server-e66017
     left_auto: false
+  - alias: opus-main-sp4prep
+    role: planner
+    model: claude-opus-5-5
+    notes: "Orquestador principal: preparación y arranque del SP4"
+    registered_at: 2026-12-02T18:41:08.2684653+01:00
+    left_auto: false
+  - alias: opus-sp4-orq
+    role: planner
+    model: claude-opus-5-5
+    notes: Orquestador del Sprint 4 (SP-01M8PQGVMMYXPKRNR7MZFJ4D6P)
+    registered_at: 2026-12-02T18:42:00.076596+01:00
+    left_at: 2026-12-03T09:24:53.4782708+01:00
+    left_reason: "SP4 cerrado: 17/17 done, fusionado en sprint/sp4"
+    left_auto: false
+  - alias: haiku-sp4-editor
+    role: implementer
+    model: claude-haiku-5-5
+    notes: "SP4 capa editor (Editor/**, Tests/**, TestHost~/**)"
+    registered_by: opus-sp4-orq
+    registered_at: 2026-12-02T18:42:51.2831523+01:00
+    left_at: 2026-12-03T09:24:56.9056616+01:00
+    left_reason: "Cierre de SP4: H5.4.2 en review (f399749)"
+    left_auto: false
+  - alias: haiku-sp4-server
+    role: implementer
+    model: claude-haiku-5-5
+    notes: "SP4 capa server (Server~/**)"
+    registered_by: opus-sp4-orq
+    registered_at: 2026-12-02T18:42:51.3123506+01:00
+    left_at: 2026-12-03T08:54:43.2956816+01:00
+    left_auto: false
+  - alias: opus-main-sp4cierre
+    role: planner
+    model: claude-opus-5-5
+    notes: "Orquestador principal: cierre del SP4 (close_sprint, sign_off, wiki, PR)"
+    registered_at: 2026-12-03T09:24:24.2393968+01:00
+    left_at: 2026-12-03T09:26:27.1514516+01:00
+    left_reason: "Cierre del SP4: close_sprint, wiki, PR"
+    left_auto: false
 created_at: 2026-11-30T17:42:18.9274371+01:00

@@ -2,12 +2,23 @@ id: T-01M8PQGB29V2HZYAM3C9BEA31V
 key: H5.5.2
 story: S-01M8PQEEGTNDEPYDTNZN0NKE5R
 title: Comprobar límites, solapes y elementos fuera de pantalla
-status: approved
+status: done
 priority: 1
 depends_on: [T-01M8PQGB29TPXQTX78CWNFG4NC]
 tags: [sprint-4]
 files_hint: [Editor/Commands/LayoutCheck.cs, "Tests/Editor/**"]
 acceptance:
   - Un test EditMode con una UI que tiene un elemento solapado y otro fuera de pantalla los detecta a dos resoluciones
+assignee: haiku-sp4-editor
+result:
+  commit: 2db6b2a
+  notes: "Nuevo comando check_layout (Editor/Commands/LayoutCheck.cs, registrado en CommandRegistry). Entrada: resolutions [[w,h],...] (1 a 8, lados 16 a 4096). Por tamaño, pone los canvas Screen Space - Overlay en modo cámara con una cámara temporal de ese tamaño, lee los rectángulos de los Graphic visibles y devuelve {checks:[{width,height,elements,issues:[{type,path,other?}]}]}. Tipos: overlap (dos hermanos que se cruzan), outOfBounds (sobresale del borde), offScreen (fuera del todo). Solo lectura: se restauran canvas y escaladores, sin Undo ni escritura en escena o assets. Aceptación: LayoutCheckTests (9) comprueba overlap y fuera de pantalla a 200 y 100 px. Verificado: EditMode 190/190 en 2021.3.28f1 y 6000.3.10f1. Autocrítica: (1) los Graphic dentro de canvas Camera/World anidados se comparan con la cámara del overlay, así que su posición puede ser aproximada; (2) el overlap solo mira hermanos, no un hijo que sale de su padre; (3) CaptureResolutionsTests tenía dos casos mal construidos (copia de JArray) que pasaban por error equivocado; se corrigieron en este commit."
+  usage:
+    duration_min: 10
+    review_min: 572
+    mcp_calls: 2
+    mcp_chars: 88
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:40.1066605+01:00
+completed_at: 2026-12-03T08:52:13.7330642+01:00

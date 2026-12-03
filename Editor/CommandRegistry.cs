@@ -20,11 +20,15 @@ namespace MarcAguera.UnityUiAgent
             ["build_ui_tree"] = UiCommands.BuildTree,
             ["update_ui_element"] = UiCommands.UpdateElement,
             ["delete_object"] = UiCommands.DeleteObject,
+            ["set_component_property"] = PropertyCommands.SetComponentProperty,
             ["capture_game_view"] = CaptureCommands.CaptureGameView,
             ["read_console"] = ConsoleCommands.Read,
             ["set_target_design"] = TargetCommands.SetTargetDesign,
             ["import_font"] = AssetCommands.ImportFont,
             ["import_sprite"] = AssetCommands.ImportSprite,
+            ["save_as_prefab"] = SaveCommands.SaveAsPrefab,
+            ["save_scene"] = SaveCommands.SaveScene,
+            ["check_layout"] = LayoutCheck.Check,
         };
 
         public static IEnumerable<string> Names => Commands.Keys;

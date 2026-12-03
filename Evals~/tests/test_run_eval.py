@@ -289,6 +289,75 @@ def test_command_uses_stream_json_verbose_mcp_and_read(tmp_path):
     allowed = cmd.index("--allowedTools")
     assert cmd[allowed + 1] == f"mcp__{re_.MCP_SERVER_NAME}"
     assert cmd[allowed + 2] == "Read"
+    # Read es la unica tool integrada: sin Glob, Grep ni Bash el agente no explora el repo.
+    assert cmd[cmd.index("--tools") + 1] == "Read"
+
+
+def test_prompt_names_the_mockup_font():
+    prompt = re_.build_prompt(re_.Case(id="c", mockup=Path("C:/m.png"), width=10, height=20, notes=""))
+    assert re_.EVAL_FONT in prompt
+    font = re_.HERE / "UnityProject" / re_.EVAL_FONT
+    assert font.is_file()
+    assert font.with_name(font.name + ".meta").is_file()
+
+
+def test_prompt_uses_the_given_mockup_copy(tmp_path):
+    case = tiny_case(tmp_path)
+    copy = tmp_path / "work" / "mockup.png"
+    prompt = re_.build_prompt(case, copy)
+    assert str(copy) in prompt
+    assert str(case.mockup) not in prompt
+
+
+def test_real_run_works_in_a_temp_folder_with_only_the_mockup(tmp_path, monkeypatch):
+    case = tiny_case(tmp_path)
+    seen = {}
+
+    def fake_run(cmd, **kwargs):
+        workdir = Path(kwargs["cwd"])
+        seen["workdir"] = workdir
+        seen["files"] = sorted(p.name for p in workdir.iterdir())
+        seen["prompt"] = cmd[2]
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(re_.subprocess, "run", fake_run)
+    out = tmp_path / "out"
+    out.mkdir()
+    re_.ClaudeAgent("claude", "uv", 60, None).run(case, out)
+
+    workdir = seen["workdir"]
+    assert re_.HERE not in workdir.parents and re_.HERE.parent not in workdir.parents
+    assert seen["files"] == ["mockup.png"]
+    assert str(workdir / "mockup.png") in seen["prompt"]
+    assert not workdir.exists()  # se borra al terminar
+
+
+def test_clean_assets_removes_only_untracked_files_and_empty_folders(tmp_path):
+    assets = tmp_path / "Assets"
+    (assets / "Fonts").mkdir(parents=True)
+    tracked = [assets / "Fonts.meta", assets / "Fonts" / "a.ttf", assets / "Fonts" / "a.ttf.meta"]
+    for p in tracked:
+        p.write_text("x")
+    (assets / "Fonts" / "tri.png").write_text("x")
+    (assets / "Fonts" / "tri.png.meta").write_text("x")
+    (assets / "Sprites" / "Sub").mkdir(parents=True)
+    (assets / "Sprites" / "Sub" / "s.png").write_text("x")
+    (assets / "Sprites.meta").write_text("x")
+
+    removed = re_.clean_assets({p.resolve() for p in tracked}, assets)
+
+    assert all(p.is_file() for p in tracked)
+    assert not (assets / "Fonts" / "tri.png").exists()
+    assert not (assets / "Sprites").exists() and not (assets / "Sprites.meta").exists()
+    assert "Fonts/tri.png" in removed and "Sprites/Sub/" in removed and "Sprites/" in removed
+
+
+def test_tracked_assets_lists_the_committed_eval_assets():
+    tracked = re_.tracked_assets()
+    assert tracked is not None
+    font = (re_.HERE / "UnityProject" / re_.EVAL_FONT).resolve()
+    assert font in tracked
+    assert (re_.EVAL_ASSETS / "Scenes" / "Eval.unity").resolve() in tracked
 
 
 def test_mcp_config_starts_server_from_server_dir():

@@ -441,3 +441,486 @@ def test_ui_node_rejects_unknown_fields() -> None:
 def test_ui_node_rejects_unknown_anchor_preset() -> None:
     with pytest.raises(pydantic.ValidationError):
         server.UiNode(type="panel", anchor_preset="middle-somewhere")  # type: ignore[arg-type]
+
+
+def test_create_ui_element_sends_slider_and_toggle_options_in_camel_case(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Volume"})
+
+    asyncio.run(
+        server.create_ui_element(
+            type="slider", name="Volume", min_value=0.0, max_value=10.0, value=4.0, whole_numbers=True,
+        )
+    )
+    assert _sent(fake_bridge) == (
+        "create_ui_element",
+        {"type": "slider", "name": "Volume", "minValue": 0.0, "maxValue": 10.0, "value": 4.0, "wholeNumbers": True},
+    )
+
+
+def test_create_ui_element_keeps_false_toggle_state(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Music"})
+
+    asyncio.run(server.create_ui_element(type="toggle", name="Music", is_on=False))
+
+    assert _sent(fake_bridge) == ("create_ui_element", {"type": "toggle", "name": "Music", "isOn": False})
+
+
+def test_create_ui_element_sends_input_field_and_dropdown_options(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Name"})
+
+    asyncio.run(
+        server.create_ui_element(
+            type="inputfield", name="Name", placeholder="Your name", character_limit=0, text="",
+        )
+    )
+    assert _sent(fake_bridge) == (
+        "create_ui_element",
+        {"type": "inputfield", "name": "Name", "placeholder": "Your name", "characterLimit": 0, "text": ""},
+    )
+
+    fake_bridge.requests.clear()
+    asyncio.run(
+        server.create_ui_element(type="dropdown", name="Quality", options=["Low", "High"], selected_index=1)
+    )
+    assert _sent(fake_bridge) == (
+        "create_ui_element",
+        {"type": "dropdown", "name": "Quality", "options": ["Low", "High"], "selectedIndex": 1},
+    )
+
+
+def test_create_ui_element_sends_scroll_rect_axes(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/List"})
+
+    asyncio.run(server.create_ui_element(type="scrollrect", name="List", horizontal=False, vertical=True))
+
+    assert _sent(fake_bridge) == (
+        "create_ui_element",
+        {"type": "scrollrect", "name": "List", "horizontal": False, "vertical": True},
+    )
+
+
+def test_create_ui_element_rejects_input_field_with_tmp_engine(fake_bridge: FakeBridge) -> None:
+    with pytest.raises(ToolError, match="legacy"):
+        asyncio.run(server.create_ui_element(type="inputfield", text_engine="tmp"))
+    assert fake_bridge.requests == []
+
+
+def test_build_ui_tree_sends_interactive_controls_in_camel_case(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"created": []})
+
+    root = server.UiNode(
+        type="scrollrect",
+        name="Credits",
+        vertical=True,
+        horizontal=False,
+        children=[
+            server.UiNode(type="toggle", name="Fullscreen", is_on=True),
+            server.UiNode(type="dropdown", name="Quality", options=["Low", "High"], selected_index=0),
+            server.UiNode(type="slider", name="Volume", min_value=0.0, max_value=1.0, value=0.5),
+        ],
+    )
+    asyncio.run(server.build_ui_tree(root=root))
+
+    _, params = _sent(fake_bridge)
+    assert params["root"] == {
+        "type": "scrollrect",
+        "name": "Credits",
+        "vertical": True,
+        "horizontal": False,
+        "children": [
+            {"type": "toggle", "name": "Fullscreen", "isOn": True, "children": []},
+            {"type": "dropdown", "name": "Quality", "options": ["Low", "High"], "selectedIndex": 0, "children": []},
+            {"type": "slider", "name": "Volume", "minValue": 0.0, "maxValue": 1.0, "value": 0.5, "children": []},
+        ],
+    }
+
+
+def test_ui_node_rejects_input_field_with_tmp_engine() -> None:
+    with pytest.raises(pydantic.ValidationError):
+        server.UiNode(type="inputfield", text_engine="tmp")
+
+
+def test_ui_node_rejects_negative_character_limit() -> None:
+    with pytest.raises(pydantic.ValidationError):
+        server.UiNode(type="inputfield", character_limit=-1)
+
+
+def test_create_ui_element_rejects_dropdown_with_tmp_engine(fake_bridge: FakeBridge) -> None:
+    with pytest.raises(ToolError, match="dropdown.*legacy"):
+        asyncio.run(server.create_ui_element(type="dropdown", text_engine="tmp"))
+    assert fake_bridge.requests == []
+
+
+def test_create_ui_element_accepts_dropdown_with_legacy_engine(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Quality"})
+
+    asyncio.run(server.create_ui_element(type="dropdown", name="Quality", text_engine="legacy"))
+
+    assert _sent(fake_bridge) == (
+        "create_ui_element",
+        {"type": "dropdown", "name": "Quality", "textEngine": "legacy"},
+    )
+
+
+def test_ui_node_rejects_dropdown_with_tmp_engine() -> None:
+    with pytest.raises(pydantic.ValidationError):
+        server.UiNode(type="dropdown", text_engine="tmp")
+
+
+def test_update_ui_element_sends_control_state_in_camel_case(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Volume"})
+
+    asyncio.run(
+        server.update_ui_element(
+            path="Canvas/Volume", value=0.25, min_value=0.0, max_value=1.0, whole_numbers=False,
+        )
+    )
+    assert _sent(fake_bridge) == (
+        "update_ui_element",
+        {"path": "Canvas/Volume", "value": 0.25, "minValue": 0.0, "maxValue": 1.0, "wholeNumbers": False},
+    )
+
+    fake_bridge.requests.clear()
+    asyncio.run(
+        server.update_ui_element(
+            path="Canvas/Quality", options=["Low", "High"], selected_index=0, is_on=False,
+            placeholder="Name", character_limit=0, horizontal=True, vertical=False,
+        )
+    )
+    assert _sent(fake_bridge) == (
+        "update_ui_element",
+        {
+            "path": "Canvas/Quality", "options": ["Low", "High"], "selectedIndex": 0, "isOn": False,
+            "placeholder": "Name", "characterLimit": 0, "horizontal": True, "vertical": False,
+        },
+    )
+
+
+def test_create_ui_element_sends_grid_layout_in_camel_case(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Icons"})
+
+    layout = server.LayoutOptions(type="grid", cell_size=[100.0, 50.0], columns=3, child_alignment="upper-left")
+    asyncio.run(server.create_ui_element(type="panel", name="Icons", layout=layout))
+
+    assert _sent(fake_bridge) == (
+        "create_ui_element",
+        {
+            "type": "panel", "name": "Icons",
+            "layout": {"type": "grid", "cellSize": [100.0, 50.0], "columns": 3, "childAlignment": "upper-left"},
+        },
+    )
+
+
+def test_create_ui_element_sends_size_fit_and_child_control_options(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Menu"})
+
+    layout = server.LayoutOptions(
+        spacing=8, padding=[4.0, 4.0, 4.0, 4.0], size_fit="vertical",
+        child_force_expand_width=True, child_control_height=False,
+    )
+    asyncio.run(server.create_ui_element(type="panel", name="Menu", layout=layout))
+
+    _, params = _sent(fake_bridge)
+    assert params["layout"] == {
+        "spacing": 8, "padding": [4.0, 4.0, 4.0, 4.0], "sizeFit": "vertical",
+        "childForceExpandWidth": True, "childControlHeight": False,
+    }
+
+
+def test_update_ui_element_sends_layout_removal(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Menu"})
+
+    asyncio.run(server.update_ui_element(path="Canvas/Menu", layout=server.LayoutOptions(type="none")))
+
+    assert _sent(fake_bridge) == ("update_ui_element", {"path": "Canvas/Menu", "layout": {"type": "none"}})
+
+
+def test_build_ui_tree_sends_nested_layout_in_camel_case(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"created": []})
+
+    root = server.UiNode(
+        type="panel", name="Grid",
+        layout=server.LayoutOptions(type="grid", cell_size=[10.0, 10.0], columns=2),
+    )
+    asyncio.run(server.build_ui_tree(root=root))
+
+    _, params = _sent(fake_bridge)
+    assert params["root"]["layout"] == {"type": "grid", "cellSize": [10.0, 10.0], "columns": 2}
+
+
+def test_layout_options_reject_unknown_key_and_bad_values() -> None:
+    with pytest.raises(pydantic.ValidationError):
+        server.LayoutOptions.model_validate({"type": "vertical", "spacng": 2})
+    with pytest.raises(pydantic.ValidationError):
+        server.LayoutOptions(padding=[1.0, 2.0, 3.0])
+    with pytest.raises(pydantic.ValidationError):
+        server.LayoutOptions(type="grid", cell_size=[0.0, 10.0])
+    with pytest.raises(pydantic.ValidationError):
+        server.LayoutOptions(columns=0)
+    with pytest.raises(pydantic.ValidationError):
+        server.LayoutOptions(child_alignment="top-middle")  # type: ignore[arg-type]
+    with pytest.raises(pydantic.ValidationError):
+        server.LayoutOptions(size_fit="diagonal")  # type: ignore[arg-type]
+
+
+def test_create_ui_element_sends_layout_element_and_aspect_ratio_in_camel_case(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Card"})
+
+    asyncio.run(
+        server.create_ui_element(
+            type="panel", name="Card",
+            layout_element=server.LayoutElementOptions(min_width=100.0, flexible_width=1.0, ignore_layout=False),
+            aspect_ratio_fitter=server.AspectRatioOptions(mode="envelope-parent", ratio=1.5),
+        )
+    )
+
+    assert _sent(fake_bridge) == (
+        "create_ui_element",
+        {
+            "type": "panel", "name": "Card",
+            "layoutElement": {"minWidth": 100.0, "flexibleWidth": 1.0, "ignoreLayout": False},
+            "aspectRatioFitter": {"mode": "envelope-parent", "ratio": 1.5},
+        },
+    )
+
+
+def test_update_ui_element_removes_components_with_false_and_sets_mask(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Card"})
+
+    asyncio.run(
+        server.update_ui_element(
+            path="Canvas/Card", layout_element=False, aspect_ratio_fitter=False, rect_mask_2d=True,
+        )
+    )
+
+    assert _sent(fake_bridge) == (
+        "update_ui_element",
+        {"path": "Canvas/Card", "layoutElement": False, "aspectRatioFitter": False, "rectMask2D": True},
+    )
+
+
+def test_create_ui_element_sends_rect_mask_false(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Frame"})
+
+    asyncio.run(server.create_ui_element(type="panel", name="Frame", rect_mask_2d=False))
+
+    assert _sent(fake_bridge) == ("create_ui_element", {"type": "panel", "name": "Frame", "rectMask2D": False})
+
+
+def test_build_ui_tree_sends_component_keys_in_camel_case(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"created": []})
+
+    root = server.UiNode(
+        type="panel", name="Frame", rect_mask_2d=True,
+        children=[server.UiNode(type="image", name="Icon", layout_element=server.LayoutElementOptions(preferred_width=64.0))],
+    )
+    asyncio.run(server.build_ui_tree(root=root))
+
+    _, params = _sent(fake_bridge)
+    assert params["root"]["rectMask2D"] is True
+    assert params["root"]["children"][0]["layoutElement"] == {"preferredWidth": 64.0}
+
+
+def test_layout_component_models_reject_bad_values() -> None:
+    with pytest.raises(pydantic.ValidationError):
+        server.LayoutElementOptions(min_width=-1.0)
+    with pytest.raises(pydantic.ValidationError):
+        server.LayoutElementOptions.model_validate({"minWidthTypo": 1})
+    with pytest.raises(pydantic.ValidationError):
+        server.AspectRatioOptions(mode="stretchy")  # type: ignore[arg-type]
+    with pytest.raises(pydantic.ValidationError):
+        server.AspectRatioOptions(ratio=0.0)
+
+
+def test_set_component_property_sends_the_four_arguments(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Title", "component": "Text", "property": "m_FontSize"})
+
+    result = asyncio.run(
+        server.set_component_property(path="Canvas/Title", component="Text", property="m_FontData.m_FontSize", value=42)
+    )
+
+    assert _sent(fake_bridge) == (
+        "set_component_property",
+        {"path": "Canvas/Title", "component": "Text", "property": "m_FontData.m_FontSize", "value": 42},
+    )
+    assert result == {"path": "Canvas/Title", "component": "Text", "property": "m_FontSize"}
+
+
+def test_set_component_property_keeps_null_value_to_clear_a_reference(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Icon", "component": "Image", "property": "m_Sprite"})
+
+    asyncio.run(server.set_component_property(path="Canvas/Icon", component="Image", property="m_Sprite", value=None))
+
+    command, params = _sent(fake_bridge)
+    assert command == "set_component_property"
+    assert "value" in params and params["value"] is None
+
+
+def test_set_component_property_sends_vectors_and_colours_unchanged(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"path": "Canvas/Panel", "component": "Image", "property": "m_Color"})
+
+    asyncio.run(server.set_component_property(path="Canvas/Panel", component="Image", property="m_Color", value="#FF8000"))
+    assert _sent(fake_bridge)[1]["value"] == "#FF8000"
+
+    fake_bridge.requests.clear()
+    asyncio.run(server.set_component_property(path="Canvas/Panel", component="RectTransform", property="m_SizeDelta", value=[100.0, 50.0]))
+    assert _sent(fake_bridge)[1]["value"] == [100.0, 50.0]
+
+
+def test_set_component_property_surfaces_bridge_type_errors(fake_bridge: FakeBridge) -> None:
+    def handler(command: str, params: dict[str, Any]) -> None:
+        raise FakeBridgeError("'Text.m_FontData.m_FontSize' expects an integer, got 3.7.")
+
+    fake_bridge.respond_with(handler)
+
+    with pytest.raises(ToolError, match="expects an integer"):
+        asyncio.run(server.set_component_property(path="Canvas/Title", component="Text", property="m_FontData.m_FontSize", value=3.7))
+
+
+def test_save_as_prefab_sends_camel_case_and_default_overwrite(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(
+        lambda command, params: {
+            "prefabPath": "Assets/UI/MainMenu.prefab", "source": "Canvas/MainMenu",
+            "childCount": 3, "sceneObjectLinked": False, "undoable": False,
+        }
+    )
+
+    result = asyncio.run(server.save_as_prefab(path="Canvas/MainMenu", prefab_path="Assets/UI/MainMenu.prefab"))
+
+    assert _sent(fake_bridge) == (
+        "save_as_prefab",
+        {"path": "Canvas/MainMenu", "prefabPath": "Assets/UI/MainMenu.prefab", "overwrite": False},
+    )
+    assert result["sceneObjectLinked"] is False and result["undoable"] is False
+
+
+def test_save_as_prefab_passes_overwrite(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"prefabPath": "Assets/UI/Card.prefab"})
+
+    asyncio.run(server.save_as_prefab(path="Canvas/Card", prefab_path="Assets/UI/Card.prefab", overwrite=True))
+
+    assert _sent(fake_bridge)[1]["overwrite"] is True
+
+
+def test_save_as_prefab_surfaces_existing_prefab_error(fake_bridge: FakeBridge) -> None:
+    def handler(command: str, params: dict[str, Any]) -> None:
+        raise FakeBridgeError("A prefab already exists at 'Assets/UI/Card.prefab'. Pass \"overwrite\": true to replace it.")
+
+    fake_bridge.respond_with(handler)
+
+    with pytest.raises(ToolError, match="already exists"):
+        asyncio.run(server.save_as_prefab(path="Canvas/Card", prefab_path="Assets/UI/Card.prefab"))
+
+
+def test_save_scene_omits_path_to_save_in_place(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"scene": "Assets/Scenes/Main.unity", "dirty": False})
+
+    result = asyncio.run(server.save_scene())
+
+    assert _sent(fake_bridge) == ("save_scene", {"overwrite": False})
+    assert result == {"scene": "Assets/Scenes/Main.unity", "dirty": False}
+
+
+def test_save_scene_sends_path_and_overwrite(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(lambda command, params: {"scene": "Assets/Scenes/Copy.unity", "dirty": False})
+
+    asyncio.run(server.save_scene(path="Assets/Scenes/Copy.unity", overwrite=True))
+
+    assert _sent(fake_bridge) == (
+        "save_scene",
+        {"overwrite": True, "path": "Assets/Scenes/Copy.unity"},
+    )
+
+
+def _layout_and_capture_handler(check_sizes: list[tuple[int, int]], issues: list[list[dict[str, Any]]]):
+    def handler(command: str, params: dict[str, Any]) -> dict[str, Any]:
+        if command == "check_layout":
+            return {
+                "checks": [
+                    {"width": w, "height": h, "elements": 3, "issues": issues[i]}
+                    for i, (w, h) in enumerate(check_sizes)
+                ]
+            }
+        assert command == "capture_game_view"
+        return {
+            "captures": [
+                {
+                    "width": w,
+                    "height": h,
+                    "file": f"Temp/ui-agent/capture_{i}.png",
+                    "pngBase64": base64.b64encode(b"\x89PNG\r\n\x1a\nfake").decode("ascii"),
+                }
+                for i, (w, h) in enumerate(check_sizes)
+            ]
+        }
+
+    return handler
+
+
+def test_check_layout_reports_overlap_and_off_screen_per_resolution(fake_bridge: FakeBridge) -> None:
+    issues = [
+        [{"type": "overlap", "path": "Canvas/A", "other": "Canvas/B"}],
+        [{"type": "offScreen", "path": "Canvas/C"}, {"type": "outOfBounds", "path": "Canvas/D"}],
+    ]
+    fake_bridge.respond_with(_layout_and_capture_handler([(1920, 1080), (1280, 720)], issues))
+
+    result = asyncio.run(server.check_layout(resolutions=[[1920, 1080], [1280, 720]]))
+
+    assert [(e["width"], e["height"]) for e in result["resolutions"]] == [(1920, 1080), (1280, 720)]
+    assert result["resolutions"][0]["issues"] == issues[0]
+    assert result["resolutions"][1]["issues"] == issues[1]
+    assert result["resolutions"][0]["file"] == "Temp/ui-agent/capture_0.png"
+    assert result["resolutions"][0]["elements"] == 3
+
+
+def test_check_layout_sends_the_same_resolutions_to_both_commands(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(_layout_and_capture_handler([(1920, 1080)], [[]]))
+
+    asyncio.run(server.check_layout(resolutions=[(1920, 1080)]))
+
+    assert fake_bridge.requests == [
+        ("check_layout", {"resolutions": [[1920, 1080]]}),
+        ("capture_game_view", {"resolutions": [[1920, 1080]]}),
+    ]
+
+
+def test_check_layout_omits_images_by_default(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(_layout_and_capture_handler([(800, 600)], [[]]))
+
+    result = asyncio.run(server.check_layout(resolutions=[[800, 600]]))
+
+    assert isinstance(result, dict)
+    assert "pngBase64" not in str(result)
+
+
+def test_check_layout_attaches_one_png_per_resolution_when_asked(fake_bridge: FakeBridge) -> None:
+    fake_bridge.respond_with(_layout_and_capture_handler([(800, 600), (400, 300)], [[], []]))
+
+    result = asyncio.run(server.check_layout(resolutions=[[800, 600], [400, 300]], return_images=True))
+
+    assert isinstance(result, list)
+    report, first, second = result
+    assert len(report["resolutions"]) == 2
+    assert isinstance(first, Image) and isinstance(second, Image)
+    assert first.data == b"\x89PNG\r\n\x1a\nfake"
+
+
+def test_check_layout_resolution_limits_match_the_bridge() -> None:
+    adapter = pydantic.TypeAdapter(server.Resolutions)
+
+    assert adapter.validate_python([[16, 16], [4096, 4096]]) == [(16, 16), (4096, 4096)]
+    for bad in ([[8, 600]], [[800, 4097]], [], [[800, 600]] * 9, [[800]], [[800, 600, 1]]):
+        with pytest.raises(pydantic.ValidationError):
+            adapter.validate_python(bad)
+
+
+def test_check_layout_reports_a_size_mismatch_as_tool_error(fake_bridge: FakeBridge) -> None:
+    def handler(command: str, params: dict[str, Any]) -> dict[str, Any]:
+        if command == "check_layout":
+            return {"checks": [{"width": 800, "height": 600, "elements": 1, "issues": []}]}
+        return {"captures": [{"width": 1024, "height": 768, "file": "x.png", "pngBase64": ""}]}
+
+    fake_bridge.respond_with(handler)
+
+    with pytest.raises(ToolError, match="disagree on a size"):
+        asyncio.run(server.check_layout(resolutions=[[800, 600]]))
