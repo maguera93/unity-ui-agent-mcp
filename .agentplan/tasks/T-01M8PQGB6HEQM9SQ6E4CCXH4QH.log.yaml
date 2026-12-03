@@ -17,3 +17,12 @@
   type: status
   from: in_progress
   to: review
+- at: 2026-12-03T15:07:18.2078271+01:00
+  by: opus-sp5-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-03T15:07:18.2569291+01:00
+  by: opus-sp5-orq
+  type: comment
+  text: "Aprobada: Guion (b71106b) correcto. El humano grabó la demo en Unity 6 (vídeo de 67 s); el orquestador la convirtió en GIF (1280 px, 2x, 5,8 MB) con OpenCV y Pillow y revisó los fotogramas: menú AURORA construido, SSIM 0.962 en la primera pasada, sin rondas de corrección. README enlaza el GIF (5755d2e). Corrección del orquestador: docs/ pasa a Documentation~/ (650211d, 7978da8), porque Unity importaba docs/ como parte del paquete y generaba .meta (el GIF habría entrado como textura y habría avisos en instalaciones por Git y OpenUPM)."
