@@ -48,6 +48,8 @@ FORMAT_VERSION = 2  # v2: stream-json, Read del mockup, SSIM medido por measure_
 HERE = Path(__file__).resolve().parent
 # Fuente con la que generate_mockups.py dibuja el texto (la de Pillow), ya incluida en UnityProject.
 EVAL_FONT = "Assets/Fonts/Aileron-Regular.ttf"
+# Assets del proyecto de evaluacion: antes de cada caso se borra lo que no este versionado.
+EVAL_ASSETS = HERE / "UnityProject" / "Assets"
 DEFAULT_CASES = HERE / "cases"
 DEFAULT_RUNS = HERE / "runs"
 SERVER_DIR = HERE.parent / "Server~"
@@ -293,6 +295,35 @@ def _root_paths(post: Callable[[str, dict[str, Any]], Any]) -> list[str]:
     if hierarchy.get("truncated"):
         raise BridgeError("la jerarquia esta truncada: no se puede comprobar que la escena quede vacia")
     return [node["path"] for node in hierarchy.get("nodes", [])]
+
+
+def tracked_assets(assets_dir: Path = EVAL_ASSETS) -> set[Path] | None:
+    """Ficheros de assets_dir versionados en git (rutas resueltas), o None si git no responde."""
+    try:
+        # Sin pathspec y con cwd=assets_dir, git lista las rutas relativas a esa carpeta.
+        proc = subprocess.run(["git", "ls-files", "-z"], cwd=assets_dir, capture_output=True, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return {(assets_dir / name).resolve() for name in proc.stdout.decode("utf-8").split("\0") if name}
+
+
+def clean_assets(keep: set[Path], assets_dir: Path = EVAL_ASSETS) -> list[str]:
+    """Borra de assets_dir los ficheros que no estan en keep y las carpetas que quedan vacias.
+
+    Asi los sprites, fuentes o prefabs que guarda un agente no pasan al caso siguiente ni se quedan
+    sin seguimiento en el repo. Unity registra el borrado en su siguiente refresco de assets.
+    Devuelve las rutas borradas, relativas a assets_dir.
+    """
+    removed: list[str] = []
+    for path in sorted(assets_dir.rglob("*"), reverse=True):
+        if path.is_file() and path.resolve() not in keep:
+            path.unlink()
+            removed.append(path.relative_to(assets_dir).as_posix())
+    for folder in sorted((p for p in assets_dir.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
+        if not any(folder.iterdir()):
+            folder.rmdir()
+            removed.append(folder.relative_to(assets_dir).as_posix() + "/")
+    return sorted(removed)
 
 
 def reset_scene(post: Callable[[str, dict[str, Any]], Any], keep: tuple[str, ...] = KEEP_ROOTS) -> dict[str, Any]:
@@ -573,6 +604,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help=f"puerto del bridge del Editor (por defecto $UNITY_UI_AGENT_PORT o {DEFAULT_BRIDGE_PORT})",
     )
+    parser.add_argument(
+        "--keep-assets",
+        action="store_true",
+        help="no borrar de UnityProject/Assets lo que no esta versionado (por defecto se borra antes de cada caso y al final)",
+    )
     return parser
 
 
@@ -605,11 +641,29 @@ def main(argv: list[str] | None = None) -> int:
     port = args.bridge_port or int(os.environ.get("UNITY_UI_AGENT_PORT", DEFAULT_BRIDGE_PORT))
     base_url = f"http://{BRIDGE_HOST}:{port}"
 
+    keep_assets = None if args.keep_assets else tracked_assets()
+    if not args.keep_assets and keep_assets is None:
+        print("error: git no lista los assets versionados de UnityProject (usa --keep-assets)", file=sys.stderr)
+        return 2
+
     def reset_hook(case: Case) -> dict[str, Any]:
-        return reset_scene(lambda command, params: bridge_post(command, params, base_url))
+        report = reset_scene(lambda command, params: bridge_post(command, params, base_url))
+        if report["ok"] and keep_assets is not None:
+            try:
+                report["assets_removed"] = clean_assets(keep_assets)
+            except OSError as exc:
+                report["ok"] = False
+                report["error"] = f"no se pudieron borrar los assets del caso anterior: {exc}"
+        return report
 
     agent = ClaudeAgent(claude_path, uv_path, args.timeout, args.model, measure=make_measure_hook(uv_path, port))
-    return run(cases, agent, out_dir, dry_run=False, reset=reset_hook)
+    code = run(cases, agent, out_dir, dry_run=False, reset=reset_hook)
+    if keep_assets is not None:
+        # Tambien lo que dejo el ultimo caso: el repo queda como estaba.
+        removed = clean_assets(keep_assets)
+        if removed:
+            print(f"Assets del ultimo caso borrados: {len(removed)}", flush=True)
+    return code
 
 
 if __name__ == "__main__":

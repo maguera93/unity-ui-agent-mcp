@@ -332,6 +332,34 @@ def test_real_run_works_in_a_temp_folder_with_only_the_mockup(tmp_path, monkeypa
     assert not workdir.exists()  # se borra al terminar
 
 
+def test_clean_assets_removes_only_untracked_files_and_empty_folders(tmp_path):
+    assets = tmp_path / "Assets"
+    (assets / "Fonts").mkdir(parents=True)
+    tracked = [assets / "Fonts.meta", assets / "Fonts" / "a.ttf", assets / "Fonts" / "a.ttf.meta"]
+    for p in tracked:
+        p.write_text("x")
+    (assets / "Fonts" / "tri.png").write_text("x")
+    (assets / "Fonts" / "tri.png.meta").write_text("x")
+    (assets / "Sprites" / "Sub").mkdir(parents=True)
+    (assets / "Sprites" / "Sub" / "s.png").write_text("x")
+    (assets / "Sprites.meta").write_text("x")
+
+    removed = re_.clean_assets({p.resolve() for p in tracked}, assets)
+
+    assert all(p.is_file() for p in tracked)
+    assert not (assets / "Fonts" / "tri.png").exists()
+    assert not (assets / "Sprites").exists() and not (assets / "Sprites.meta").exists()
+    assert "Fonts/tri.png" in removed and "Sprites/Sub/" in removed and "Sprites/" in removed
+
+
+def test_tracked_assets_lists_the_committed_eval_assets():
+    tracked = re_.tracked_assets()
+    assert tracked is not None
+    font = (re_.HERE / "UnityProject" / re_.EVAL_FONT).resolve()
+    assert font in tracked
+    assert (re_.EVAL_ASSETS / "Scenes" / "Eval.unity").resolve() in tracked
+
+
 def test_mcp_config_starts_server_from_server_dir():
     config = re_.ClaudeAgent("claude", "uv", 60, None).mcp_config()
     server = config["mcpServers"][re_.MCP_SERVER_NAME]
