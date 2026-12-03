@@ -8,3 +8,21 @@
   type: status
   from: approved
   to: in_progress
+- at: 2026-12-02T23:20:09.9257886+01:00
+  by: haiku-sp4-editor
+  type: checkpoint
+  done: ["check_layout: overlap entre hermanos, outOfBounds y offScreen por resolución, sin escribir escena", "LayoutCheckTests.cs: 9 tests (incluye overlap y fuera de pantalla a 200 y 100 px)", commit 2db6b2a; 190/190 en 2021.3 y 6000.3]
+- at: 2026-12-02T23:20:09.9817625+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-03T08:52:13.7366337+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-03T08:52:13.7947111+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Aprobada: Validada sobre f399749 (incluye 2db6b2a): diff leído; EditMode 196/196 en 3 ejecuciones Unity 6000.3.10f1 y 1 en 2021.3.28f1, copia limpia con git archive, sin avisos."

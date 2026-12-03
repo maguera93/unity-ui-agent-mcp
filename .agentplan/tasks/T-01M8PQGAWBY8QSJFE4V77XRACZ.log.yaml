@@ -3,3 +3,30 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-02T23:25:23.6242807+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-02T23:31:17.4486885+01:00
+  by: haiku-sp4-editor
+  type: checkpoint
+  done: [tests de update de slider (wholeNumbers y value) y toggle (isOn) en InteractiveControlTests, 194/194 en 2021.3 y 6000.3]
+- at: 2026-12-02T23:31:17.5132451+01:00
+  by: haiku-sp4-editor
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-02T23:31:24.2036965+01:00
+  by: haiku-sp4-editor
+  type: comment
+  text: "Corrección: el commit de complete_task fue la cadena \"HEAD\" por error; el commit real de esta tarea es c3718f8 (tests de update de slider y toggle)."
+- at: 2026-12-03T08:52:13.8515948+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-03T08:52:13.8876842+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Aprobada: Validada sobre f399749 (incluye c3718f8): diff leído; EditMode 196/196 en 3 ejecuciones Unity 6000.3.10f1 y 1 en 2021.3.28f1, copia limpia con git archive, sin avisos."

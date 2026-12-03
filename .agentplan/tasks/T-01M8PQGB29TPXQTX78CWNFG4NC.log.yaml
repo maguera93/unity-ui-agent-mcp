@@ -17,3 +17,12 @@
   type: status
   from: in_progress
   to: review
+- at: 2026-12-03T08:52:13.6213331+01:00
+  by: opus-sp4-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-03T08:52:13.6658456+01:00
+  by: opus-sp4-orq
+  type: comment
+  text: "Aprobada: Validada sobre f399749 (incluye fff5635): diff leído; EditMode 196/196 en 3 ejecuciones Unity 6000.3.10f1 y 1 en 2021.3.28f1, copia limpia con git archive, sin avisos."
