@@ -105,6 +105,12 @@ Give the agent a mockup and it reproduces the screen, checking itself until the 
 
 Both thresholds are constants in `Server~/src/unity_ui_agent_mcp/server.py` (`SIMILARITY_THRESHOLD`, `MAX_ITERATIONS`). Comparison uses numpy, scikit-image and Pillow, which `uv` installs with the server. The mockup and the render must have at least 7 px on each side for SSIM.
 
+## Demo
+
+The demo is a menu built from a mockup, compared and corrected by the agent until it reaches SSIM 0.95. The recording script (prompt, mockup and steps) is in [`docs/demo/guion.md`](docs/demo/guion.md), and the mockup is [`docs/demo/mockup-menu-principal.png`](docs/demo/mockup-menu-principal.png).
+
+<!-- Pending: when the recording exists, add it here, e.g. ![Demo: a menu built from a mockup](docs/demo/demo.gif) -->
+
 ## Example prompt
 
 ```
