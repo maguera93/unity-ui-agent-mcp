@@ -106,11 +106,29 @@ and three stacked buttons (Play, Shop, Settings) in a vertical layout group, cen
 right and fix anything that doesn't.
 ```
 
+## Evaluation results
+
+The evaluation suite (`Evals~/`) gives the agent 10 reference mockups and runs it on each one until the SSIM reaches **0.95** or it gives up. Results come from the committed baseline [`Evals~/baseline.json`](Evals~/baseline.json), also exported to [`Evals~/results.csv`](Evals~/results.csv). Each row is one case: SSIM is the measured score (1 = identical), rounds are correction rounds after the first build, and tokens are the total used by the run.
+
+| Caso | Resultado | SSIM | Rondas | Llamadas a tools | Tiempo (s) | Tokens |
+|---|---|---:|---:|---:|---:|---:|
+| case-01-login-movil | aprobado | 0.957 | 0 | 8 | 45.6 | 212.023 |
+| case-02-ajustes-escritorio | aprobado | 0.972 | 0 | 6 | 48.7 | 146.942 |
+| case-03-inventario-tableta | aprobado | 0.952 | 2 | 17 | 118.3 | 474.139 |
+| case-04-hud-escritorio | aprobado | 0.976 | 0 | 9 | 55.5 | 249.330 |
+| case-05-tienda-movil | aprobado | 0.971 | 0 | 6 | 40.9 | 210.331 |
+| case-06-menu-principal-escritorio | aprobado | 0.958 | 0 | 6 | 33.4 | 133.821 |
+| case-07-dialogo-tableta-apaisada | aprobado | 0.952 | 0 | 7 | 40.3 | 179.915 |
+| case-08-mensajes-movil-compacto | aprobado | 0.960 | 0 | 6 | 59.7 | 149.543 |
+| case-09-perfil-movil-alto | aprobado | 0.958 | 0 | 9 | 73.5 | 269.765 |
+| case-10-pausa-hd | aprobado | 0.959 | 0 | 7 | 30.2 | 194.840 |
+| **Media** (10/10 aprobados) | | **0.962** | 0.2 | 8.1 | 54.6 | 222.065 |
+
 ## Roadmap
 
 - [ ] **Design input:** read a Figma frame or a mockup image as the target.
 - [x] **Visual diff:** score each capture against the target (pixel and structural similarity) so the agent knows when to stop.
-- [ ] **Evaluation suite:** about 10 reference designs with recorded scores, time and tool calls per run, to measure each change to prompts and tools.
+- [x] **Evaluation suite:** about 10 reference designs with recorded scores, time and tool calls per run, to measure each change to prompts and tools.
 - [ ] TextMeshPro support.
 - [ ] Save the result as a prefab.
 - [ ] Unit tests for the Editor commands (Unity Test Framework).
