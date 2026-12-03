@@ -2,7 +2,7 @@ id: T-01M8PQGB6HEQM9SQ6E4CCXH4QH
 key: H6.3.1
 story: S-01M8PQEEPB4K6CPSNWY3A1PGFP
 title: Preparar el guion de la demo e insertarla en el README
-status: approved
+status: review
 priority: 1
 depends_on: [T-01M8PQFE049V8BBYWN5JMHRWWN, T-01M8PTX776PYNRZD10RJ4EPNSX, T-01M8PTYSFBSP33VZ8HZFCZDJAN, T-01M8PQGB4YAQFAYG21YXGFTKHD]
 tags: [sprint-5, humano]
@@ -12,5 +12,14 @@ acceptance:
   - El README enlaza un GIF o vídeo que existe en el repo
 spec: |-
   Grabar el vídeo o GIF siguiendo el guion lo hace el humano; el agente lo inserta en el README.
+assignee: haiku-sp5-release
+result:
+  commit: b71106b6a182500863cdc265eb3b2d84ce63549c
+  notes: "Guion de la demo (docs/demo/guion.md) con prompt, mockup, pasos y checklist; mockup copiado; README con sección Demo. No grabado: falta el GIF (humano), por eso el enlace está comentado y la aceptación «el README enlaza un GIF que existe» NO se cumple todavía. Prompt sin probar en Unity (no puedo ejecutarlo). Ruta absoluta del mockup hay que cambiarla al grabar."
+  usage:
+    duration_min: 0
+    mcp_calls: 2
+    mcp_chars: 89
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:40.2417023+01:00

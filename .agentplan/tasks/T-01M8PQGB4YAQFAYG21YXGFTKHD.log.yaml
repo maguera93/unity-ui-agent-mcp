@@ -3,3 +3,26 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-03T14:21:34.1264914+01:00
+  by: haiku-sp5-release
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-03T14:21:57.7906956+01:00
+  by: haiku-sp5-release
+  type: checkpoint
+  done: ["package.json: añadidos repository, documentationUrl y changelogUrl (name, version semver, displayName, unity, license ya estaban). LICENSE.md existe. README: instalación por OpenUPM (openupm add com.marcaguera.unity-ui-agent) junto a la de git. Enlaces de openupm, GitHub y PyPI responden 200. Pendiente: commit y complete; ask al humano para el registro en OpenUPM."]
+- at: 2026-12-03T14:22:03.1223405+01:00
+  by: haiku-sp5-release
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-03T14:25:57.1807905+01:00
+  by: opus-sp5-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-03T14:25:57.2193078+01:00
+  by: opus-sp5-orq
+  type: comment
+  text: "Aprobada: 38ea26e revisado: package.json con name, version 0.3.0, displayName, unity, license, repository (+documentationUrl, changelogUrl); LICENSE.md existe; README documenta openupm add. El registro en openupm.com lo hace el humano tras la etiqueta v0.3.0."

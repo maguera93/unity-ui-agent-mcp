@@ -3,3 +3,26 @@
   type: status
   from: draft
   to: approved
+- at: 2026-12-03T14:20:26.5442354+01:00
+  by: haiku-sp5-release
+  type: status
+  from: approved
+  to: in_progress
+- at: 2026-12-03T14:20:53.6416931+01:00
+  by: haiku-sp5-release
+  type: checkpoint
+  done: ["README: instalación con uvx unity-ui-agent-mcp (clonar queda para desarrollo), CI con pypi.yml. Server~/README.md ya no es un stub. Build y twine ok; uvx arranca desde el wheel local. Pendiente: commit y complete."]
+- at: 2026-12-03T14:20:57.7303046+01:00
+  by: haiku-sp5-release
+  type: status
+  from: in_progress
+  to: review
+- at: 2026-12-03T14:25:57.098673+01:00
+  by: opus-sp5-orq
+  type: status
+  from: review
+  to: done
+- at: 2026-12-03T14:25:57.1320687+01:00
+  by: opus-sp5-orq
+  type: comment
+  text: "Aprobada: 766a780 revisado: README raíz con claude mcp add ... uvx unity-ui-agent-mcp y ruta de desarrollo; Server~/README.md ya sirve como página de PyPI. Comando uvx comprobado contra el wheel local (exit 0). Contra PyPI, tras publicar (humano)."

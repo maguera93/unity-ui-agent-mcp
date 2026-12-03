@@ -2,7 +2,7 @@ id: T-01M8PQGB3SRW4K55G59TFB5FR8
 key: H6.1.2
 story: S-01M8PQEEJ0Q8YWNTDCVXN50E2W
 title: Crear el workflow de publicación en PyPI
-status: approved
+status: done
 priority: 1
 depends_on: [T-01M8PQGB3SHJJ7TJJZMF0SFM0K]
 tags: [sprint-5, humano]
@@ -12,5 +12,16 @@ acceptance:
   - "uvx --from dist/*.whl unity-ui-agent-mcp --help arranca en local"
 spec: |-
   La publicación real en PyPI (configurar trusted publisher, crear la release) la hace el humano.
+assignee: haiku-sp5-release
+result:
+  commit: a372f4533a4d241d719b17add49c9cad74d354b6
+  notes: "Workflow .github/workflows/pypi.yml preparado, sin publicar. Validado: YAML parsea; actionlint NO se pudo ejecutar (su binario no se descarga por red); la expresión de versión no se probó con Python 3.12 local (uv no pudo fijar 3.12). Riesgo: el primer release real puede fallar hasta configurar el trusted publisher. Pendiente humano: trusted publisher en PyPI (repo maguera93/unity-ui-agent-mcp, workflow pypi.yml, entorno pypi) y crear la release."
+  usage:
+    duration_min: 1
+    review_min: 6
+    mcp_calls: 2
+    mcp_chars: 89
+    attempts: 1
 created_by: planner
 created_at: 2026-11-30T18:19:40.1547883+01:00
+completed_at: 2026-12-03T14:25:57.006254+01:00

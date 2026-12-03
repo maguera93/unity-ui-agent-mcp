@@ -2,7 +2,7 @@ id: T-01M8PQGB7P4MZQ61KG0P3BE535
 key: H6.4.1
 story: S-01M8PQEERES92DMQ7GW3BCPBM5
 title: Preparar la versión v0.3 para etiquetar
-status: approved
+status: done
 priority: 1
 depends_on: [T-01M8PQGB7PDJ338HTT97KY8T3K, T-01M8PQGB7PVBGNRC9VJMJY9JBV, T-01M8PQGB3SRW4K55G59TFB5FR8, T-01M8PQGB4YAQFAYG21YXGFTKHD, T-01M8PQGB6HEQM9SQ6E4CCXH4QH, T-01M8PTYSFBSP33VZ8HZFCZDJAN]
 tags: [sprint-5, humano]
@@ -12,5 +12,16 @@ acceptance:
   - Los comandos git tag v0.3.0 y la creación de la release están documentados para el humano
 spec: |-
   Crear la etiqueta, hacer push y publicar la release lo hace el humano.
+assignee: haiku-sp5-release
+result:
+  commit: 8d7a57d8c974cbaccec961f65acd530381d95b05
+  notes: "Corregido según revisión: «Graba la demo» en docs/release-v0.3.md y eliminado el comentario antiguo «Add a GIF here» del README (grep sin coincidencias). Sin push, sin etiqueta, sin publicar."
+  usage:
+    duration_min: 0
+    review_min: 3
+    mcp_calls: 9
+    mcp_chars: 1364
+    attempts: 2
 created_by: planner
 created_at: 2026-11-30T18:19:40.2787512+01:00
+completed_at: 2026-12-03T14:26:48.8691193+01:00

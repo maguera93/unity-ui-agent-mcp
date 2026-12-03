@@ -2,7 +2,7 @@ id: T-01M8RE6MSYQJVRHBG8KK099JEW
 key: H1.1.5
 story: S-01M8PQCVHBYZNZY1YXB2G1TXJQ
 title: Usar un puerto libre en los tests HTTP del Editor
-status: draft
+status: approved
 priority: 1
 tags: [backlog]
 files_hint: [Tests/Editor/UiAgentSmokeTests.cs]
