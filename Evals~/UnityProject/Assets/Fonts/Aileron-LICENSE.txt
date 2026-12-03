@@ -1,0 +1,9 @@
+Aileron Regular
+Author: Sora Sagano (dot colon), https://dotcolon.net/font/aileron
+License: CC0 1.0 Universal (public domain dedication).
+
+This file is the reduced copy of Aileron Regular that Pillow (>= 10.1) embeds
+in ImageFont.load_default(). Evals~/cases/generate_mockups.py draws every
+mockup with it, so the evaluation project ships the same font: an agent that
+uses it can match the mockup text exactly. It only covers the characters the
+mockups use (basic Latin).

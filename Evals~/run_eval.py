@@ -35,6 +35,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -45,6 +46,8 @@ from typing import Any, Callable
 
 FORMAT_VERSION = 2  # v2: stream-json, Read del mockup, SSIM medido por measure_case.py
 HERE = Path(__file__).resolve().parent
+# Fuente con la que generate_mockups.py dibuja el texto (la de Pillow), ya incluida en UnityProject.
+EVAL_FONT = "Assets/Fonts/Aileron-Regular.ttf"
 DEFAULT_CASES = HERE / "cases"
 DEFAULT_RUNS = HERE / "runs"
 SERVER_DIR = HERE.parent / "Server~"
@@ -103,18 +106,24 @@ def load_cases(cases_dir: Path, only: list[str] | None = None) -> list[Case]:
     return cases
 
 
-def build_prompt(case: Case) -> str:
-    """Prompt del agente para un caso. Pide una ultima linea JSON con el resultado."""
+def build_prompt(case: Case, mockup: Path | None = None) -> str:
+    """Prompt del agente para un caso. Pide una ultima linea JSON con el resultado.
+
+    mockup es la copia que ve el agente (por defecto, el mockup del caso).
+    """
+    mockup = mockup or case.mockup
     return (
         "Reproduce en la escena abierta de Unity el diseno de referencia de este caso.\n"
         f"Caso: {case.id}\n"
-        f"Mockup (ruta absoluta): {case.mockup}\n"
+        f"Mockup (ruta absoluta): {mockup}\n"
         f"Resolucion: {case.width}x{case.height}\n"
-        f"Notas: {case.notes}\n\n"
+        f"Notas: {case.notes}\n"
+        f"Fuente del diseno: {EVAL_FONT} (ya esta en el proyecto). Usala en todos los textos: "
+        f"font=\"{EVAL_FONT}\" con text_engine legacy, o import_font y su Font Asset con tmp.\n\n"
         "La escena empieza solo con la camara principal: no hay UI previa que aprovechar.\n\n"
         "Pasos:\n"
-        f"0. Abre el mockup con Read (ruta absoluta) y describe su estructura antes de construir nada.\n"
-        f"1. Llama a set_target_design con la ruta absoluta del mockup.\n"
+        "0. Abre el mockup con Read (ruta absoluta) y describe su estructura antes de construir nada.\n"
+        "1. Llama a set_target_design con la ruta absoluta del mockup.\n"
         "2. Revisa get_hierarchy y construye la UI completa con build_ui_tree, en un solo arbol, con anclajes y layout groups.\n"
         f"3. Llama a compare_to_target con la misma ruta. Si ssim < {SIMILARITY_THRESHOLD}, corrige con update_ui_element, "
         "create_ui_element o delete_object y vuelve a comparar.\n"
@@ -387,11 +396,11 @@ class ClaudeAgent:
             }
         }
 
-    def command(self, case: Case, config_path: Path) -> list[str]:
+    def command(self, case: Case, config_path: Path, mockup: Path | None = None) -> list[str]:
         cmd = [
             self.claude_bin,
             "-p",
-            build_prompt(case),
+            build_prompt(case, mockup),
             "--output-format",
             "stream-json",
             "--verbose",
@@ -401,7 +410,10 @@ class ClaudeAgent:
         ]
         if self.model:
             cmd += ["--model", self.model]
-        # Read para que el agente mire el mockup; el resto, solo las tools del servidor MCP.
+        # --tools deja Read como unica tool integrada (sin Glob, Grep, Bash...): el agente mira el
+        # mockup y usa las tools del servidor MCP, pero no puede explorar el repo ni leer el
+        # generador de mockups. --allowedTools solo aprueba de antemano; no restringe.
+        cmd += ["--tools", "Read"]
         cmd += ["--allowedTools", f"mcp__{MCP_SERVER_NAME}", "Read"]
         return cmd
 
@@ -409,7 +421,12 @@ class ClaudeAgent:
         result = empty_case_result(case, "real")
         config_path = out_dir / f"{case.id}.mcp.json"
         config_path.write_text(json.dumps(self.mcp_config(), indent=2), encoding="utf-8")
-        cmd = self.command(case, config_path)
+        # El agente trabaja en una carpeta temporal fuera del repo que solo contiene una copia del
+        # mockup: asi no ve el repo (ni generate_mockups.py) ni su CLAUDE.md.
+        workdir = Path(tempfile.mkdtemp(prefix=f"uuia-eval-{case.id}-"))
+        mockup = workdir / case.mockup.name
+        shutil.copy2(case.mockup, mockup)
+        cmd = self.command(case, config_path, mockup)
 
         started = time.monotonic()
         try:
@@ -421,6 +438,7 @@ class ClaudeAgent:
                 errors="replace",
                 timeout=self.timeout,
                 check=False,
+                cwd=workdir,
             )
             stdout, stderr = proc.stdout or "", proc.stderr or ""
             result["exit_code"] = proc.returncode
@@ -434,6 +452,8 @@ class ClaudeAgent:
             result["success"] = False
             result["duration_s"] = round(time.monotonic() - started, 3)
             return result
+        finally:
+            shutil.rmtree(workdir, ignore_errors=True)
         result["duration_s"] = round(time.monotonic() - started, 3)
 
         (out_dir / f"{case.id}.claude.jsonl").write_text(stdout, encoding="utf-8")

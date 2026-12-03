@@ -146,4 +146,7 @@ def test_committed_baseline_matches_case_folders():
     base = rp.load_baseline(BASELINE_FILE)
     folders = {p.name for p in (EVALS / "cases").iterdir() if (p / "case.json").is_file()}
     assert set(base["cases"]) == folders
-    assert base["provisional"] is True
+    # Desde 4243d65 la linea base viene de una ejecucion real, no de un dry-run.
+    assert base["provisional"] is False
+    assert base["source"]["dry_run"] is False
+    assert all(c["ssim"] is not None for c in base["cases"].values())
