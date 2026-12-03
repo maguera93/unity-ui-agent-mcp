@@ -24,6 +24,11 @@ namespace MarcAguera.UnityUiAgent
 
         public static JToken CaptureGameView(JObject p)
         {
+            if (JsonParams.Has(p, "resolutions"))
+            {
+                return CaptureResolutions(p);
+            }
+
             var defaultSize = DefaultResolution();
             var target = TargetCommands.Current();
             var usesTarget = target != null && !JsonParams.Has(p, "width") && !JsonParams.Has(p, "height");
@@ -69,6 +74,79 @@ namespace MarcAguera.UnityUiAgent
                 ["file"] = file,
                 ["pngBase64"] = Convert.ToBase64String(png),
             };
+        }
+
+        const int MaxResolutions = 8;
+
+        /// <summary>
+        /// capture_game_view with "resolutions": [[w, h], ...] renders the UI once per size, with the same
+        /// background, and returns one capture per entry in the same order. Every entry is checked before
+        /// anything is rendered. "width", "height", "region" and "maxSide" cannot be combined with it.
+        /// </summary>
+        static JToken CaptureResolutions(JObject p)
+        {
+            foreach (var key in new[] { "width", "height", "region", "maxSide" })
+            {
+                if (JsonParams.Has(p, key))
+                {
+                    throw new ArgumentException($"'{key}' cannot be combined with 'resolutions'. Pass only 'resolutions' and optionally 'background'.");
+                }
+            }
+
+            if (!(p["resolutions"] is JArray list) || list.Count == 0)
+            {
+                throw new ArgumentException("resolutions must be a non-empty array of [width, height] pairs, such as [[1920, 1080], [1280, 720]].");
+            }
+
+            if (list.Count > MaxResolutions)
+            {
+                throw new ArgumentException($"resolutions can hold at most {MaxResolutions} sizes per call, got {list.Count}. Split the list into several calls.");
+            }
+
+            var sizes = new List<(int width, int height)>();
+            for (var i = 0; i < list.Count; i++)
+            {
+                if (!(list[i] is JArray pair) || pair.Count != 2 || pair.Any(v => v.Type != JTokenType.Integer))
+                {
+                    throw new ArgumentException($"resolutions[{i}] must be [width, height] in whole pixels.");
+                }
+
+                var w = (int)pair[0];
+                var h = (int)pair[1];
+                if (w < 16 || h < 16 || w > MaxSide || h > MaxSide)
+                {
+                    throw new ArgumentException($"resolutions[{i}] is {w}x{h}; each side must be between 16 and {MaxSide} pixels.");
+                }
+
+                sizes.Add((w, h));
+            }
+
+            var background = JsonParams.Has(p, "background")
+                ? JsonParams.Color(JsonParams.String(p, "background"))
+                : new Color(0.19f, 0.19f, 0.19f, 1f);
+
+            var directory = Path.Combine(Directory.GetCurrentDirectory(), "Temp", "UiAgent");
+            Directory.CreateDirectory(directory);
+            var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
+
+            var captures = new JArray();
+            for (var i = 0; i < sizes.Count; i++)
+            {
+                var (w, h) = sizes[i];
+                var png = Render(w, h, background);
+                var file = Path.Combine(directory, $"capture_{stamp}_{i}_{w}x{h}.png");
+                File.WriteAllBytes(file, png);
+
+                captures.Add(new JObject
+                {
+                    ["width"] = w,
+                    ["height"] = h,
+                    ["file"] = file,
+                    ["pngBase64"] = Convert.ToBase64String(png),
+                });
+            }
+
+            return new JObject { ["captures"] = captures };
         }
 
         static RectInt? ParseRegion(JObject p, int width, int height)

@@ -114,6 +114,28 @@ namespace MarcAguera.UnityUiAgent.Tests
         }
 
         [Test]
+        public void UpdateSlider_WholeNumbersAndValueOnExistingSlider()
+        {
+            Exec("create_ui_element", @"{""type"": ""slider"", ""name"": ""Volume"", ""minValue"": 0, ""maxValue"": 10}");
+
+            Exec("update_ui_element", @"{""path"": ""Canvas/Volume"", ""wholeNumbers"": true, ""value"": 4}");
+
+            var slider = GameObject.Find("Canvas/Volume").GetComponent<Slider>();
+            Assert.IsTrue(slider.wholeNumbers);
+            Assert.AreEqual(4f, slider.value);
+        }
+
+        [Test]
+        public void UpdateToggle_IsOnChangesExistingToggle()
+        {
+            Exec("create_ui_element", @"{""type"": ""toggle"", ""name"": ""Music""}");
+
+            Exec("update_ui_element", @"{""path"": ""Canvas/Music"", ""isOn"": true}");
+
+            Assert.IsTrue(GameObject.Find("Canvas/Music").GetComponent<Toggle>().isOn);
+        }
+
+        [Test]
         public void BuildTree_CreatesToggleAndSliderNodes()
         {
             var result = Exec("build_ui_tree", @"{""root"": {""type"": ""panel"", ""name"": ""Settings"", ""children"": [
