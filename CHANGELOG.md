@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [0.3.0] - 2026-12-03
 
 ### Added
+- Design loop: `set_target_design`, `compare_to_target` (SSIM and pixel difference) and `diff_to_target` (worst regions and a heat map). `capture_game_view` takes `max_side`, `region` and `resolutions`.
+- Visual fidelity: `import_font`, `import_sprite` (9-slice) and `crop_from_target`; TextMeshPro text, `corner_radius`, `outline`, `shadow` and `preserve_aspect` on the create, update and build tools.
+- Interactive controls (`toggle`, `slider`, `inputfield`, `dropdown`, `scrollrect`) and layout components (layout groups, `ContentSizeFitter`, `LayoutElement`, `AspectRatioFitter`, `RectMask2D`).
+- `set_component_property`, `save_as_prefab`, `save_scene` and `check_layout`.
+- Evaluation suite in `Evals~/` with 10 reference mockups; the committed baseline passes 10/10 with mean SSIM 0.962.
 - The Python MCP server is packaged for PyPI, so it can run with `uvx unity-ui-agent-mcp` without a manual install of its dependencies.
 - Semantic versioning: the Unity package and the Python package share one version number.
 - `build_ui_tree`: creates a whole UI hierarchy in one call, as a single Undo step. If any node fails, nothing is created and the error names the node.

@@ -6,7 +6,19 @@ Let AI agents such as **Claude Code** build, inspect and visually check **uGUI**
 
 The goal is a design-to-UI loop: the agent reads a mockup, builds the layout with real Unity components, renders it, compares the render with the design and fixes the differences until they match.
 
-> **Status:** early release (v0.3). The tools for the design loop (mockup → build → compare → fix) are in place and measured by the evaluation suite; Figma input is on the roadmap below.
+![Demo: Claude Code builds a main menu from a mockup in Unity](Documentation~/demo/demo.gif)
+
+> **Status:** v0.3.0, the first public release. The MCP server is on [PyPI](https://pypi.org/project/unity-ui-agent-mcp/), so `uvx unity-ui-agent-mcp` runs it with nothing else to install. On the 10 reference mockups of the evaluation suite the agent reaches the 0.95 similarity target in every case (mean SSIM 0.962). Figma input is on the roadmap below.
+
+### What's new in 0.3
+
+- **Install in two steps:** the server runs from PyPI with `uvx`, and the Unity package installs from a git URL (OpenUPM listing pending).
+- **Interactive controls:** toggles, sliders, input fields, dropdowns and scroll views, besides panels, images, texts and buttons.
+- **Real layouts:** horizontal, vertical and grid layout groups, `ContentSizeFitter`, `LayoutElement`, `AspectRatioFitter` and `RectMask2D`.
+- **Visual fidelity:** TextMeshPro text with imported fonts, 9-slice sprites, rounded corners, outlines and shadows, and artwork cropped straight from the mockup.
+- **Any component property:** `set_component_property` edits any serialized field of any component, with Undo.
+- **Save the result:** as a prefab or into the open scene.
+- **Responsive checks:** `check_layout` renders the UI at several resolutions and reports elements that leave the screen or overlap.
 
 ## How it works
 
@@ -38,14 +50,21 @@ flowchart LR
 |---|---|
 | `unity_status` | Check the connection, Unity version, Play Mode and open prefab. |
 | `get_hierarchy` | Scene or prefab tree with paths, RectTransforms, colours, texts and components. |
-| `create_ui_element` | Create a panel, image, text, button or empty container with anchors, size, colour, sprite, text and layout group. Creates the Canvas (with Canvas Scaler) and EventSystem if missing. |
+| `create_ui_element` | Create a panel, image, text, button, empty container or interactive control (`toggle`, `slider`, `inputfield`, `dropdown`, `scrollrect`) with anchors, size, colour, sprite and text. Text can use TextMeshPro (`text_engine`, `font`); images take `corner_radius`, `outline`, `shadow` and `preserve_aspect`. Layout groups, `ContentSizeFitter`, `LayoutElement`, `AspectRatioFitter` and `RectMask2D` are added with the element, and incompatible combinations are rejected. Creates the Canvas (with Canvas Scaler) and EventSystem if missing. |
 | `build_ui_tree` | Create a whole screen in one call: a tree of elements with the same properties as `create_ui_element` plus `children`. Up to 500 elements, one Undo step, all-or-nothing. |
 | `update_ui_element` | Change any of the above, rename, re-parent, reorder or enable/disable. |
+| `set_component_property` | Set any serialized field of any component through `SerializedObject`, with Undo: numbers, booleans, strings, enums, colours, vectors, `Rect` and asset references under `Assets/`. |
 | `delete_object` | Delete a GameObject (undoable). |
+| `import_font` | Import a font file and create a TextMeshPro Font Asset. |
+| `import_sprite` | Import a PNG as a Sprite, optionally with 9-slice borders. |
 | `set_target_design` | Set the mockup the UI must match (absolute PNG or JPG path). The Canvas Scalers adopt its resolution. |
-| `capture_game_view` | Render the UI to a PNG and return it to the agent as an image. Optional `max_side` shrinks the longer side; `region` crops `[x, y, width, height]`. |
+| `crop_from_target` | Crop a region of the mockup and import it as a Sprite, so the UI can reuse the mockup's own artwork. |
+| `capture_game_view` | Render the UI to a PNG and return it to the agent as an image. Optional `max_side` shrinks the longer side, `region` crops `[x, y, width, height]` and `resolutions` captures several sizes in one call. |
 | `compare_to_target` | Capture the UI and compare it with the mockup: `ssim` (1 = identical) and `pixel_diff` (0 = identical). |
 | `diff_to_target` | Capture the UI and return the five regions with the most error plus a heat map (black = match, yellow = largest difference). |
+| `check_layout` | Render the UI at several resolutions and report elements that leave the screen and siblings that overlap. |
+| `save_as_prefab` | Save a UI element as a prefab under `Assets/`. Cannot be undone. |
+| `save_scene` | Save the open scene. Cannot be undone. |
 | `read_console` | Recent Console messages, including compiler errors. |
 
 Anchor presets: `center`, `top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right`, `stretch`, `stretch-top`, `stretch-bottom`, `stretch-left`, `stretch-right`, `stretch-horizontal`, `stretch-vertical`.
@@ -105,9 +124,7 @@ Both thresholds are constants in `Server~/src/unity_ui_agent_mcp/server.py` (`SI
 
 ## Demo
 
-Claude Code builds a main menu from a mockup in Unity 6, compares the render with the design and reads the Console. In this run the first build reached SSIM 0.962, above the 0.95 target, so no correction rounds were needed. The GIF plays at twice the real speed. The recording script (prompt, mockup and steps) is in [`Documentation~/demo/guion.md`](Documentation~/demo/guion.md), and the mockup is [`Documentation~/demo/mockup-menu-principal.png`](Documentation~/demo/mockup-menu-principal.png).
-
-![Demo: Claude Code builds a main menu from a mockup in Unity](Documentation~/demo/demo.gif)
+Claude Code builds a main menu from a mockup in Unity 6, compares the render with the design and reads the Console. In this run the first build reached SSIM 0.962, above the 0.95 target, so no correction rounds were needed. The GIF at the top of this page plays at twice the real speed. The recording script (prompt, mockup and steps) is in [`Documentation~/demo/guion.md`](Documentation~/demo/guion.md), and the mockup is [`Documentation~/demo/mockup-menu-principal.png`](Documentation~/demo/mockup-menu-principal.png).
 
 ## Example prompt
 
@@ -141,9 +158,12 @@ The evaluation suite (`Evals~/`) gives the agent 10 reference mockups and runs i
 - [ ] **Design input:** read a Figma frame or a mockup image as the target.
 - [x] **Visual diff:** score each capture against the target (pixel and structural similarity) so the agent knows when to stop.
 - [x] **Evaluation suite:** about 10 reference designs with recorded scores, time and tool calls per run, to measure each change to prompts and tools.
-- [ ] TextMeshPro support.
-- [ ] Save the result as a prefab.
-- [ ] Unit tests for the Editor commands (Unity Test Framework).
+- [x] **TextMeshPro, 9-slice sprites and artwork reused from the mockup.**
+- [x] **Interactive controls and layout components.**
+- [x] **Save the result** as a prefab or into the scene.
+- [x] **Multi-resolution check** for elements off screen or overlapping.
+- [x] **Editor tests:** 196 EditMode tests on Unity 2021.3 and Unity 6.
+- [ ] **OpenUPM listing** (submitted).
 
 ## Project layout
 
